@@ -202,7 +202,7 @@ export function LoopCanvas() {
     ));
   return (
     <>
-      <div className="loop-canvas-viewport">
+      <div className="loop-canvas-viewport preview-card">
         <div
           style={{ width: (editing ? zoom * 100 : 100) + '%' }}
           ref={root}
@@ -294,7 +294,7 @@ export function LoopCanvas() {
       <p className="field-hint">
         الساعة، لوحة التميز، العنوان والشعارات وشريط الأخبار. اختر عنصرًا ثم حرّكه أو غيّر حجمه.
       </p>
-      <div className="button-row">
+      <div className="button-row loop-preview-actions">
         <button
           type="button"
           className="button white"

@@ -40,7 +40,7 @@ export default function Welcome() {
           <span className="pub-brand-mark" aria-hidden="true">
             <Monitor size={20} />
           </span>
-          الشاشة اليومية
+          إذاعتي
         </Link>
         {staff ? (
           <Link className="ds-btn" to={workspace}>
@@ -56,7 +56,7 @@ export default function Welcome() {
         <section className="pub-hero" aria-labelledby="welcome-title">
           <div className="pub-hero-copy">
             <span className="pub-kicker">شاشات المدرسة، من مكان واحد</span>
-            <h1 id="welcome-title">أهلًا بك في الشاشة اليومية</h1>
+            <h1 id="welcome-title">أهلًا بك في إذاعتي</h1>
             <p>منصة المدرسة لإدارة محتوى شاشات العرض: رسالة اليوم، العروض، والجدولة.</p>
             <div className="pub-actions">
               {staff ? (
@@ -109,7 +109,7 @@ export default function Welcome() {
         </ul>
       </main>
       <footer className="pub-footer">
-        <span>الشاشة اليومية</span>
+        <span>إذاعتي</span>
         <span>
           لأجهزة التلفاز: افتح <a href="/tv">/tv</a> ثم أدخل الرمز الظاهر عليها في لوحة التحكم.
         </span>

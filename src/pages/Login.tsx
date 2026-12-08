@@ -54,7 +54,7 @@ export default function Login() {
           <span className="pub-brand-mark" aria-hidden="true">
             <Monitor size={20} />
           </span>
-          الشاشة اليومية
+          إذاعتي
         </Link>
       </header>
       <main>

@@ -194,6 +194,19 @@ try {
     await check('design-template');
     await design.getByRole('button', { name: 'الخلفية والساعة' }).click();
     await check('design-loop');
+    const canvas = page.locator('.loop-preview-panel .preview-card');
+    const controls = page.locator('.loop-preview-actions');
+    assert.equal(await canvas.locator('.loop-move-heading, .loop-preview-actions').count(), 0);
+    if (width < 640) {
+      const buttons = await controls.getByRole('button').all();
+      const [move, reset] = await Promise.all(buttons.map((button) => button.boundingBox()));
+      const preview = await canvas.boundingBox();
+      assert(preview && move && reset && move.y >= preview.y + preview.height);
+      assert(reset.y >= move.y + move.height && move.height >= 44 && reset.height >= 44);
+      await buttons[0].click();
+      await page.getByRole('slider', { name: 'تكبير مساحة التحريك' }).waitFor();
+      await buttons[0].click();
+    }
     // Hover on the class-screen section index must stay dark (style.css had a pale hover).
     const sections = page.getByRole('navigation', { name: 'أدوات الخلفية' });
     await sections.getByRole('button').nth(2).hover();

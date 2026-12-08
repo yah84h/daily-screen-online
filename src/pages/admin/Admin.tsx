@@ -194,7 +194,7 @@ function Studio() {
             <Monitor size={20} />
           </span>
           <span className="ds-brand-text">
-            الشاشة اليومية<small>{data?.school.name || 'مساحة المدرسة'}</small>
+            إذاعتي<small>{data?.school.name || 'مساحة المدرسة'}</small>
           </span>
         </a>
         <nav className="ds-nav" aria-label="التنقل الرئيسي">
