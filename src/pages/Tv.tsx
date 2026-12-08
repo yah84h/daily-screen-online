@@ -1,3 +1,4 @@
+import '@/web/tv-chrome.css';
 import { reloadDisplay } from '@/lib/reloadDisplay';
 import { RemoteMediaReceiver } from '@/components/RemoteMediaReceiver';
 import { clearShowCache } from '@/lib/assetCache';
@@ -255,7 +256,9 @@ export default function Tv() {
       <DisplayControls />
       {settings && (
         <div className="tv-settings">
-          <b>{online ? 'متصلة' : 'غير متصلة · تُعرض آخر شاشة محفوظة'}</b>
+          <b className={online ? 'online' : 'offline'}>
+            {online ? 'متصلة' : 'غير متصلة · تُعرض آخر شاشة محفوظة'}
+          </b>
           {blackout && (
             <button
               onClick={() => {

@@ -1,19 +1,13 @@
-import '@/login.css';
+import '@/web/tokens.css';
+import '@/web/public.css';
 import { useState, type FormEvent } from 'react';
-import { Navigate } from 'react-router-dom';
-import {
-  ArrowLeft,
-  Radio,
-  Layers,
-  CalendarDays,
-  Monitor,
-  Loader2,
-  Eye,
-  EyeOff,
-} from 'lucide-react';
+import { Link, Navigate } from 'react-router-dom';
+import { ArrowLeft, Loader2, Eye, EyeOff, Monitor } from 'lucide-react';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { signInUsername } from '@/lib/staff';
+
+/** Sign-in form only. Signed-in staff go straight to the workspace their permissions allow. */
 export default function Login() {
   const { session, loading, permissions, error: authError, refresh } = useAuth();
   const [username, setUsername] = useState('');
@@ -54,78 +48,30 @@ export default function Login() {
     }
   };
   return (
-    <div className="login-page login-redesign" dir="rtl">
-      <section className="login-story" aria-label="الشاشة اليومية">
-        <a className="login-wordmark" href="/login">
-          <span>
-            <Monitor size={23} />
-          </span>{' '}
+    <div className="ds-root pub-auth" dir="rtl" lang="ar">
+      <header className="pub-header">
+        <Link className="pub-brand" to="/">
+          <span className="pub-brand-mark" aria-hidden="true">
+            <Monitor size={20} />
+          </span>
           الشاشة اليومية
-        </a>
-        <div className="login-story-copy">
-          <span className="login-kicker">مساحة واحدة. كل شاشاتك.</span>
-          <h1>
-            رسالتك اليوم،
-            <br />
-            <em>أمام الجميع.</em>
-          </h1>
-          <p>من فكرة بسيطة على جوالك، إلى محتوى واضح على شاشة مدرستك.</p>
-        </div>
-        <div className="login-scene" aria-hidden="true">
-          <div className="scene-glow" />
-          <div className="scene-screen">
-            <div className="scene-top">
-              <span>شاشة المدرسة</span>
-              <i>عرض مباشر</i>
-            </div>
-            <div className="scene-message">
-              <small>رسالة اليوم</small>
-              <strong>
-                بداية صغيرة.
-                <br />
-                أثر كبير.
-              </strong>
-              <div className="scene-line" />
-              <p>معًا نصنع يومًا أجمل.</p>
-            </div>
-            <div className="scene-clock">
-              <span>09:15</span>
-              <small>صباح مليء بالفرص</small>
-              <div className="scene-progress">
-                <i />
-              </div>
-            </div>
-            <div className="scene-bottom">
-              <span>الشاشة اليومية</span>
-              <span>١٦ : ٩</span>
-            </div>
+        </Link>
+      </header>
+      <main>
+        <form
+          className="pub-form"
+          onSubmit={submit}
+          aria-busy={busy || loading}
+          aria-labelledby="login-title"
+        >
+          <div>
+            <h1 id="login-title">تسجيل الدخول</h1>
+            <p className="pub-form-lead">لحسابات المدرسة فقط.</p>
           </div>
-          <div className="scene-note">
-            <Radio size={17} />
-            <span>من جوالك، إلى شاشتك.</span>
-          </div>
-        </div>
-        <div className="login-story-foot">
-          <span>
-            <Layers size={16} /> محتوى بهوية مدرستك
-          </span>
-          <span>
-            <CalendarDays size={16} /> جاهز لكل يوم
-          </span>
-        </div>
-      </section>
-      <div className="login-form-side">
-        <form className="login-card" onSubmit={submit} aria-busy={busy || loading}>
-          <div className="login-logo">
-            <Monitor size={30} />
-          </div>
-          <span className="login-school">مساحة المدرسة</span>
-          <h2>أهلًا بعودتك</h2>
-          <p>سجّل دخولك، وخلّ شاشتك تحكي رسالتك.</p>
           {!supabaseConfigured && (
-            <p className="login-error">تسجيل الدخول غير مهيأ بعد. تواصل مع مسؤول المدرسة.</p>
+            <p className="pub-alert">تسجيل الدخول غير مهيأ بعد. تواصل مع مسؤول المدرسة.</p>
           )}
-          <label>
+          <label className="pub-field">
             اسم المستخدم أو البريد الإلكتروني
             <input
               aria-label="اسم المستخدم"
@@ -134,16 +80,15 @@ export default function Login() {
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
-              placeholder="اسم المستخدم أو البريد الإلكتروني"
               required
               disabled={busy}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
             />
           </label>
-          <label>
+          <label className="pub-field">
             كلمة المرور
-            <div className="password-field">
+            <div className="pub-password">
               <input
                 type={show ? 'text' : 'password'}
                 aria-label="كلمة المرور"
@@ -164,21 +109,13 @@ export default function Login() {
               </button>
             </div>
           </label>
-          <button
-            className="button primary"
-            type="submit"
-            disabled={busy || loading || !supabaseConfigured}
-          >
-            {busy ? <Loader2 className="spin" size={18} /> : <ArrowLeft size={18} />}{' '}
-            {busy ? 'جارٍ الدخول…' : 'تسجيل الدخول'}
-          </button>
           {(error || authError) && (
-            <p className="login-error" role="alert">
+            <p className="pub-alert" role="alert">
               {error || authError}
             </p>
           )}
           {session && !permissions.admin && !permissions.daily && !permissions.news && (
-            <p className="login-error">
+            <p className="pub-alert">
               الحساب لا يملك صلاحيات. تواصل مع المسؤول أو{' '}
               <button type="button" onClick={() => supabase.auth.signOut()}>
                 سجّل الخروج
@@ -186,10 +123,21 @@ export default function Login() {
               .
             </p>
           )}
-          <div className="login-foot">تحتاج إلى حساب؟ تواصل مع مسؤول المدرسة.</div>
+          <button
+            className="ds-btn primary block"
+            type="submit"
+            disabled={busy || loading || !supabaseConfigured}
+          >
+            {busy ? (
+              <Loader2 className="ds-spin" size={18} aria-hidden="true" />
+            ) : (
+              <ArrowLeft size={18} aria-hidden="true" />
+            )}
+            {busy ? 'جارٍ الدخول…' : 'تسجيل الدخول'}
+          </button>
+          <p className="pub-note">تحتاج إلى حساب؟ تواصل مع مسؤول المدرسة.</p>
         </form>
-        <span className="login-copyright">الشاشة اليومية · مساحة أبسط ليوم أجمل</span>
-      </div>
+      </main>
     </div>
   );
 }

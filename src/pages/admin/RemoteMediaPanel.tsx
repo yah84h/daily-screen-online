@@ -246,8 +246,7 @@ function ScreenMediaPanel({
         </aside>
       </div>
       <p className="field-hint">
-        التحكم مباشر ولا يحتاج إعادة نشر. للتحكم بشرائح PowerPoint، افتح محتوى العرض من صفحة
-        المحتوى.
+        التحكم مباشر ولا يحتاج إعادة نشر. للتحكم بشرائح PowerPoint ووضع التقديم، افتح صفحة العروض.
       </p>
     </section>
   );

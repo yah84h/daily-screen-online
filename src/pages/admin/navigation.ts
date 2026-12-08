@@ -1,18 +1,22 @@
 import {
   Bot,
   CalendarDays,
-  History,
   House,
   LayoutGrid,
   Palette,
+  Presentation,
   Radio,
   Settings,
 } from 'lucide-react';
 import type { Tab } from './store';
 
-/** Bottom bar on phones, top bar on wide screens. Four everyday jobs; everything else lives in "More". */
+/**
+ * One bar: bottom of the phone, side rail on wide screens. Everyday jobs first; presentations
+ * get their own destination; everything else lives in "More".
+ */
 export const navigation = [
   { label: 'اليوم', icon: House, tabs: ['الرئيسية'] },
+  { label: 'العروض', icon: Presentation, tabs: ['العروض'] },
   { label: 'الشاشة', icon: Radio, tabs: ['التحكم'] },
   { label: 'التصميم', icon: Palette, tabs: ['طريقة العرض', 'القوالب', 'خلفية الحصص'], admin: true },
   { label: 'المزيد', icon: LayoutGrid, tabs: ['المزيد', 'المساعد', 'الجدولة', 'السجل', 'الشاشات'] },
@@ -23,10 +27,10 @@ export const moreItems = [
   {
     tab: 'الجدولة',
     icon: CalendarDays,
-    title: 'المواعيد القادمة',
-    hint: 'محتوى يُنشر تلقائيًا لاحقًا',
+    title: 'الجدولة وسجل النشر',
+    hint: 'المواعيد القادمة والمحتوى المنشور سابقًا',
   },
-  { tab: 'السجل', icon: History, title: 'سجل النشر', hint: 'استعد أي محتوى نشرته سابقًا' },
+
   { tab: 'المساعد', icon: Bot, title: 'المساعد الذكي', hint: 'اطلب تعديلًا بكلماتك' },
   {
     tab: 'الشاشات',
@@ -41,8 +45,8 @@ export const sectionLabels: Partial<Record<Tab, string>> = {
   'طريقة العرض': 'نوع العرض',
   القوالب: 'تصميم اليومي',
   'خلفية الحصص': 'الخلفية والساعة',
-  الجدولة: 'المواعيد القادمة',
-  السجل: 'سجل النشر',
+  الجدولة: 'الجدولة وسجل النشر',
+  السجل: 'الجدولة وسجل النشر',
   المساعد: 'المساعد الذكي',
   الشاشات: 'الأجهزة والإعدادات',
 };

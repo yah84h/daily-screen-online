@@ -11,12 +11,14 @@ import {
 import * as api from '@/lib/api';
 import { uploadImage, uploadMedia } from '@/lib/media';
 import { recognitionOf } from '@/lib/loop';
+import { withDisplayMode } from '@/lib/slideshow';
 import { defaultTemplate, initialContent, type Content, type Template } from '@/lib/types';
 
 export type Tab =
   | 'المساعد'
   | 'الشاشات'
   | 'الرئيسية'
+  | 'العروض'
   | 'التحكم'
   | 'الجدولة'
   | 'طريقة العرض'
@@ -24,7 +26,16 @@ export type Tab =
   | 'السجل'
   | 'خلفية الحصص'
   | 'المزيد';
-export type Modal = '' | 'preview' | 'pair' | 'schedule' | 'optional' | 'settings' | 'setup';
+export type Modal =
+  | ''
+  | 'preview'
+  | 'published-preview'
+  | 'pair'
+  | 'schedule'
+  | 'optional'
+  | 'settings'
+  | 'setup'
+  | 'school-identity';
 export type UploadTarget =
   | 'image'
   | 'secondary'
@@ -56,6 +67,7 @@ type Store = {
   dirty: boolean;
   templateDirty: boolean;
   saveDesign: () => Promise<boolean>;
+  applyDisplayMode: (mode: NonNullable<Template['displayMode']>) => Promise<boolean>;
   publishScreen: () => Promise<void>;
   busy: boolean;
   toast: string;
@@ -271,6 +283,33 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     return result === true;
   };
 
+  /** Saves only the display mode (on top of the screen's saved template) and leaves
+   * unsaved design edits and draft content untouched. */
+  const applyDisplayMode: Store['applyDisplayMode'] = async (mode) => {
+    if (!data || busy) return false;
+    const selected = data.screen.id;
+    const saved = withDisplayMode(
+      syncedTheme({ ...defaultTemplate, ...data.screen.template }),
+      mode,
+    );
+    const result = await run(async () => {
+      await api.saveTemplate(selected, saved);
+      if (screenId.current !== selected) return true;
+      if (!templateDirtyRef.current) setTemplateState(saved);
+      else
+        setTemplateState((prev) => ({
+          ...prev,
+          displayMode: saved.displayMode,
+          mediaSlideshow: saved.mediaSlideshow,
+          slideshow: saved.slideshow,
+          showKey: saved.showKey,
+          rotation: saved.rotation,
+        }));
+      return true;
+    }, 'تم تطبيق وضع العرض على الشاشة.');
+    return result === true;
+  };
+
   const chooseImage = (t: UploadTarget) => {
     if (busy) return;
     target.current = t;
@@ -369,6 +408,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         dirty,
         templateDirty,
         saveDesign,
+        applyDisplayMode,
         publishScreen,
         busy,
         toast,

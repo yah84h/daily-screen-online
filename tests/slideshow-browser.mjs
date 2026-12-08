@@ -40,7 +40,6 @@ try {
   const nav = a.getByRole('navigation', { name: 'التنقل الرئيسي' });
   await nav.getByRole('button', { name: 'التصميم', exact: true }).click();
   await a.getByRole('radio', { name: /المحتوى اليومي/ }).click();
-  await a.getByRole('button', { name: 'تطبيق على الشاشة', exact: true }).click();
   await a
     .getByRole('navigation', { name: 'التصميم' })
     .getByRole('button', { name: 'تصميم اليومي' })

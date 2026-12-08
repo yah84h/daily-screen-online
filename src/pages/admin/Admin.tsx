@@ -1,30 +1,37 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import {
   ArrowUpLeft,
   Check,
   ChevronLeft,
   ChevronRight,
   KeyRound,
+  Smartphone,
   LogOut,
+  Maximize2,
   Monitor,
   Newspaper,
   Plus,
+  School,
   Users,
   WifiOff,
 } from 'lucide-react';
+import { Screen } from '@/components/Screen';
 import { useAuth } from '@/lib/auth';
+import { defaultTemplate } from '@/lib/types';
 import { AdminProvider, fmtTime, useAdmin, type Tab } from './store';
 import { moreItems, navigation, sectionLabels } from './navigation';
 import { HomeTab } from './HomeTab';
 import { Modals, SettingsModal } from './Modals';
-import '@/admin-studio.css';
-import '@/admin-mobile.css';
+import '@/web/tokens.css';
+import '@/web/app.css';
 
 // Each workspace loads only when opened: the first screen (اليوم) stays light on phones.
 const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, key: K) =>
   lazy(() => load().then((m) => ({ default: m[key] })));
 const AssistantTab = named(() => import('./AssistantTab'), 'AssistantTab');
+// Lazy reference only; never rendered while the AI Helper shows "coming soon", so nothing loads.
+void AssistantTab;
 const ScheduleTab = named(() => import('./ScheduleTab'), 'ScheduleTab');
 const TemplateTab = named(() => import('./TemplateTab'), 'TemplateTab');
 const HistoryTab = named(() => import('./HistoryTab'), 'HistoryTab');
@@ -32,10 +39,12 @@ const LoopTab = named(() => import('./LoopTab'), 'LoopTab');
 const DisplayModes = named(() => import('./DisplayModes'), 'DisplayModes');
 const RemoteMediaPanel = named(() => import('./RemoteMediaPanel'), 'RemoteMediaPanel');
 const CustomDaysEditor = named(() => import('./CustomDaysEditor'), 'CustomDaysEditor');
+const PresentationsTab = named(() => import('./PresentationsTab'), 'PresentationsTab');
 
 const descriptions: Record<Tab, [string, string]> = {
   المساعد: ['مساعد يعرف شاشتك.', 'اسأل، أرفق ملفًا، وراجع التعديلات قبل تطبيقها.'],
-  الرئيسية: ['محتوى يستحق العرض.', 'جهّز رسالة اليوم، راجعها على الشاشة، ثم انشرها.'],
+  الرئيسية: ['محتوى يستحق العرض.', 'جهّز رسالة اليوم، راجعها، ثم انشرها على الشاشة.'],
+  العروض: ['العروض التقديمية.', 'PowerPoint ووضع التقديم للفعاليات، مع تحكم من الجوال.'],
   التحكم: ['شاشتك، تحت تحكمك.', 'التشغيل والصوت والتنزيلات على أجهزة العرض المرتبطة.'],
   'طريقة العرض': ['كل شاشة، بطريقتها.', 'اختر نوع العرض، ثم خصّص شكله وتوزيعه.'],
   القوالب: ['كل شاشة، بطريقتها.', 'وزّع العناصر واضبط الألوان واحفظ تصميمك.'],
@@ -59,22 +68,65 @@ function LoadingStudio() {
 
 export default function Admin() {
   const { session, loading, permissions, error, refresh } = useAuth();
-  if (loading) return <LoadingStudio />;
+  if (loading)
+    return (
+      <div className="ds-root ds-app" dir="rtl">
+        <LoadingStudio />
+      </div>
+    );
   if (!session) return <Navigate to="/login" replace />;
   if (!permissions.admin && !permissions.daily)
     return <Navigate to={permissions.news ? '/news' : '/login'} replace />;
   if (error)
     return (
-      <div className="studio-error">
-        <h1>تعذّر تحميل حسابك</h1>
-        <p role="alert">{error}</p>
-        <button onClick={() => void refresh()}>إعادة المحاولة</button>
+      <div className="ds-root ds-app" dir="rtl">
+        <div className="studio-error">
+          <h1>تعذّر تحميل حسابك</h1>
+          <p role="alert">{error}</p>
+          <button className="button primary" onClick={() => void refresh()}>
+            إعادة المحاولة
+          </button>
+        </div>
       </div>
     );
   return (
     <AdminProvider>
       <Studio />
     </AdminProvider>
+  );
+}
+
+/** Small published-screen thumbnail. It is the saved state, never the draft. */
+function PublishedThumb() {
+  const { data, setModal } = useAdmin();
+  return (
+    <button
+      type="button"
+      className="ds-tv-thumb studio-mobile-tv-preview"
+      aria-label="معاينة المحتوى المنشور"
+      title="معاينة المحتوى المنشور"
+      disabled={!data}
+      onClick={() => setModal('published-preview')}
+    >
+      <span className="ds-tv-thumb-screen" aria-hidden="true" inert>
+        {data?.current ? (
+          <Screen
+            content={data.current.content}
+            template={{ ...defaultTemplate, ...data.screen.template }}
+            school={data.school}
+          />
+        ) : (
+          <span className="ds-tv-thumb-empty">
+            <Monitor size={18} />
+          </span>
+        )}
+      </span>
+      <span className="ds-tv-thumb-label" aria-hidden="true">
+        <i />
+        المنشور
+        <Maximize2 size={12} />
+      </span>
+    </button>
   );
 }
 
@@ -98,13 +150,19 @@ function Studio() {
         account.current.querySelector('summary')?.focus();
       }
     };
+    const outside = (event: PointerEvent) => {
+      if (account.current?.open && !account.current.contains(event.target as Node))
+        account.current.open = false;
+    };
     window.addEventListener('online', update);
     window.addEventListener('offline', update);
     window.addEventListener('keydown', escape);
+    window.addEventListener('pointerdown', outside);
     return () => {
       window.removeEventListener('online', update);
       window.removeEventListener('offline', update);
       window.removeEventListener('keydown', escape);
+      window.removeEventListener('pointerdown', outside);
     };
   }, []);
   const navigate = (next: Tab) => {
@@ -125,21 +183,21 @@ function Studio() {
       ? 'الأجهزة غير متصلة'
       : 'لم تُربط أجهزة';
   return (
-    <div className="admin-studio" dir="rtl">
-      <a className="studio-skip" href="#studio-content">
+    <div className="ds-root ds-app" dir="rtl">
+      <a className="ds-skip" href="#studio-content">
         انتقل إلى المحتوى
       </a>
       {fileInput}
-      <header className="studio-topbar">
-        <a className="studio-brand" href="/admin">
-          <span>
-            <Monitor size={22} />
+      <aside className="ds-rail">
+        <a className="ds-brand" href="/admin">
+          <span className="ds-brand-mark" aria-hidden="true">
+            <Monitor size={20} />
           </span>
-          <div>
+          <span className="ds-brand-text">
             الشاشة اليومية<small>{data?.school.name || 'مساحة المدرسة'}</small>
-          </div>
+          </span>
         </a>
-        <nav className="studio-navigation" aria-label="التنقل الرئيسي">
+        <nav className="ds-nav" aria-label="التنقل الرئيسي">
           {navigation
             .filter((item) => !('admin' in item && item.admin) || permissions.admin)
             .map((item) => {
@@ -156,10 +214,10 @@ function Studio() {
                     )
                   }
                 >
-                  <span className="studio-nav-icon">
-                    <Icon size={22} />
+                  <span className="ds-nav-icon" aria-hidden="true">
+                    <Icon size={21} />
                   </span>
-                  <span>{item.label}</span>
+                  <span className="ds-nav-label">{item.label}</span>
                   {item.label === 'المزيد' && !!data?.schedule.length && (
                     <small aria-hidden="true">{data.schedule.length}</small>
                   )}
@@ -167,60 +225,68 @@ function Studio() {
               );
             })}
         </nav>
-        <details className="studio-account" ref={account}>
+        <details className="ds-account" ref={account}>
           <summary aria-label="الحساب">
-            <span>{staff?.username?.slice(0, 1) || 'م'}</span>
+            <span className="ds-avatar" aria-hidden="true">
+              {staff?.username?.slice(0, 1) || 'م'}
+            </span>
+            <span className="ds-account-name">{staff?.username || 'حساب المدرسة'}</span>
           </summary>
-          <div>
+          <div className="ds-account-menu">
             <b>{staff?.username || 'حساب المدرسة'}</b>
-            <a href="/news">الأخبار والمعرفة</a>
-            {permissions.admin && <a href="/users">الحسابات والصلاحيات</a>}
-            <a href="/password">تغيير كلمة المرور</a>
+            {permissions.admin && (
+              <button
+                onClick={() => {
+                  account.current?.removeAttribute('open');
+                  setModal('school-identity');
+                }}
+              >
+                <School size={16} aria-hidden="true" />
+                تعديل هوية المدرسة
+              </button>
+            )}
+            {permissions.admin && (
+              <a href="/users">
+                <Users size={16} aria-hidden="true" />
+                الحسابات والصلاحيات
+              </a>
+            )}
+            <a href="/password">
+              <KeyRound size={16} aria-hidden="true" />
+              تغيير كلمة المرور
+            </a>
+            <a href="/install">
+              <Smartphone size={16} aria-hidden="true" />
+              الإضافة إلى الشاشة الرئيسية
+            </a>
             <button onClick={() => void signOut()}>
-              <LogOut size={16} />
+              <LogOut size={16} aria-hidden="true" />
               تسجيل الخروج
             </button>
           </div>
         </details>
-      </header>
-      <main className="studio-main" id="studio-content">
+      </aside>
+      <main className="ds-main" id="studio-content">
         {!online && (
-          <div className="studio-notice">
-            <WifiOff size={18} />
+          <div className="ds-notice">
+            <WifiOff size={18} aria-hidden="true" />
             <span>أنت غير متصل. ستحتاج إلى الاتصال لحفظ التغييرات وإرسالها للشاشة.</span>
           </div>
         )}
         {loadError && (
-          <div className="studio-notice error" role="alert">
+          <div className="ds-notice error" role="alert">
             <span>{loadError}</span>
-            <button onClick={() => void reload()}>إعادة المحاولة</button>
+            <button className="button white" onClick={() => void reload()}>
+              إعادة المحاولة
+            </button>
           </div>
         )}
-        <div className="studio-page-heading">
-          {inMore && (
-            <button className="studio-back" onClick={() => navigate('المزيد')}>
-              <ChevronRight size={20} />
-              المزيد
-            </button>
-          )}
-          <div>
-            <p className="studio-eyebrow">
-              {inMore ? sectionLabels[tab] : group?.label || 'مساحة العمل'}
-            </p>
-            <h1 ref={heading} tabIndex={-1}>
-              {title[0]}
-            </h1>
-            <p>{title[1]}</p>
-          </div>
-        </div>
         {tab !== 'المزيد' && (
-          <section className="studio-screenbar" aria-label="الشاشة المحددة">
-            <label className="studio-screen-selector">
-              <span className="studio-device-icon">
-                <Monitor size={20} />
-              </span>
-              <span className="studio-screen-text">
-                <small>تعمل على شاشة</small>
+          <section className="ds-context" aria-label="الشاشة المحددة">
+            <div className="ds-context-main">
+              <label className="ds-screen-picker">
+                <span className="sr-only">الشاشة المحددة</span>
+                <Monitor size={18} aria-hidden="true" />
                 <select
                   aria-label="الشاشة المحددة"
                   disabled={!data || busy}
@@ -233,46 +299,66 @@ function Studio() {
                     </option>
                   ))}
                 </select>
-              </span>
-            </label>
-            <button
-              type="button"
-              className={
-                'studio-connection studio-monitor-shortcut' + (onlineDevices ? ' connected' : '')
-              }
-              aria-label="فتح مراقبة الشاشة"
-              title={status}
-              onClick={() => navigate('التحكم')}
-            >
-              <i />
-              {status}
-            </button>
-            <span className="studio-last-publish">
-              {data?.current ? 'آخر نشر ' + fmtTime(data.current.created_at) : 'لم يُنشر محتوى بعد'}
-            </span>
-            <div className="studio-screen-actions">
-              <button
-                className="button white"
-                disabled={!data || busy}
-                onClick={() => setModal('pair')}
-              >
-                <Plus size={16} />
-                ربط جهاز
-              </button>
-              <a
-                className="icon-button"
-                href="/tv"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="فتح صفحة التلفزيون"
-              >
-                <ArrowUpLeft size={19} />
-              </a>
+              </label>
+              <div className="ds-context-meta">
+                <button
+                  type="button"
+                  className={'ds-status' + (onlineDevices ? ' connected' : '')}
+                  aria-label="فتح مراقبة الشاشة"
+                  title={status}
+                  onClick={() => navigate('التحكم')}
+                >
+                  <i aria-hidden="true" />
+                  {status}
+                </button>
+                <span className="ds-last-publish">
+                  {data?.current
+                    ? 'آخر نشر ' + fmtTime(data.current.created_at)
+                    : 'لم يُنشر محتوى بعد'}
+                </span>
+              </div>
+              {tab === 'التحكم' && (
+                <div className="ds-context-actions">
+                  <button
+                    className="button white"
+                    disabled={!data || busy}
+                    onClick={() => setModal('pair')}
+                  >
+                    <Plus size={16} />
+                    ربط جهاز
+                  </button>
+                  <a
+                    className="icon-button"
+                    href="/tv"
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="فتح صفحة التلفزيون"
+                  >
+                    <ArrowUpLeft size={19} />
+                  </a>
+                </div>
+              )}
             </div>
+            <PublishedThumb />
           </section>
         )}
+        <div className="ds-page-heading">
+          {inMore && (
+            <button className="ds-back" onClick={() => navigate('المزيد')}>
+              <ChevronRight size={18} aria-hidden="true" />
+              المزيد
+            </button>
+          )}
+          <p className="ds-eyebrow">
+            {inMore ? sectionLabels[tab] : group?.label || 'مساحة العمل'}
+          </p>
+          <h1 ref={heading} tabIndex={-1}>
+            {title[0]}
+          </h1>
+          <p className="ds-lead">{title[1]}</p>
+        </div>
         {group && group.label !== 'المزيد' && group.tabs.length > 1 && (
-          <nav className="studio-subnav" aria-label={group.label}>
+          <nav className="ds-subnav" aria-label={group.label}>
             {group.tabs.map((item) => (
               <button
                 key={item}
@@ -288,10 +374,10 @@ function Studio() {
           <LoadingStudio />
         ) : (
           <Suspense fallback={<LoadingStudio />}>
-            <div className="studio-page" key={tab}>
+            <div className="studio-page" key={tab === 'السجل' ? 'الجدولة' : tab}>
               {tab === 'المزيد' && (
-                <div className="studio-more">
-                  <ul className="studio-more-list">
+                <div className="ds-more">
+                  <ul className="ds-list">
                     {moreItems
                       .filter((item) => !('admin' in item && item.admin) || permissions.admin)
                       .map((item) => {
@@ -299,82 +385,46 @@ function Studio() {
                         return (
                           <li key={item.tab}>
                             <button onClick={() => navigate(item.tab)}>
-                              <span className="studio-more-icon">
-                                <Icon size={22} />
+                              <span className="ds-list-icon" aria-hidden="true">
+                                <Icon size={21} />
                               </span>
-                              <span>
+                              <span className="ds-list-text">
                                 <b>{item.title}</b>
                                 <small>{item.hint}</small>
                               </span>
                               {item.tab === 'الجدولة' && !!data.schedule.length && (
                                 <em>{data.schedule.length}</em>
                               )}
-                              <ChevronLeft size={20} aria-hidden="true" />
+                              <ChevronLeft size={18} aria-hidden="true" />
                             </button>
                           </li>
                         );
                       })}
                   </ul>
-                  <ul className="studio-more-list">
+                  <ul className="ds-list">
                     <li>
-                      <button onClick={() => setModal('pair')}>
-                        <span className="studio-more-icon">
-                          <Plus size={22} />
+                      <Link to="/news">
+                        <span className="ds-list-icon" aria-hidden="true">
+                          <Newspaper size={21} />
                         </span>
-                        <span>
-                          <b>ربط جهاز جديد</b>
-                          <small>أدخل الكود الظاهر على التلفزيون</small>
-                        </span>
-                        <ChevronLeft size={20} aria-hidden="true" />
-                      </button>
-                    </li>
-                    <li>
-                      <a href="/news">
-                        <span className="studio-more-icon">
-                          <Newspaper size={22} />
-                        </span>
-                        <span>
+                        <span className="ds-list-text">
                           <b>الأخبار والمعرفة</b>
                           <small>شريط الأخبار والأسئلة التقنية</small>
                         </span>
-                        <ChevronLeft size={20} aria-hidden="true" />
-                      </a>
-                    </li>
-                    {permissions.admin && (
-                      <li>
-                        <a href="/users">
-                          <span className="studio-more-icon">
-                            <Users size={22} />
-                          </span>
-                          <span>
-                            <b>الحسابات والصلاحيات</b>
-                            <small>أضف معلمًا أو غيّر صلاحياته</small>
-                          </span>
-                          <ChevronLeft size={20} aria-hidden="true" />
-                        </a>
-                      </li>
-                    )}
-                    <li>
-                      <a href="/password">
-                        <span className="studio-more-icon">
-                          <KeyRound size={22} />
-                        </span>
-                        <span>
-                          <b>تغيير كلمة المرور</b>
-                          <small>{staff?.username || 'حسابك'}</small>
-                        </span>
-                        <ChevronLeft size={20} aria-hidden="true" />
-                      </a>
+                        <ChevronLeft size={18} aria-hidden="true" />
+                      </Link>
                     </li>
                   </ul>
-                  <button className="studio-signout" onClick={() => void signOut()}>
-                    <LogOut size={18} />
-                    تسجيل الخروج
-                  </button>
                 </div>
               )}
-              {tab === 'المساعد' && <AssistantTab key={data.screen.id} />}
+              {/* AssistantTab kept intact but not mounted until launch. */}
+              {tab === 'المساعد' && (
+                <section className="card coming-soon" role="status">
+                  <h2 dir="ltr">-COMING SOON !-</h2>
+                </section>
+              )}
               {tab === 'الرئيسية' && <HomeTab />}
+              {tab === 'العروض' && <PresentationsTab />}
               {tab === 'التحكم' && <RemoteMediaPanel />}
               {permissions.admin && tab === 'طريقة العرض' && <DisplayModes />}
               {permissions.admin && tab === 'القوالب' && <TemplateTab />}
@@ -382,8 +432,23 @@ function Studio() {
               {permissions.admin && tab === 'خلفية الحصص' && (
                 <CustomDaysEditor key={data.screen.id} />
               )}
-              {tab === 'الجدولة' && <ScheduleTab />}
-              {tab === 'السجل' && <HistoryTab />}
+              {(tab === 'الجدولة' || tab === 'السجل') && (
+                <>
+                  <label className="ds-filter">
+                    <span>عرض سجلات النشر</span>
+                    <select
+                      value={tab}
+                      onChange={(event) =>
+                        setTab(event.target.value === 'السجل' ? 'السجل' : 'الجدولة')
+                      }
+                    >
+                      <option value="الجدولة">المواعيد القادمة</option>
+                      <option value="السجل">سجل النشر</option>
+                    </select>
+                  </label>
+                  {tab === 'الجدولة' ? <ScheduleTab /> : <HistoryTab />}
+                </>
+              )}
               {permissions.admin && tab === 'الشاشات' && (
                 <section className="studio-settings">
                   <SettingsModal />
@@ -395,7 +460,7 @@ function Studio() {
       </main>
       {toast && (
         <div className="studio-toast" role="status">
-          <Check size={18} />
+          <Check size={18} aria-hidden="true" />
           {toast}
         </div>
       )}

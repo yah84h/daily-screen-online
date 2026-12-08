@@ -1,4 +1,4 @@
-import { StrictMode, lazy, Suspense } from 'react';
+import { StrictMode, lazy, Suspense, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/lib/auth';
@@ -14,6 +14,14 @@ const Password = lazy(() => import('@/pages/Password'));
 const Users = lazy(() => import('@/pages/Users'));
 const News = lazy(() => import('@/pages/News'));
 const Tv = lazy(() => import('@/pages/Tv'));
+const Welcome = lazy(() => import('@/pages/Welcome'));
+const Install = lazy(() => import('@/pages/Install'));
+const Maintenance = lazy(() => import('@/pages/Maintenance'));
+
+// Deployment-only maintenance mode. Off unless the build sets VITE_MAINTENANCE=1. TV and display
+// routes are never wrapped, so screens that are already playing keep their cached content.
+const MAINTENANCE = import.meta.env.VITE_MAINTENANCE === '1';
+const web = (page: ReactNode) => (MAINTENANCE ? <Maintenance /> : page);
 
 // After a new deploy, a page opened earlier asks for code files that no longer exist
 // ("Failed to fetch dynamically imported module"). Reload once to pick up the new version.
@@ -45,12 +53,13 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <Suspense fallback={<div className="loading-page" />}>
           <Routes>
-            <Route path="/" element={<Navigate to="/admin" replace />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="/password" element={<Password />} />
-            <Route path="/users" element={<Users />} />
-            <Route path="/news" element={<News />} />
-            <Route path="/login" element={<Login />} />
+            <Route path="/" element={web(<Welcome />)} />
+            <Route path="/admin" element={web(<Admin />)} />
+            <Route path="/password" element={web(<Password />)} />
+            <Route path="/users" element={web(<Users />)} />
+            <Route path="/news" element={web(<News />)} />
+            <Route path="/install" element={web(<Install />)} />
+            <Route path="/login" element={web(<Login />)} />
             <Route path="/tv" element={<Tv />} />
             <Route path="/display" element={<Tv />} />
             <Route
@@ -59,7 +68,7 @@ createRoot(document.getElementById('root')!).render(
                 /^\/(?:display|tv)\d+$/.test(location.pathname) ? (
                   <Tv />
                 ) : (
-                  <Navigate to="/admin" replace />
+                  web(<Navigate to="/admin" replace />)
                 )
               }
             />

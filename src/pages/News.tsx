@@ -1,5 +1,7 @@
 import { KnowledgeLibrary } from './news/KnowledgeLibrary';
 import '@/news-workspace.css';
+import '@/web/tokens.css';
+import '@/web/staff.css';
 import { dailyTechQuestions } from '@/lib/techQuestions';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
@@ -83,11 +85,16 @@ export default function News() {
       alive = false;
     };
   }, [session?.user.id, permissions.news]);
-  if (loading) return <div className="loading-page">جارٍ التحميل…</div>;
+  if (loading)
+    return (
+      <div className="ds-root ds-staff-loading" role="status">
+        جارٍ التحميل…
+      </div>
+    );
   if (!session) return <Navigate to="/login?next=/news" replace />;
   if (!permissions.news)
     return permissions.admin || permissions.daily ? (
-      <main className="news-studio">
+      <main className="ds-root ds-staff news-studio" dir="rtl" lang="ar">
         <header className="news-studio-header">
           <div>
             <h1>مكتب الأخبار والمعرفة</h1>
@@ -163,7 +170,7 @@ export default function News() {
     }
   };
   return (
-    <main className="news-studio">
+    <main className="ds-root ds-staff news-studio" dir="rtl" lang="ar">
       <header className="news-studio-header">
         <div>
           <span className="news-eyebrow">مساحة المدرسة</span>

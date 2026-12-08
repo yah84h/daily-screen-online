@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RotationEditor } from './RotationEditor';
 import { useAuth } from '@/lib/auth';
 import { withDisplayMode } from '@/lib/slideshow';
@@ -22,41 +23,78 @@ const modes = [
     'الأفضل للفعاليات: PowerPoint وفيديو وصور، يُجهَّز كله قبل البدء',
     Presentation,
   ],
-  ['presentation', 'ملف PowerPoint', 'شرائح مع تحكم من الجوال والمؤشر', PanelsTopLeft],
+  // Legacy: listed only while a screen is already in this mode, never offered as a new choice.
+  [
+    'presentation',
+    'ملف PowerPoint (وضع سابق)',
+    'الوضع الحالي لهذه الشاشة · لإضافة PowerPoint استخدم وضع التقديم',
+    PanelsTopLeft,
+  ],
   ['loop', 'خلفية الحصص', 'خلفية متحركة، ساعة وحصة', Clock],
 ] as const;
+type ModeId = (typeof modes)[number][0];
+/** PowerPoint and the show/presenter flow both drive a live presentation. */
+const isPresentationMode = (mode: string) => mode === 'show' || mode === 'presentation';
 export function DisplayModes() {
-  const { template, setTemplate, saveDesign, busy, data } = useAdmin();
+  const { template, setTemplate, applyDisplayMode, busy, data } = useAdmin();
+  const [pending, setPending] = useState<ModeId | null>(null);
+  const applied = (data?.screen.template.displayMode || 'daily') as ModeId;
+  const shown = pending ?? ((template.displayMode || 'daily') as ModeId);
+  const [confirming, setConfirming] = useState<{ id: ModeId; screenId: string } | null>(null);
+  const visible = modes.filter(([id]) => id !== 'presentation' || applied === 'presentation');
+  const apply = async (id: ModeId) => {
+    setPending(id);
+    try {
+      await applyDisplayMode(id);
+    } finally {
+      setPending(null);
+    }
+  };
+  const choose = (id: ModeId) => {
+    if (busy || !data || pending || id === applied) return;
+    if (isPresentationMode(applied)) {
+      setConfirming({ id, screenId: data.screen.id });
+      return;
+    }
+    void apply(id);
+  };
+  const cancelConfirm = useCallback(() => setConfirming(null), []);
+  const proceed = () => {
+    const target = confirming;
+    setConfirming(null);
+    // Only apply to the exact screen that was under confirmation.
+    if (!target || !data || data.screen.id !== target.screenId) return;
+    void apply(target.id);
+  };
   return (
-    <section className="display-control-room" aria-label="طريقة العرض">
+    <section className="display-control-room" aria-label="طريقة العرض" aria-busy={!!pending}>
       <div className="display-mode-main">
         <div className="display-mode-intro">
           <span className="display-step">01 / طريقة العرض</span>
           <h2>ماذا تريد أن تعرض؟</h2>
-          <p>اختر نوع المحتوى. يبقى اختيارك في المعاينة حتى تطبّقه.</p>
+          <p>اختر نوع المحتوى ليُطبَّق مباشرة على الشاشة المحددة.</p>
         </div>
         <div className="mode-cards" role="radiogroup" aria-label="نوع العرض">
-          {modes.map(([id, name, description, Icon]) => (
+          {visible.map(([id, name, description, Icon]) => (
             <button
               key={id}
               type="button"
               role="radio"
-              aria-checked={(template.displayMode || 'daily') === id}
+              aria-checked={shown === id}
+              tabIndex={shown === id ? 0 : -1}
               disabled={busy || !data}
-              className={
-                'mode-card ' + ((template.displayMode || 'daily') === id ? 'selected' : '')
-              }
-              onClick={() => setTemplate((t) => withDisplayMode(t, id))}
+              className={'mode-card ' + (shown === id ? 'selected' : '')}
+              onClick={() => choose(id)}
               onKeyDown={(event) => {
                 if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key))
                   return;
                 event.preventDefault();
                 const next =
-                  (modes.findIndex(([key]) => key === id) +
+                  (visible.findIndex(([key]) => key === id) +
                     (['ArrowLeft', 'ArrowDown'].includes(event.key) ? 1 : -1) +
-                    modes.length) %
-                  modes.length;
-                setTemplate((t) => withDisplayMode(t, modes[next][0]));
+                    visible.length) %
+                  visible.length;
+                // Arrows move focus only; Enter/Space applies, so browsing never switches the TV.
                 event.currentTarget
                   .parentElement!.querySelectorAll<HTMLButtonElement>('[role="radio"]')
                   [next].focus();
@@ -98,16 +136,99 @@ export function DisplayModes() {
           <p>لكل شاشة وضعها وإعداداتها. لا يتغير محتوى الشاشات الأخرى.</p>
         </div>
       </div>
-      <div className="mode-save">
+      <div className="mode-save" role="status" aria-live="polite">
         <div>
-          <b>{modes.find(([id]) => id === (template.displayMode || 'daily'))?.[1]}</b>
-          <span>تطبيق الوضع يغيّر طريقة العرض. انشر المحتوى من صفحة الشاشة.</span>
+          <b>{modes.find(([id]) => id === (pending ?? applied))?.[1]}</b>
+          <span>
+            {pending
+              ? 'جارٍ تطبيق الوضع على الشاشة…'
+              : 'الوضع مطبَّق على الشاشة. انشر المحتوى من صفحة الشاشة.'}
+          </span>
         </div>
-        <button className="button primary" disabled={busy || !data} onClick={saveDesign}>
-          تطبيق على الشاشة
-        </button>
       </div>
+      {confirming && (
+        <LeavePresentationConfirm
+          target={modes.find(([id]) => id === confirming.id)?.[1] || ''}
+          legacy={applied === 'presentation'}
+          onCancel={cancelConfirm}
+          onProceed={proceed}
+        />
+      )}
     </section>
+  );
+}
+
+/** Styled, accessible replacement for window.confirm when leaving a live presentation. */
+function LeavePresentationConfirm({
+  target,
+  legacy,
+  onCancel,
+  onProceed,
+}: {
+  target: string;
+  legacy: boolean;
+  onCancel: () => void;
+  onProceed: () => void;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    cancel.current?.focus();
+    const keydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCancel();
+      }
+      if (event.key !== 'Tab') return;
+      const items = Array.from(panel.current?.querySelectorAll<HTMLElement>('button') || []);
+      const first = items[0],
+        last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+    document.addEventListener('keydown', keydown);
+    return () => {
+      document.body.style.overflow = overflow;
+      document.removeEventListener('keydown', keydown);
+      previous?.focus({ preventScroll: true });
+    };
+  }, [onCancel]);
+  return (
+    <div className="modal-backdrop" onClick={onCancel}>
+      <div
+        ref={panel}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="leave-presentation-title"
+        aria-describedby="leave-presentation-text"
+        className="modal"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 id="leave-presentation-title">إيقاف العرض التقديمي؟</h2>
+        <p id="leave-presentation-text">
+          {legacy
+            ? 'هذه الشاشة في وضع «ملف PowerPoint» السابق، ولن يظهر كخيار بعد التبديل. يمكنك إضافة PowerPoint داخل «وضع التقديم».'
+            : 'سيتوقف العرض التقديمي الحالي على هذه الشاشة.'}{' '}
+          سيتم التبديل إلى «{target}».
+        </p>
+        <div className="button-row">
+          <button ref={cancel} type="button" className="button white" onClick={onCancel}>
+            إلغاء
+          </button>
+          <button type="button" className="button primary" onClick={onProceed}>
+            إيقاف العرض والتبديل
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
