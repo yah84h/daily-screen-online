@@ -1849,10 +1849,37 @@
 
 /* ---------- Design: class background (loop) and custom days ---------- */
 .ds-app .loop-preview-panel {
+  min-width: 0;
+  padding: clamp(12px, 3vw, 20px);
   background: var(--ds-surface);
   border-color: var(--ds-line);
   color: var(--ds-text);
   box-shadow: none;
+}
+.ds-app .loop-preview-panel .loop-canvas-viewport {
+  max-width: 100%;
+  overflow: auto;
+}
+.ds-app .loop-preview-panel .loop-move-heading {
+  margin-block: 16px 6px;
+}
+.ds-app .loop-preview-panel .loop-move-heading + .field-hint {
+  margin: 0 0 12px;
+}
+@media (max-width: 639px) {
+  .ds-app .loop-preview-panel .section-heading {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ds-app .loop-preview-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .ds-app .loop-preview-actions > button {
+    min-height: 44px;
+    white-space: normal;
+  }
 }
 .ds-app :is(.loop-help, .loop-info) {
   padding: 10px 12px;
