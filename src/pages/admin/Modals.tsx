@@ -6,6 +6,7 @@ import { Screen } from '@/components/Screen';
 import * as api from '@/lib/api';
 import { riyadhToday, type Content } from '@/lib/types';
 import { useAdmin } from './store';
+import { PublishedScreenPreview } from './studio/PublishedScreenPreview';
 
 const optionalRows: [keyof Content, string][] = [
   ['showSubtitle', 'العنوان الفرعي'],
@@ -54,11 +55,13 @@ export function Modals() {
   }, [modal, setModal]);
   const titles = {
     preview: 'معاينة الشاشة',
+    'published-preview': 'معاينة المحتوى المنشور',
     pair: 'ربط جهاز',
     schedule: 'جدولة المحتوى',
     optional: 'العناصر الإضافية',
     settings: 'الإعدادات',
     setup: 'إعداد الشاشة',
+    'school-identity': 'هوية المدرسة',
   };
   if (!modal) return null;
   return (
@@ -68,18 +71,20 @@ export function Modals() {
         role="dialog"
         aria-modal="true"
         aria-label={titles[modal]}
-        className={'modal ' + (modal === 'preview' ? 'wide' : '')}
+        className={'modal ' + (modal === 'preview' || modal === 'published-preview' ? 'wide' : '')}
         onClick={(e) => e.stopPropagation()}
       >
         <button className="modal-close icon-button" aria-label="إغلاق" onClick={() => setModal('')}>
           <X size={20} />
         </button>
         {modal === 'preview' && <Preview />}
+        {modal === 'published-preview' && <PublishedScreenPreview />}
         {modal === 'pair' && <Pair />}
         {modal === 'schedule' && <ScheduleModal />}
         {modal === 'optional' && <Optional />}
         {modal === 'settings' && <SettingsModal />}
         {modal === 'setup' && <Setup />}
+        {modal === 'school-identity' && <SchoolIdentityModal />}
       </div>
     </div>
   );
@@ -244,15 +249,17 @@ function Optional() {
   );
 }
 
-export function SettingsModal() {
-  const { data, chooseImage, run, busy, template, selectScreen, notify } = useAdmin();
+export function SchoolIdentityModal() {
+  return <SchoolIdentityFields title="تعديل هوية المدرسة" />;
+}
+
+function SchoolIdentityFields({ title }: { title: string }) {
+  const { data, chooseImage, run, busy } = useAdmin();
   const [name, setName] = useState(data?.school.name || '');
   const [tagline, setTagline] = useState(data?.school.tagline || '');
-  const [newScreen, setNewScreen] = useState('');
-  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   return (
     <>
-      <h2>إعدادات المدرسة</h2>
+      <h2>{title}</h2>
       <label>
         اسم المدرسة
         <input maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
@@ -280,6 +287,17 @@ export function SettingsModal() {
       >
         حفظ
       </button>
+    </>
+  );
+}
+
+export function SettingsModal() {
+  const { data, run, busy, template, selectScreen, notify } = useAdmin();
+  const [newScreen, setNewScreen] = useState('');
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
+  return (
+    <>
+      <SchoolIdentityFields title="إعدادات المدرسة" />
       <h2 style={{ marginTop: 28 }}>الشاشات</h2>
       <p>لكل شاشة محتواها وقالبها وأجهزتها. تُربط أجهزة التلفزيون بالشاشة المطلوبة عند الربط.</p>
       <div className="screen-list">

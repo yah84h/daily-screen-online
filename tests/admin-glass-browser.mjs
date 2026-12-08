@@ -70,7 +70,7 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   const nav = page.getByRole('navigation', { name: 'التنقل الرئيسي' });
   await page.getByRole('heading', { name: 'محتوى يستحق العرض.' }).waitFor();
-  assert.equal(await nav.getByRole('button').count(), 4);
+  assert.equal(await nav.getByRole('button').count(), 5);
   await page.screenshot({
     path: 'work/studio-desktop.png',
     fullPage: true,
@@ -93,19 +93,39 @@ try {
   );
 
   await page.getByLabel('عنوان اليوم', { exact: true }).fill('رسالة تجريبية للتصميم الجديد');
-  await page.getByRole('button', { name: 'الصور والفيديو', exact: true }).click();
-  await page.getByLabel('رابط وسائط الشاشة اليومية').waitFor();
-  await page.getByRole('button', { name: 'النص', exact: true }).click();
+  await page.getByLabel('رابط وسائط الشاشة اليومية').waitFor({ timeout: 3000 });
+  assert.equal(await page.getByRole('navigation', { name: 'تحرير المحتوى' }).count(), 0);
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const thumbnail = page.getByRole('button', { name: 'معاينة المحتوى المنشور', exact: true });
+    const box = await thumbnail.boundingBox();
+    const picker = await page.getByRole('combobox', { name: 'الشاشة المحددة' }).boundingBox();
+    assert(box && picker && box.x + box.width <= picker.x, 'TV preview sits on the physical left');
+    assert(!(await page.locator('.studio-preview').isVisible()), 'No full-height inline preview');
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await thumbnail.click();
+    const preview = page.getByRole('dialog', { name: 'معاينة المحتوى المنشور' });
+    await preview.waitFor({ timeout: 3000 });
+    assert(!(await preview.innerText()).includes('رسالة تجريبية للتصميم الجديد'));
+    await page.keyboard.press('Escape');
+    await preview.waitFor({ state: 'hidden' });
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
   assert.equal(
     await page.getByLabel('عنوان اليوم', { exact: true }).inputValue(),
     'رسالة تجريبية للتصميم الجديد',
   );
-  await page.getByRole('button', { name: 'صوت الخلفية', exact: true }).click();
+  assert(!(await page.getByRole('region', { name: 'صوت الخلفية', exact: true }).isVisible()));
+  await page.locator('summary').filter({ hasText: 'صوت الخلفية' }).click();
   await page.getByRole('region', { name: 'صوت الخلفية', exact: true }).waitFor();
   await nav.getByRole('button', { name: 'الشاشة', exact: true }).click();
   await page.getByRole('region', { name: 'التحكم عن بعد بالشاشة' }).waitFor();
   await page.getByRole('region', { name: 'مراقبة أجهزة العرض' }).waitFor();
   await page.getByRole('region', { name: 'معاينة المحتوى المنشور' }).waitFor();
+  await page.getByRole('button', { name: 'ربط جهاز', exact: true }).waitFor();
+  await nav.getByRole('button', { name: 'المزيد', exact: true }).click();
+  assert.equal(await page.getByRole('button', { name: /ربط جهاز جديد/ }).count(), 0);
+  assert.equal(await page.getByRole('link', { name: /تغيير كلمة المرور/ }).count(), 0);
   await page.screenshot({
     path: 'work/studio-live-controls.png',
     fullPage: true,
@@ -262,7 +282,7 @@ try {
   });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await nav.getByRole('button', { name: 'المزيد', exact: true }).click();
-  await page.getByRole('button', { name: /المواعيد القادمة/ }).click();
+  await page.getByRole('button', { name: /الجدولة وسجل النشر/ }).click({ timeout: 3000 });
   await page.getByText('إذاعة التعاون', { exact: true }).waitFor();
   await nav.getByRole('button', { name: 'اليوم', exact: true }).click();
   await page.getByLabel('استخدام تاريخ اليوم تلقائيًا', { exact: true }).uncheck();
@@ -287,16 +307,15 @@ try {
     'Unspecified weekly subtitle must not inherit an old topic',
   );
   await nav.getByRole('button', { name: 'المزيد', exact: true }).click();
-  await page.getByRole('button', { name: /المواعيد القادمة/ }).click();
-
-  await page.getByRole('button', { name: 'المزيد', exact: true }).first().click();
-  await page.getByRole('button', { name: /سجل النشر/ }).click();
+  await page.getByRole('button', { name: /الجدولة وسجل النشر/ }).click();
+  await page.getByRole('combobox', { name: 'عرض سجلات النشر' }).selectOption('السجل');
+  await page.getByRole('heading', { name: 'التحديثات السابقة' }).waitFor();
   await nav.getByRole('button', { name: 'المزيد', exact: true }).click();
   await page.getByRole('button', { name: /الأجهزة والإعدادات/ }).click();
   await page.getByRole('heading', { name: 'مساحة المدرسة.', exact: true }).waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   await nav.getByRole('button', { name: 'اليوم', exact: true }).click();
-  assert.equal(await nav.getByRole('button').count(), 4);
+  assert.equal(await nav.getByRole('button').count(), 5);
   for (const button of await nav.getByRole('button').all()) assert(await button.isVisible());
   await page.getByRole('button', { name: 'فتح مراقبة الشاشة', exact: true }).click();
   await page.getByRole('region', { name: 'التحكم عن بعد بالشاشة' }).waitFor();
@@ -318,13 +337,13 @@ try {
   const publish = page.getByRole('button', { name: 'نشر على الشاشة', exact: true });
   await publish.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'work/studio-mobile-editor.png', animations: 'disabled' });
-  await page.getByRole('button', { name: 'تكبير المعاينة', exact: true }).click();
+  await page.getByRole('button', { name: 'معاينة المسودة', exact: true }).click();
   await page.getByRole('dialog', { name: 'معاينة الشاشة' }).waitFor();
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').waitFor({ state: 'detached' });
   assert.equal(
     await page
-      .getByRole('button', { name: 'تكبير المعاينة', exact: true })
+      .getByRole('button', { name: 'معاينة المسودة', exact: true })
       .evaluate((element) => element === document.activeElement),
     true,
   );

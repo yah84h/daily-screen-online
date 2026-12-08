@@ -73,7 +73,6 @@ try {
   const nav = phone.getByRole('navigation', { name: 'التنقل الرئيسي' });
   await nav.getByRole('button', { name: 'التصميم', exact: true }).click();
   await phone.getByRole('radio', { name: /وضع التقديم/ }).click();
-  await phone.getByRole('button', { name: 'تطبيق على الشاشة', exact: true }).click();
   await nav.getByRole('button', { name: 'اليوم', exact: true }).click();
   await phone.getByText('التلفزيون متصل. أضف ملفات العرض').waitFor({ timeout: 30000 });
   await phone.locator('.show-add input[type=file]').setInputFiles(m4v);

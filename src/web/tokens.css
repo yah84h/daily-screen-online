@@ -1,0 +1,136 @@
+/*
+ * Daily Screen web interface — dark matte design tokens.
+ * Scoped to the web app chrome (.ds-root). TV output and published school content never use these.
+ * No decorative gradients: flat surfaces separated by hairlines and elevation steps.
+ */
+.ds-root {
+  --ds-bg: #0d1015;
+  --ds-surface: #151920;
+  --ds-surface-2: #1b2028;
+  --ds-surface-3: #232933;
+  --ds-line: #2a313c;
+  --ds-line-strong: #3a4250;
+  --ds-text: #e9edf3;
+  --ds-muted: #9ba5b4;
+  --ds-faint: #6f7a8a;
+  --ds-accent: #6c9bf5;
+  --ds-accent-strong: #8db2ff;
+  --ds-accent-soft: #1c2a44;
+  --ds-on-accent: #0a1222;
+  --ds-ok: #48c08f;
+  --ds-ok-soft: #15302a;
+  --ds-warn: #e7b25a;
+  --ds-warn-soft: #3a2d17;
+  --ds-danger: #f07b7b;
+  --ds-danger-soft: #3b1d21;
+  --ds-radius: 16px;
+  --ds-radius-sm: 10px;
+  --ds-radius-xs: 7px;
+  --ds-focus: 0 0 0 3px #0d1015, 0 0 0 5px #8db2ff;
+  --ds-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ds-font: 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  --ds-bar-h: 68px;
+  color-scheme: dark;
+  min-height: 100dvh;
+  background: var(--ds-bg);
+  color: var(--ds-text);
+  font-family: var(--ds-font);
+  font-size: 15px;
+  line-height: 1.6;
+}
+html:has(.ds-root),
+body:has(.ds-root) {
+  background: #0d1015;
+}
+/* Neutralise the legacy global element rules (header, main, label, input…) inside the new chrome. */
+.ds-root :where(header, main, footer, nav, aside):not(:where(.screen, .screen-rotation) *) {
+  height: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  inset: auto;
+}
+.ds-root :where(label):not(:where(.screen, .screen-rotation) *) {
+  display: block;
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+.ds-root :where(button, input, textarea, select) {
+  font-family: inherit;
+  margin: 0;
+}
+.ds-root :focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus);
+  border-radius: var(--ds-radius-xs);
+}
+.ds-root h1,
+.ds-root h2,
+.ds-root h3 {
+  text-wrap: balance;
+  margin: 0;
+}
+.ds-root p {
+  text-wrap: pretty;
+  margin: 0;
+}
+
+/* Buttons */
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: var(--ds-radius-sm);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface-2);
+  color: var(--ds-text);
+  font: 600 15px/1 var(--ds-font);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.ds-btn:hover {
+  background: var(--ds-surface-3);
+}
+.ds-btn.primary {
+  background: var(--ds-accent);
+  border-color: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
+.ds-btn.primary:hover {
+  background: var(--ds-accent-strong);
+  border-color: var(--ds-accent-strong);
+}
+.ds-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ds-btn.block {
+  width: 100%;
+}
+.ds-spin {
+  animation: ds-spin 0.9s linear infinite;
+}
+@keyframes ds-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-root *,
+  .ds-root *::before,
+  .ds-root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,338 @@
+/* Public pages: welcome (/), sign in (/login), password change. Dark, flat, RTL, mobile first. */
+.pub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 18px 20px;
+}
+.pub-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ds-text);
+  font-weight: 700;
+  font-size: 17px;
+  text-decoration: none;
+}
+.pub-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent-strong);
+  border: 1px solid #2c3f63;
+}
+.pub-header .ds-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+/* Welcome */
+.pub-welcome main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+}
+.pub-hero {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+  padding: 24px 0 40px;
+}
+.pub-kicker {
+  display: inline-block;
+  color: var(--ds-accent-strong);
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.pub-hero h1 {
+  font-size: clamp(32px, 8vw, 56px);
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.pub-hero-copy > p {
+  margin-top: 16px;
+  max-width: 34ch;
+  color: var(--ds-muted);
+  font-size: 17px;
+}
+.pub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+.pub-actions .ds-btn {
+  min-height: 52px;
+  padding: 0 24px;
+  font-size: 16px;
+}
+.pub-tv {
+  position: relative;
+  border-radius: 18px;
+  border: 1px solid var(--ds-line);
+  background: var(--ds-surface);
+  padding: 14px;
+}
+.pub-tv-screen {
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background: #10141b;
+  border: 1px solid var(--ds-line);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: clamp(12px, 3vw, 22px);
+  overflow: hidden;
+}
+.pub-tv-screen header,
+.pub-tv-screen footer {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ds-muted);
+  font-size: clamp(10px, 2.2vw, 13px);
+}
+.pub-tv-screen header i {
+  font-style: normal;
+  color: var(--ds-ok);
+}
+.pub-tv-screen strong {
+  align-self: center;
+  font-size: clamp(18px, 5vw, 34px);
+  line-height: 1.35;
+}
+.pub-tv-screen strong small {
+  display: block;
+  margin-top: 6px;
+  color: var(--ds-muted);
+  font-size: 0.5em;
+  font-weight: 500;
+}
+.pub-tv-stand {
+  width: 30%;
+  height: 8px;
+  margin: 10px auto 0;
+  border-radius: 0 0 8px 8px;
+  background: var(--ds-surface-3);
+}
+.pub-features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.pub-features li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 18px;
+  border-radius: var(--ds-radius);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+}
+.pub-features li > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--ds-surface-3);
+  color: var(--ds-accent-strong);
+}
+.pub-features h2 {
+  font-size: 16px;
+  font-weight: 700;
+}
+.pub-features p {
+  color: var(--ds-muted);
+  font-size: 14px;
+  margin-top: 2px;
+}
+.pub-footer {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px;
+  border-top: 1px solid var(--ds-line);
+  color: var(--ds-faint);
+  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  justify-content: space-between;
+}
+.pub-footer a {
+  color: var(--ds-muted);
+}
+@media (min-width: 820px) {
+  .pub-hero {
+    grid-template-columns: 1fr 1fr;
+    padding: 56px 0 64px;
+  }
+  .pub-features {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .pub-features li {
+    flex-direction: column;
+  }
+}
+
+/* Sign in and password: one centred form, nothing else */
+.pub-auth {
+  display: flex;
+  flex-direction: column;
+}
+.pub-auth main {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 16px 20px 48px;
+}
+.pub-form {
+  width: min(100%, 420px);
+  display: grid;
+  gap: 18px;
+  padding: 28px 24px;
+  border-radius: 20px;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+}
+.pub-form h1 {
+  font-size: 26px;
+  font-weight: 800;
+}
+.pub-form .pub-form-lead {
+  color: var(--ds-muted);
+  margin-top: 4px;
+}
+.pub-field {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.pub-field input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px;
+  border-radius: var(--ds-radius-sm);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-bg);
+  color: var(--ds-text);
+  font: 400 16px var(--ds-font);
+}
+.pub-field input:focus {
+  outline: none;
+  border-color: var(--ds-accent);
+  box-shadow: 0 0 0 3px #6c9bf533;
+}
+.pub-field input:disabled {
+  opacity: 0.6;
+}
+.pub-password {
+  position: relative;
+}
+/* The input is dir=ltr; keep the toggle and the reserved space on the same physical side. */
+.pub-password input {
+  padding-left: 14px;
+  padding-right: 52px;
+}
+.pub-password button {
+  position: absolute;
+  inset-block: 4px;
+  right: 4px;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ds-muted);
+  cursor: pointer;
+}
+.pub-password button:hover {
+  color: var(--ds-text);
+  background: var(--ds-surface-3);
+}
+.pub-alert {
+  padding: 12px 14px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-danger-soft);
+  border: 1px solid #5b2a31;
+  color: #ffc9c9;
+  font-size: 14px;
+}
+.pub-alert button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ds-accent-strong);
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+}
+.pub-note {
+  color: var(--ds-faint);
+  font-size: 13px;
+  text-align: center;
+}
+.pub-link-button {
+  border: 0;
+  background: none;
+  color: var(--ds-muted);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  justify-self: center;
+}
+.pub-loading {
+  min-height: 100dvh;
+  background: #0d1015;
+}
+
+/* Opt-in deployment maintenance notice */
+.pub-maintenance .pub-brand-mark {
+  justify-self: start;
+}
+.pub-maintenance .pub-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface-2);
+  color: var(--ds-muted);
+  text-align: right;
+  line-height: 1.7;
+}
+.pub-maintenance .pub-note svg {
+  flex: 0 0 auto;
+  margin-top: 4px;
+  color: var(--ds-ok);
+}
+
+/* /install: iPhone Safari add-to-home-screen steps. */
+.pub-steps {
+  margin: 0;
+  padding-inline-start: 22px;
+  display: grid;
+  gap: 12px;
+  line-height: 1.7;
+}
+.pub-steps a {
+  color: inherit;
+  text-decoration: underline;
+}
+.pub-install > .ds-btn {
+  justify-content: center;
+}

@@ -182,7 +182,6 @@ export default function TemplateEditor({
             ['colors', 'ألوان جاهزة'],
             ['text', 'النص'],
             ['image', 'الصورة'],
-            ['school', 'المدرسة'],
             ['background', 'الخلفية والمؤثرات'],
           ].map(([key, name]) => (
             <button
@@ -281,30 +280,10 @@ export default function TemplateEditor({
           </>
         ) : panel === 'school' ? (
           <>
-            <h3>هوية المدرسة</h3>
-            <label>
-              اسم المدرسة
-              <input
-                maxLength={120}
-                value={t.schoolName}
-                onChange={(e) => change({ schoolName: e.target.value })}
-              />
-            </label>
-            <label>
-              العبارة التعريفية
-              <input
-                maxLength={160}
-                value={t.schoolTagline}
-                onChange={(e) => change({ schoolTagline: e.target.value })}
-              />
-            </label>
-            <div className="button-row">
-              <button onClick={() => upload('schoolLogo')}>
-                <Upload size={17} />
-                رفع الشعار
-              </button>
-              <button onClick={() => change({ schoolLogo: '' })}>إزالة الشعار</button>
-            </div>
+            <h3>عنصر المدرسة</h3>
+            <p className="hint">
+              الاسم والشعار والعبارة تُعدّل من «تعديل هوية المدرسة» في قائمة الحساب.
+            </p>
             {range('حجم اسم المدرسة', 'schoolScale', 60, 180)}
             {range('عرض هوية المدرسة', 'schoolW', 20, 75)}
           </>

@@ -86,8 +86,6 @@ try {
   const nav = admin.getByRole('navigation', { name: 'التنقل الرئيسي' });
   await nav.getByRole('button', { name: 'التصميم', exact: true }).click();
   await admin.getByRole('radio', { name: /صورة \/ فيديو/ }).click();
-  await admin.getByRole('button', { name: 'تطبيق على الشاشة', exact: true }).click();
-
   await tv.waitForFunction(
     () => document.querySelector('.transition-curtain')?.dataset.phase === 'intro',
   );

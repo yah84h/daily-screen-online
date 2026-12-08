@@ -1,3 +1,5 @@
+import '@/web/tokens.css';
+import '@/web/staff.css';
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '@/lib/auth';
@@ -20,7 +22,12 @@ export default function Users() {
   useEffect(() => {
     if (permissions.admin) load();
   }, [permissions.admin]);
-  if (loading) return <div className="loading-page">جارٍ التحميل…</div>;
+  if (loading)
+    return (
+      <div className="ds-root ds-staff-loading" role="status">
+        جارٍ التحميل…
+      </div>
+    );
   if (!session) return <Navigate to="/login" replace />;
   if (!permissions.admin) return <Navigate to={permissions.daily ? '/admin' : '/news'} replace />;
   const action = async (input: Record<string, unknown>) => {
@@ -38,7 +45,7 @@ export default function Users() {
     }
   };
   return (
-    <main className="news-page">
+    <main className="ds-root ds-staff news-page" dir="rtl" lang="ar">
       <header>
         <h1>الحسابات والصلاحيات</h1>
         <Link to="/admin" className="button white">
