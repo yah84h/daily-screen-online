@@ -3,6 +3,38 @@
  * Scoped to the web app chrome (.ds-root). TV output and published school content never use these.
  * No decorative gradients: flat surfaces separated by hairlines and elevation steps.
  */
+/*
+ * Optional Thmanyah Sans: used only when already installed on the visitor's device (local()).
+ * No font file is shipped, linked or downloaded; without it the stack falls through unchanged.
+ */
+@font-face {
+  font-family: 'Ezaati Thmanyah Local';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('thmanyahsans-Regular');
+}
+@font-face {
+  font-family: 'Ezaati Thmanyah Local';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: local('thmanyahsans-Medium');
+}
+@font-face {
+  font-family: 'Ezaati Thmanyah Local';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('thmanyahsans-Bold');
+}
+@font-face {
+  font-family: 'Ezaati Thmanyah Local';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: local('thmanyahsans-Black');
+}
 .ds-root {
   --ds-bg: #0d1015;
   --ds-surface: #151920;
@@ -28,7 +60,7 @@
   --ds-radius-xs: 7px;
   --ds-focus: 0 0 0 3px #0d1015, 0 0 0 5px #8db2ff;
   --ds-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ds-font: 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  --ds-font: 'Ezaati Thmanyah Local', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
   --ds-bar-h: 68px;
   color-scheme: dark;
   min-height: 100dvh;
@@ -67,6 +99,22 @@ body:has(.ds-root) {
   outline: none;
   box-shadow: var(--ds-focus);
   border-radius: var(--ds-radius-xs);
+}
+/*
+ * Chrome h1/h2 normally get the global style.css `font-family: Manrope` (no fallback, so the
+ * browser default when Manrope is absent). Prepend only the optional local face so visitors
+ * without it keep exactly that baseline. h3-h6 already inherit var(--ds-font).
+ */
+.ds-root :where(h1, h2):not(:where(.screen, .screen-rotation) *) {
+  font-family: 'Ezaati Thmanyah Local', Manrope;
+}
+/*
+ * On-air depictions inside the chrome keep the original stack: reset the root font and the
+ * custom property so descendants using var(--ds-font) also never pick up the optional face.
+ */
+:where(.ds-root :is(.screen, .screen-rotation)) {
+  --ds-font: 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  font-family: 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
 }
 .ds-root h1,
 .ds-root h2,
