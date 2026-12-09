@@ -36,7 +36,7 @@ try {
 
   // Welcome page is public and does not redirect.
   await page.goto(base + '/');
-  await page.getByRole('heading', { level: 1, name: 'أهلًا بك في إذاعتي' }).waitFor();
+  await page.getByRole('heading', { level: 1, name: 'من جوالك إلى شاشات مدرستك.' }).waitFor();
   assert.equal(new URL(page.url()).pathname, '/');
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
   assert.equal(await page.locator('form').count(), 0, 'Welcome page has no sign-in form');
@@ -57,7 +57,7 @@ try {
     fullPage: true,
     animations: 'disabled',
   });
-  await page.getByRole('link', { name: 'الدخول إلى لوحة التحكم' }).click();
+  await page.getByRole('link', { name: 'تسجيل الدخول', exact: true }).click();
   await page.waitForURL(base + '/login');
 
   // Sign-in page holds the form only.
