@@ -41,6 +41,14 @@ test('chrome stack puts the local font first and keeps the existing fallback', (
   assert.equal(m[1].trim(), `'${FAMILY}', ${FALLBACK}`);
 });
 
+test('every font-family stack touching the local face ends with a generic family', () => {
+  const rules = body.replace(/@font-face\s*\{[^}]*\}/g, '');
+  const stacks = [...rules.matchAll(/(?:font-family|--ds-font):\s*([^;]+);/g)].map((m) => m[1]);
+  const withLocal = stacks.filter((s) => s.includes(FAMILY));
+  assert.ok(withLocal.length >= 2);
+  for (const s of withLocal) assert.match(s.trim(), /,\s*sans-serif$/, s);
+});
+
 test('chrome h1/h2 prepend only the local face to the baseline Manrope fallback', () => {
   const m = body.match(/\.ds-root\s*:where\(h1,\s*h2\)[^{]*\{([^}]*)\}/);
   assert.ok(m, 'heading rule present');
@@ -49,7 +57,8 @@ test('chrome h1/h2 prepend only the local face to the baseline Manrope fallback'
     /:not\(:where\(\.screen,\s*\.screen-rotation\)\s*\*\)/,
     'skips on-air content',
   );
-  assert.match(m[1], new RegExp(`font-family:\\s*'${FAMILY}',\\s*Manrope\\s*;`));
+  const esc = FALLBACK.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  assert.match(m[1], new RegExp(`font-family:\\s*'${FAMILY}',\\s*Manrope,\\s*${esc}\\s*;`));
 });
 
 test('on-air depictions inside the chrome fall back to the original stack', () => {
