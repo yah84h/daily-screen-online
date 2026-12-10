@@ -101,12 +101,13 @@ body:has(.ds-root) {
   border-radius: var(--ds-radius-xs);
 }
 /*
- * Chrome h1/h2 normally get the global style.css `font-family: Manrope` (no fallback, so the
- * browser default when Manrope is absent). Prepend only the optional local face so visitors
- * without it keep exactly that baseline. h3-h6 already inherit var(--ds-font).
+ * Chrome h1/h2 normally get the global style.css `font-family: Manrope` (no fallback). Prepend
+ * the optional local face, keep the shipped Manrope as the Latin default, then fall back
+ * explicitly to the original chrome stack (Arabic glyphs + generic sans-serif) instead of
+ * relying on the browser default when the local face is absent. h3-h6 inherit var(--ds-font).
  */
 .ds-root :where(h1, h2):not(:where(.screen, .screen-rotation) *) {
-  font-family: 'Ezaati Thmanyah Local', Manrope;
+  font-family: 'Ezaati Thmanyah Local', Manrope, 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
 }
 /*
  * On-air depictions inside the chrome keep the original stack: reset the root font and the
