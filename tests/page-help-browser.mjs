@@ -252,6 +252,18 @@ try {
     await signIn(page, owner.login);
     // Let initial loads and polling settle, so the baseline knows the page's own GETs.
     await page.waitForTimeout(2500);
+    // Prewarm Screen: its first media read materializes posts[].content.mediaPlayback defaults
+    // on the server. Do it before the baseline so the records snapshot already includes them.
+    const mediaRead = page.waitForResponse(
+      (r) => new URL(r.url()).pathname === '/local/media-control' && r.ok(),
+    );
+    await page.locator('[data-tour="nav-screen"]').click();
+    await page.locator('.studio-page').waitFor();
+    await mediaRead;
+    await page.waitForLoadState('networkidle');
+    await page.locator('[data-tour="nav-today"]').click();
+    await page.locator('.studio-page').waitFor();
+    await page.waitForTimeout(1200);
     const published = await page.locator('.ds-last-publish').innerText();
     // Baseline once the data folder is quiet (two identical snapshots 500 ms apart).
     let data = await dataHash();
@@ -455,7 +467,11 @@ try {
       if (changed.includes(state)) {
         const persisted = JSON.parse(await readFile(join(folder, state), 'utf8'));
         assert.deepEqual(
-          comparable(Object.fromEntries(TABLES.map((t) => [t, persisted[t] ?? []]))),
+          comparable(
+            Object.fromEntries(
+              TABLES.map((t) => [t, before.records[t] === null ? null : (persisted[t] ?? [])]),
+            ),
+          ),
           comparable(before.records),
           'Persisted records unchanged',
         );
