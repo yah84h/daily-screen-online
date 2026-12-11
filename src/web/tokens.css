@@ -61,6 +61,12 @@
   --ds-focus: 0 0 0 3px #0d1015, 0 0 0 5px #8db2ff;
   --ds-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ds-font: 'Ezaati Thmanyah Local', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  /*
+   * Wordmark face: the already-bundled Cairo (public/fonts.css), so the brand mark renders the
+   * same for every visitor. Deliberately not the optional local face — an identity mark must not
+   * change with what happens to be installed. The rest of the chrome keeps --ds-font.
+   */
+  --ds-font-brand: Cairo, 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
   --ds-bar-h: 68px;
   color-scheme: dark;
   min-height: 100dvh;
@@ -68,7 +74,11 @@
   color: var(--ds-text);
   font-family: var(--ds-font);
   font-size: 15px;
-  line-height: 1.6;
+  /* Arabic needs more leading than Latin: room for dots, harakat and descending tails. */
+  line-height: 1.7;
+  font-kerning: normal;
+  font-synthesis-weight: none;
+  -webkit-font-smoothing: antialiased;
 }
 html:has(.ds-root),
 body:has(.ds-root) {
@@ -116,6 +126,19 @@ body:has(.ds-root) {
 :where(.ds-root :is(.screen, .screen-rotation)) {
   --ds-font: 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
   font-family: 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  /* Chrome text tuning must not leak into rendered school content: restore the old inherits. */
+  line-height: 1.6;
+  font-kerning: auto;
+  font-synthesis-weight: auto;
+  -webkit-font-smoothing: auto;
+}
+/*
+ * Chrome headings: normal tracking. The global style.css h1/h2 rules use negative Latin
+ * tracking (-1px / -0.3px), which pulls joined Arabic letters apart. On-air content is excluded.
+ */
+.ds-root :where(h1, h2, h3, h4):not(:where(.screen, .screen-rotation) *) {
+  letter-spacing: normal;
+  word-spacing: normal;
 }
 .ds-root h1,
 .ds-root h2,
@@ -126,6 +149,36 @@ body:has(.ds-root) {
 .ds-root p {
   text-wrap: pretty;
   margin: 0;
+}
+/*
+ * Vocalised wordmark (إِذَاعَتِي), set in bundled Cairo ExtraBold so it reads as a mark rather
+ * than body text. Harakat sit above and below the letters, so give it vertical room where the
+ * chrome is tight (the rail uses line-height 1.3), keep it on one line, and never letter-space
+ * it (Arabic letters join).
+ */
+.ds-root .ds-wordmark {
+  display: inline-block;
+  font-family: var(--ds-font-brand);
+  font-weight: 800;
+  font-size: 1.08em;
+  line-height: 1.75;
+  letter-spacing: 0;
+  word-spacing: normal;
+  white-space: nowrap;
+}
+/*
+ * Brand lockups (public header, admin rail) end the wordmark with an accent "on air" dot.
+ * Running text (footer, headings) shows the wordmark alone. Decorative: no text content.
+ */
+.ds-root :is(.pub-brand, .ds-brand) .ds-wordmark::after {
+  content: '';
+  display: inline-block;
+  width: 0.3em;
+  height: 0.3em;
+  margin-inline-start: 0.2em;
+  border-radius: 50%;
+  background: var(--ds-accent);
+  vertical-align: 0.12em;
 }
 
 /* Buttons */
@@ -140,7 +193,7 @@ body:has(.ds-root) {
   border: 1px solid var(--ds-line-strong);
   background: var(--ds-surface-2);
   color: var(--ds-text);
-  font: 600 15px/1 var(--ds-font);
+  font: 600 15px/1.35 var(--ds-font);
   text-decoration: none;
   cursor: pointer;
   transition:

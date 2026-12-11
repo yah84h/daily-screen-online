@@ -15,12 +15,30 @@ import type { Tab } from './store';
  * get their own destination; everything else lives in "More".
  */
 export const navigation = [
-  { label: 'اليوم', icon: House, tabs: ['الرئيسية'] },
-  { label: 'العروض', icon: Presentation, tabs: ['العروض'] },
-  { label: 'الشاشة', icon: Radio, tabs: ['التحكم'] },
-  { label: 'التصميم', icon: Palette, tabs: ['طريقة العرض', 'القوالب', 'خلفية الحصص'], admin: true },
-  { label: 'المزيد', icon: LayoutGrid, tabs: ['المزيد', 'المساعد', 'الجدولة', 'السجل', 'الشاشات'] },
-] satisfies { label: string; icon: typeof House; tabs: Tab[]; admin?: boolean }[];
+  { label: 'اليوم', tour: 'nav-today', icon: House, tabs: ['الرئيسية'] },
+  { label: 'العروض', tour: 'nav-presentations', icon: Presentation, tabs: ['العروض'] },
+  { label: 'الشاشة', tour: 'nav-screen', icon: Radio, tabs: ['التحكم'] },
+  {
+    label: 'التصميم',
+    tour: 'nav-design',
+    icon: Palette,
+    tabs: ['طريقة العرض', 'القوالب', 'خلفية الحصص'],
+    admin: true,
+  },
+  {
+    label: 'المزيد',
+    tour: 'nav-more',
+    icon: LayoutGrid,
+    tabs: ['المزيد', 'المساعد', 'الجدولة', 'السجل', 'الشاشات'],
+  },
+] satisfies {
+  label: string;
+  /** data-tour hook the guided tour uses to highlight this destination. */
+  tour: string;
+  icon: typeof House;
+  tabs: Tab[];
+  admin?: boolean;
+}[];
 
 /** Pages that open from the "More" list, with a back arrow instead of a sub-menu. */
 export const moreItems = [

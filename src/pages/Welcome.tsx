@@ -5,6 +5,7 @@ import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, Monitor, Tv } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/lib/auth';
+import { WORDMARK } from '@/lib/brand';
 
 /*
  * Public homepage — a TEST preview, not open for public use. It never requires an account,
@@ -250,7 +251,7 @@ export default function Welcome() {
           <span className="pub-brand-mark" aria-hidden="true">
             <Monitor size={20} />
           </span>
-          إذاعتي
+          <span className="ds-wordmark">{WORDMARK}</span>
           <span className="home-badge">معاينة تجريبية</span>
         </Link>
         {staff ? (
@@ -349,10 +350,26 @@ export default function Welcome() {
             حاليًا مع طاقم محدد، والدخول لحساباتهم المصرّح لها فقط.
           </p>
         </section>
+
+        {/* Placeholder: names only, on purpose. No roles or bios until the makers write them. */}
+        <section className="home-makers" aria-labelledby="makers-title">
+          <h2 id="makers-title">
+            عن صنّاع <span className="ds-wordmark">{WORDMARK}</span>{' '}
+            <bdi dir="ltr">(placeholder)</bdi>
+          </h2>
+          <ul className="home-makers-list">
+            <li className="home-maker">يحيى</li>
+            <li className="home-maker">
+              <bdi dir="ltr">Archo</bdi>
+            </li>
+          </ul>
+        </section>
       </main>
 
       <footer className="pub-footer home-footer">
-        <span>إذاعتي · معاينة تجريبية</span>
+        <span>
+          <span className="ds-wordmark">{WORDMARK}</span> · معاينة تجريبية
+        </span>
         <a className="home-tv-setup" href="/tv">
           <Tv size={15} aria-hidden="true" />
           إعداد شاشة عرض
