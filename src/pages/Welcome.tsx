@@ -5,6 +5,7 @@ import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, Monitor, Tv } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/lib/auth';
+import { WORDMARK } from '@/lib/brand';
 
 /*
  * Public homepage — a TEST preview, not open for public use. It never requires an account,
@@ -15,7 +16,7 @@ import { useAuth } from '@/lib/auth';
 // Sample content only (not school data). Arabic-Indic digits as on the TV output.
 const SAMPLE = {
   screen: 'شاشة الممر الرئيسي',
-  teacher: 'أ. نورة',
+  teacher: 'أ. محمد',
   yesterday: {
     title: 'احترام الوقت',
     sub: 'إذاعة الصف الأول (أ)',
@@ -108,8 +109,8 @@ function PublishRow({ pressed }: { pressed?: boolean }) {
 const beats = [
   {
     time: '٦:٥٥ ص',
-    title: 'تُجهّز إذاعة الصباح من جوالها',
-    text: `قبل الطابور تكتب ${SAMPLE.teacher} عنوان اليوم والرسالة الرئيسية، وتراجعها في المعاينة كما ستظهر من بعيد. تُحفظ مسودةً، ولا يتغير شيء على الشاشة بعد.`,
+    title: 'يُجهّز إذاعة الصباح من جواله',
+    text: `قبل الطابور يكتب ${SAMPLE.teacher} عنوان اليوم والرسالة الرئيسية، ويراجعها في المعاينة كما ستظهر من بعيد. تُحفظ مسودةً، ولا يتغير شيء على الشاشة بعد.`,
     label: 'رسم توضيحي: محرر رسالة اليوم على الجوال، والمسودة لم تُنشر بعد.',
     art: (
       <div className="home-art home-art-prepare">
@@ -129,8 +130,8 @@ const beats = [
   },
   {
     time: '٧:٠٥ ص',
-    title: 'تنشرها بنفسها، بضغطة مقصودة',
-    text: `لا يُنشر شيء تلقائيًا. تتأكد من اختيار «${SAMPLE.screen}» ثم تضغط «نشر على الشاشة»، فتحل رسالة اليوم مكان رسالة الأمس على التلفاز.`,
+    title: 'ينشرها بنفسه، بضغطة مقصودة',
+    text: `لا يُنشر شيء تلقائيًا. يتأكد من اختيار «${SAMPLE.screen}» ثم يضغط «نشر على الشاشة»، فتحل رسالة اليوم مكان رسالة الأمس على التلفاز.`,
     label: `رسم توضيحي: الضغط على «نشر على الشاشة» يحدّث ${SAMPLE.screen} من رسالة الأمس إلى رسالة اليوم.`,
     art: (
       <div className="home-art home-art-publish">
@@ -158,8 +159,8 @@ const beats = [
   },
   {
     time: '٧:١٥ ص',
-    title: 'تتحكم بالشاشة وتجدول ما بعدها',
-    text: 'من الجوال نفسه توقف الشاشة مؤقتًا أثناء الطابور ثم تتابع التشغيل، وتجدول محتوى الأيام القادمة ليظهر صباح يومه بتوقيت الرياض.',
+    title: 'يتحكم بالشاشة ويجدول ما بعدها',
+    text: 'من الجوال نفسه يوقف الشاشة مؤقتًا أثناء الطابور ثم يتابع التشغيل، ويجدول محتوى الأيام القادمة ليظهر صباح يومه بتوقيت الرياض.',
     label: 'رسم توضيحي: التحكم عن بعد بالشاشة وقائمة المحتوى القادم.',
     art: (
       <div className="home-art home-art-control">
@@ -250,7 +251,7 @@ export default function Welcome() {
           <span className="pub-brand-mark" aria-hidden="true">
             <Monitor size={20} />
           </span>
-          إذاعتي
+          <span className="ds-wordmark">{WORDMARK}</span>
           <span className="home-badge">معاينة تجريبية</span>
         </Link>
         {staff ? (
@@ -320,7 +321,7 @@ export default function Welcome() {
           <div className="home-story-head">
             <h2 id="how-title">كيف تعمل: صباح واحد مع إذاعتي</h2>
             <p className="home-sample">
-              محتوى توضيحي: معلمة تُعدّ إذاعة الصباح لشاشة الممر. الأسماء والرسائل أمثلة.
+              محتوى توضيحي: معلم يُعدّ إذاعة الصباح لشاشة الممر. الأسماء والرسائل أمثلة.
             </p>
           </div>
           <ol className="home-beats">
@@ -349,10 +350,26 @@ export default function Welcome() {
             حاليًا مع طاقم محدد، والدخول لحساباتهم المصرّح لها فقط.
           </p>
         </section>
+
+        {/* Placeholder: names only, on purpose. No roles or bios until the makers write them. */}
+        <section className="home-makers" aria-labelledby="makers-title">
+          <h2 id="makers-title">
+            عن صنّاع <span className="ds-wordmark">{WORDMARK}</span>{' '}
+            <bdi dir="ltr">(placeholder)</bdi>
+          </h2>
+          <ul className="home-makers-list">
+            <li className="home-maker">يحيى</li>
+            <li className="home-maker">
+              <bdi dir="ltr">Archo</bdi>
+            </li>
+          </ul>
+        </section>
       </main>
 
       <footer className="pub-footer home-footer">
-        <span>إذاعتي · معاينة تجريبية</span>
+        <span>
+          <span className="ds-wordmark">{WORDMARK}</span> · معاينة تجريبية
+        </span>
         <a className="home-tv-setup" href="/tv">
           <Tv size={15} aria-hidden="true" />
           إعداد شاشة عرض

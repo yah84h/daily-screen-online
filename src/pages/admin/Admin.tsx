@@ -5,6 +5,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Compass,
   KeyRound,
   Smartphone,
   LogOut,
@@ -18,13 +19,19 @@ import {
 } from 'lucide-react';
 import { Screen } from '@/components/Screen';
 import { useAuth } from '@/lib/auth';
+import { WORDMARK } from '@/lib/brand';
 import { defaultTemplate } from '@/lib/types';
 import { AdminProvider, fmtTime, useAdmin, type Tab } from './store';
 import { moreItems, navigation, sectionLabels } from './navigation';
 import { HomeTab } from './HomeTab';
 import { Modals, SettingsModal } from './Modals';
+import { AdminWelcome } from './AdminWelcome';
+import { GuidedTour } from './GuidedTour';
+import { PageHelp } from './PageHelp';
+import { markTour, tourSeen, tourSteps, type TourStatus } from './onboarding';
 import '@/web/tokens.css';
 import '@/web/app.css';
+import '@/web/onboarding.css';
 
 // Each workspace loads only when opened: the first screen (اليوم) stays light on phones.
 const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, key: K) =>
@@ -137,6 +144,55 @@ function Studio() {
   const [online, setOnline] = useState(navigator.onLine);
   const account = useRef<HTMLDetailsElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const [touring, setTouring] = useState(false);
+  const [invite, setInvite] = useState(false);
+  const tourReturn = useRef<HTMLElement | null>(null);
+  const staffId = staff?.id;
+  const mustChangePassword = staff?.mustChangePassword === true;
+  // First use on this device: invite (inline, never a blocking pop-up) until the tour is taken
+  // or declined. Not while a password change is pending, and not when storage is unavailable
+  // (the invitation would come back on every visit).
+  useEffect(() => {
+    setInvite(!!staffId && !mustChangePassword && tourSeen(staffId) === false);
+  }, [staffId, mustChangePassword]);
+  const declineTour = () => {
+    if (staffId) markTour(staffId, 'skipped');
+    setInvite(false);
+    heading.current?.focus({ preventScroll: true });
+  };
+  const openTour = () => {
+    const active = document.activeElement;
+    const fromAccount = !!account.current?.contains(active);
+    if (account.current) account.current.open = false;
+    // Return focus to the opener; inside the (now closed) account menu that is its summary.
+    tourReturn.current = fromAccount
+      ? (account.current?.querySelector('summary') ?? null)
+      : active instanceof HTMLElement && active !== document.body
+        ? active
+        : heading.current;
+    setModal('');
+    // The tour starts on Today; it mounts once Today has rendered (see below).
+    setTab('الرئيسية');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    setTouring(true);
+  };
+  const closeTour = (status: TourStatus) => {
+    if (staffId) markTour(staffId, status);
+    setTouring(false);
+    setInvite(false);
+    // The tour may have switched tabs: fall back to the page heading if the opener is gone.
+    requestAnimationFrame(() => {
+      const back = tourReturn.current?.isConnected ? tourReturn.current : heading.current;
+      back?.focus({ preventScroll: true });
+    });
+  };
+  const writeToday = () => {
+    const field = document.querySelector<HTMLElement>(
+      '.studio-editor :is(input, textarea, select):not([disabled])',
+    );
+    field?.scrollIntoView({ block: 'center' });
+    field?.focus({ preventScroll: true });
+  };
   const group = navigation.find((item) => (item.tabs as Tab[]).includes(tab));
   const remembered = useRef<Record<string, Tab>>({});
   useEffect(() => {
@@ -194,7 +250,8 @@ function Studio() {
             <Monitor size={20} />
           </span>
           <span className="ds-brand-text">
-            إذاعتي<small>{data?.school.name || 'مساحة المدرسة'}</small>
+            <span className="ds-wordmark">{WORDMARK}</span>
+            <small>{data?.school.name || 'مساحة المدرسة'}</small>
           </span>
         </a>
         <nav className="ds-nav" aria-label="التنقل الرئيسي">
@@ -205,6 +262,7 @@ function Studio() {
               return (
                 <button
                   key={item.label}
+                  data-tour={item.tour}
                   aria-current={group?.label === item.label ? 'page' : undefined}
                   onClick={() =>
                     navigate(
@@ -226,7 +284,7 @@ function Studio() {
             })}
         </nav>
         <details className="ds-account" ref={account}>
-          <summary aria-label="الحساب">
+          <summary aria-label="الحساب" data-tour="account">
             <span className="ds-avatar" aria-hidden="true">
               {staff?.username?.slice(0, 1) || 'م'}
             </span>
@@ -259,6 +317,10 @@ function Studio() {
               <Smartphone size={16} aria-hidden="true" />
               الإضافة إلى الشاشة الرئيسية
             </a>
+            <button type="button" onClick={openTour}>
+              <Compass size={16} aria-hidden="true" />
+              الجولة التعريفية
+            </button>
             <button onClick={() => void signOut()}>
               <LogOut size={16} aria-hidden="true" />
               تسجيل الخروج
@@ -280,6 +342,15 @@ function Studio() {
               إعادة المحاولة
             </button>
           </div>
+        )}
+        {tab === 'الرئيسية' && (
+          <AdminWelcome
+            invite={invite}
+            onNavigate={navigate}
+            onWrite={writeToday}
+            onTour={openTour}
+            onDecline={declineTour}
+          />
         )}
         {tab !== 'المزيد' && (
           <section className="ds-context" aria-label="الشاشة المحددة">
@@ -356,6 +427,7 @@ function Studio() {
             {title[0]}
           </h1>
           <p className="ds-lead">{title[1]}</p>
+          <PageHelp tab={tab} onTour={openTour} />
         </div>
         {group && group.label !== 'المزيد' && group.tabs.length > 1 && (
           <nav className="ds-subnav" aria-label={group.label}>
@@ -415,6 +487,20 @@ function Studio() {
                       </Link>
                     </li>
                   </ul>
+                  <ul className="ds-list" aria-label="المساعدة">
+                    <li>
+                      <button type="button" onClick={openTour}>
+                        <span className="ds-list-icon" aria-hidden="true">
+                          <Compass size={21} />
+                        </span>
+                        <span className="ds-list-text">
+                          <b>الجولة التعريفية</b>
+                          <small>تعرّف على اليوم والنشر والعروض والشاشة من جديد</small>
+                        </span>
+                        <ChevronLeft size={18} aria-hidden="true" />
+                      </button>
+                    </li>
+                  </ul>
                 </div>
               )}
               {/* AssistantTab kept intact but not mounted until launch. */}
@@ -465,6 +551,9 @@ function Studio() {
         </div>
       )}
       <Modals />
+      {touring && data && tab === 'الرئيسية' && (
+        <GuidedTour steps={() => tourSteps(permissions)} onClose={closeTour} />
+      )}
     </div>
   );
 }

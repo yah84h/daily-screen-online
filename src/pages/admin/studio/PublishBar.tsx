@@ -47,6 +47,7 @@ export function PublishBar() {
         </button>
         <button
           className="button primary"
+          data-tour="publish"
           disabled={!data || busy || !ready}
           onClick={publishScreen}
         >

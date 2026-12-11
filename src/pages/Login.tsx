@@ -6,6 +6,7 @@ import { ArrowLeft, Loader2, Eye, EyeOff, Monitor } from 'lucide-react';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { signInUsername } from '@/lib/staff';
+import { WORDMARK } from '@/lib/brand';
 
 /** Sign-in form only. Signed-in staff go straight to the workspace their permissions allow. */
 export default function Login() {
@@ -54,7 +55,7 @@ export default function Login() {
           <span className="pub-brand-mark" aria-hidden="true">
             <Monitor size={20} />
           </span>
-          إذاعتي
+          <span className="ds-wordmark">{WORDMARK}</span>
         </Link>
       </header>
       <main>

@@ -32,7 +32,7 @@
 .ds-skip:focus {
   transform: none;
 }
-.ds-rail {
+.ds-app .ds-rail {
   position: sticky;
   top: 0;
   z-index: 40;
@@ -79,8 +79,10 @@
   text-overflow: ellipsis;
 }
 
-/* The one navigation bar */
-.ds-nav {
+/* The one navigation bar. Shell structural rules are scoped under .ds-app so they always
+ * outrank the tokens.css element reset (.ds-root :where(nav…) = 0,1,0, which sets
+ * `inset: auto`) regardless of lazy stylesheet insertion order after a refresh. */
+.ds-app .ds-nav {
   position: fixed;
   inset-inline: 0;
   bottom: 0;
@@ -219,7 +221,7 @@
 }
 
 /* Main column */
-.ds-main {
+.ds-app .ds-main {
   display: block;
   width: 100%;
   max-width: 1200px;
@@ -381,7 +383,7 @@
 }
 .ds-page-heading h1 {
   font-size: 24px;
-  line-height: 1.35;
+  line-height: 1.4;
   font-weight: 800;
   outline: none;
 }
@@ -2119,7 +2121,7 @@
     align-items: start;
     padding-bottom: 0;
   }
-  .ds-rail {
+  .ds-app .ds-rail {
     position: sticky;
     top: 0;
     height: 100dvh;
@@ -2132,7 +2134,7 @@
     border-inline-end: 1px solid var(--ds-line);
     background: var(--ds-surface);
   }
-  .ds-nav {
+  .ds-app .ds-nav {
     position: static;
     display: flex;
     flex-direction: column;
@@ -2187,7 +2189,7 @@
     inset-inline: 0;
     width: auto;
   }
-  .ds-main {
+  .ds-app .ds-main {
     padding: 20px 28px 40px;
   }
   .ds-tv-thumb {

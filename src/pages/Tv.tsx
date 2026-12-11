@@ -6,6 +6,7 @@ import { BackgroundAudio } from '@/components/BackgroundAudio';
 import DisplayControls from '@/components/DisplayControls';
 import { useEffect, useRef, useState } from 'react';
 import { Monitor } from 'lucide-react';
+import { WORDMARK } from '@/lib/brand';
 import { PreparedDisplay } from '@/components/PreparedDisplay';
 import { CacheStatusLine } from '@/components/CacheStatusLine';
 import { fetchTv, requestPairing, screenChannel } from '@/lib/api';
@@ -219,7 +220,7 @@ export default function Tv() {
       ) : (
         <div className="tv-pairing">
           <Monitor size={56} />
-          <h1>إذاعتي</h1>
+          <h1>{WORDMARK}</h1>
           {state?.status === 'pending' ? (
             <>
               <p>افتح لوحة الإدارة من هاتفك، ثم «إعداد الشاشة»، وأدخل هذا الرمز:</p>

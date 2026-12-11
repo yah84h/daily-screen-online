@@ -109,7 +109,10 @@ try {
   const beats = story.locator('.home-beat');
   assert.equal(await beats.count(), 3, 'Three story beats');
   const beatText = await beats.allInnerTexts();
-  assert.match(beatText[0], /تُ?جهّز|تُ?حضّر/, 'Beat 1: preparing');
+  assert.match(beatText[0], /يُ?جهّز|يُ?حضّر/, 'Beat 1: preparing (masculine sample copy)');
+  assert.match(beatText[0], /أ\. محمد/, 'Beat 1: sample teacher name أ. محمد');
+  assert.match(beatText[1], /ينشرها بنفسه/, 'Beat 2: masculine sample copy');
+  assert.match(beatText[2], /يتحكم|يوقف/, 'Beat 3: masculine sample copy');
   assert.match(beatText[0], /إذاعة الصباح|الإذاعة الصباحية/);
   assert.match(beatText[1], /نشر على الشاشة/, 'Beat 2: explicit publish action');
   assert.match(beatText[2], /جدول|جدولة/, 'Beat 3: scheduling');
