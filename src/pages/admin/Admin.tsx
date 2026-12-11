@@ -138,11 +138,24 @@ function PublishedThumb() {
 }
 
 function Studio() {
-  const { data, loadError, tab, setTab, setModal, toast, fileInput, selectScreen, reload, busy } =
-    useAdmin();
+  const {
+    data,
+    loadError,
+    tab,
+    setTab,
+    setModal,
+    toast,
+    fileInput,
+    selectScreen,
+    reload,
+    busy,
+    template,
+    chooseImage,
+  } = useAdmin();
   const { permissions, signOut, staff } = useAuth();
   const [online, setOnline] = useState(navigator.onLine);
   const account = useRef<HTMLDetailsElement>(null);
+  const screenPicker = useRef<HTMLSelectElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [touring, setTouring] = useState(false);
   const [invite, setInvite] = useState(false);
@@ -186,12 +199,48 @@ function Studio() {
       back?.focus({ preventScroll: true });
     });
   };
+  const mode = template.displayMode || 'daily';
+  /** First visible draft field on Today; in presentation modes, the «فتح العروض» step instead. */
   const writeToday = () => {
-    const field = document.querySelector<HTMLElement>(
-      '.studio-editor :is(input, textarea, select):not([disabled])',
-    );
+    const field = [
+      ...document.querySelectorAll<HTMLElement>(
+        '.studio-editor :is(input:not([type="file"]), textarea, select):not(:disabled), .ds-redirect-card .button',
+      ),
+    ].find((el) => el.getClientRects().length > 0);
     field?.scrollIntoView({ block: 'center' });
     field?.focus({ preventScroll: true });
+  };
+  /** Opens the real screen selector (same select, same unsaved-changes guard). */
+  const switchScreen = () => {
+    const select = screenPicker.current;
+    if (!select || select.disabled) return;
+    const box = select.closest<HTMLElement>('.ds-screen-picker');
+    box?.scrollIntoView({ block: 'nearest' });
+    select.focus({ preventScroll: true });
+    if (box) {
+      box.dataset.attention = '';
+      window.setTimeout(() => delete box.dataset.attention, 1600);
+    }
+    try {
+      select.showPicker?.();
+    } catch {
+      // Not supported for <select> here (e.g. older Safari): the focused, highlighted picker remains.
+    }
+  };
+  /**
+   * Opens the existing photo picker of the current draft: the Today image (uploads into the draft
+   * only, like «اختر صورة أو فيديو»), or the media/slideshow editor's own picker. Never publishes.
+   */
+  const addPhoto = () => {
+    if (busy) return;
+    if (mode === 'daily' || mode === 'loop') {
+      document.querySelector('.studio-media-fields')?.scrollIntoView({ block: 'center' });
+      chooseImage('image');
+      return;
+    }
+    const panel = document.querySelector<HTMLElement>('.media-only-panel');
+    panel?.scrollIntoView({ block: 'start' });
+    panel?.querySelector<HTMLInputElement>('input[type="file"]:not(:disabled)')?.click();
   };
   const group = navigation.find((item) => (item.tabs as Tab[]).includes(tab));
   const remembered = useRef<Record<string, Tab>>({});
@@ -348,6 +397,9 @@ function Studio() {
             invite={invite}
             onNavigate={navigate}
             onWrite={writeToday}
+            onSwitch={data && data.screens.length > 1 ? switchScreen : undefined}
+            onPhoto={mode === 'show' || mode === 'presentation' ? undefined : addPhoto}
+            ready={!!data && !busy}
             onTour={openTour}
             onDecline={declineTour}
           />
@@ -359,6 +411,7 @@ function Studio() {
                 <span className="sr-only">الشاشة المحددة</span>
                 <Monitor size={18} aria-hidden="true" />
                 <select
+                  ref={screenPicker}
                   aria-label="الشاشة المحددة"
                   disabled={!data || busy}
                   value={data?.screen.id || ''}

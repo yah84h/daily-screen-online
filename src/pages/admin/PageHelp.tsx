@@ -22,6 +22,9 @@ export function PageHelp({ tab, onTour }: { tab: Tab; onTour: () => void }) {
   const topics = helpTopics(permissions);
   const initial = topicForTab(tab);
   const [open, setOpen] = useState<HelpTopicId | null>(null);
+  // Bumped on every trigger press so the dialog opens even if a previous close event is still
+  // pending (state would otherwise look unchanged and showModal() would be skipped).
+  const [opened, setOpened] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -35,7 +38,7 @@ export function PageHelp({ tab, onTour }: { tab: Tab; onTour: () => void }) {
       el.scrollTop = 0;
       title.current?.focus({ preventScroll: true });
     }
-  }, [open]);
+  }, [open, opened]);
 
   // Leaving the page (e.g. via the rail) closes the help.
   useEffect(() => () => dialog.current?.close(), []);
@@ -52,7 +55,10 @@ export function PageHelp({ tab, onTour }: { tab: Tab; onTour: () => void }) {
         ref={trigger}
         className="ds-help-trigger"
         aria-haspopup="dialog"
-        onClick={() => setOpen(initial)}
+        onClick={() => {
+          setOpen(initial);
+          setOpened((n) => n + 1);
+        }}
       >
         <CircleHelp size={17} aria-hidden="true" />
         تعرّف على هذه الصفحة
@@ -63,6 +69,8 @@ export function PageHelp({ tab, onTour }: { tab: Tab; onTour: () => void }) {
         dir="rtl"
         aria-labelledby="ds-help-title"
         onClose={() => {
+          // A late close event from an earlier session must not empty a reopened dialog.
+          if (dialog.current?.open) return;
           setOpen(null);
           trigger.current?.focus({ preventScroll: true });
         }}

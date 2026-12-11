@@ -402,7 +402,6 @@ try {
     await quick.locator('summary', { hasText: 'اختصارات سريعة' }).click();
     const labels = await quick.locator('.ds-quick-list li').allInnerTexts();
     assert.deepEqual(labels, [
-      'اكتب محتوى اليوم',
       'فتح العروض',
       'التحكم بالشاشة',
       'الجدولة وسجل النشر',

@@ -25,6 +25,60 @@
 .ds-welcome-name {
   unicode-bidi: isolate;
 }
+/*
+ * Quick actions: one compact row of equal buttons. Phones stack icon over label so three fit at
+ * 360px without truncation; wider screens sit beside the greeting.
+ */
+.ds-quick-actions {
+  flex: 1 1 100%;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.ds-quick-actions button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 60px;
+  margin: 0;
+  padding: 8px 6px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  font: 700 14px/1.4 var(--ds-font);
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ds-quick-actions button:hover {
+  background: var(--ds-surface-2);
+}
+.ds-quick-actions button:active {
+  background: var(--ds-surface-3);
+}
+.ds-quick-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ds-quick-actions svg {
+  flex: none;
+  color: var(--ds-accent-strong);
+}
+/* «تبديل الشاشة» points at the real screen selector for a moment. */
+.ds-screen-picker {
+  transition:
+    border-color 0.2s var(--ds-ease),
+    box-shadow 0.2s var(--ds-ease);
+}
+.ds-screen-picker[data-attention] {
+  border-color: var(--ds-accent);
+  box-shadow: 0 0 0 3px var(--ds-accent-soft);
+}
 .ds-quick {
   position: relative;
   flex: 1 1 100%;
@@ -70,7 +124,20 @@
 }
 @media (min-width: 640px) {
   .ds-welcome-title {
+    flex: 1 1 auto;
     font-size: 22px;
+  }
+  .ds-quick-actions {
+    flex: 0 1 auto;
+    grid-auto-columns: auto;
+  }
+  .ds-quick-actions button {
+    flex-direction: row;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+    white-space: nowrap;
   }
   .ds-quick {
     flex: 0 1 auto;
@@ -200,8 +267,9 @@
   line-height: 1.5;
   outline: none;
 }
+/* Focused programmatically so screen readers announce it; not a control, so no ring. */
 .tour-card h2:focus-visible {
-  box-shadow: var(--ds-focus);
+  box-shadow: none;
 }
 .tour-card p#tour-body {
   color: var(--ds-muted);
