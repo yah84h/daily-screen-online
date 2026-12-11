@@ -1,6 +1,6 @@
 // Public homepage (/) — test-preview story page. Runs against a disposable copy of dist-local
 // with DAILY_SCREEN_LOCAL_ONLY=1. Checks: hero copy and the in-page «شاهد كيف تعمل» jump, no
-// sales/pricing/signup paths, sample + test-preview labelling, three story beats, desktop/mobile
+// sales/pricing/signup paths, one «نسخة تجريبية» note without disclaimer clutter, three story beats, desktop/mobile
 // layout, once-only reveals, the TV update, reduced motion, content visible without
 // IntersectionObserver, keyboard use, protected routes, signed-in routing and the TV setup link.
 // Usage: npm run build:local && node tests/homepage-browser.mjs
@@ -76,10 +76,28 @@ try {
     '/login',
   );
 
-  // Test preview and sample content are labelled, in the hero and the story.
-  assert.match(text, /معاينة تجريبية/, 'Test preview is stated');
-  assert.match(text, /غير متاح(ة)? للاستخدام العام/, 'Not open for public use is stated');
-  assert((text.match(/محتوى توضيحي/g) || []).length >= 2, 'Sample content is labelled');
+  // One understated availability note; no repeated demo/legal disclaimers or example badges.
+  assert.equal((text.match(/نسخة تجريبية/g) || []).length, 1, 'One «نسخة تجريبية» note');
+  assert.equal(await page.locator('.home-note').getByText('نسخة تجريبية').count(), 1);
+  for (const clutter of [
+    /محتوى توضيحي/,
+    /ليس بيانات مدرسة حقيقية/,
+    /الأسماء والرسائل أمثلة/,
+    /لا تعرض بيانات حقيقية/,
+    /معاينة تجريبية/,
+    /غير متاحة? للاستخدام العام/,
+  ])
+    assert.doesNotMatch(text, clutter, 'No disclaimer clutter: ' + clutter);
+  assert.equal(
+    await page.evaluate(
+      () =>
+        [...document.querySelectorAll('.ds-root *')].filter((el) =>
+          /مثال/.test(getComputedStyle(el, '::before').content),
+        ).length,
+    ),
+    0,
+    'No «مثال» example badges',
+  );
 
   // Desktop: copy on the right, illustrated demo on the left.
   const copy = await page.locator('.home-hero-copy').boundingBox();

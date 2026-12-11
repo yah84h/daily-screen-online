@@ -34,9 +34,16 @@ const modes = [
 ] as const;
 type ModeId = (typeof modes)[number][0];
 /** PowerPoint and the show/presenter flow both drive a live presentation. */
-const isPresentationMode = (mode: string) => mode === 'show' || mode === 'presentation';
-export function DisplayModes() {
-  const { template, setTemplate, applyDisplayMode, busy, data } = useAdmin();
+export const isPresentationMode = (mode: string) => mode === 'show' || mode === 'presentation';
+export const modeName = (id: string) => modes.find(([key]) => key === id)?.[1] || '';
+
+/**
+ * The one display-mode chooser (طريقة العرض page and Today's «نوع العرض» widget). Choosing a
+ * card saves only the mode on the selected screen; arrows move focus only. Leaving a live
+ * presentation always asks first, and applies only to the screen that was under confirmation.
+ */
+function useModeChooser() {
+  const { template, applyDisplayMode, busy, data } = useAdmin();
   const [pending, setPending] = useState<ModeId | null>(null);
   const applied = (data?.screen.template.displayMode || 'daily') as ModeId;
   const shown = pending ?? ((template.displayMode || 'daily') as ModeId);
@@ -66,6 +73,75 @@ export function DisplayModes() {
     if (!target || !data || data.screen.id !== target.screenId) return;
     void apply(target.id);
   };
+  const cards = (
+    <div className="mode-cards" role="radiogroup" aria-label="نوع العرض">
+      {visible.map(([id, name, description, Icon]) => (
+        <button
+          key={id}
+          type="button"
+          role="radio"
+          aria-checked={shown === id}
+          tabIndex={shown === id ? 0 : -1}
+          disabled={busy || !data}
+          className={'mode-card ' + (shown === id ? 'selected' : '')}
+          onClick={() => choose(id)}
+          onKeyDown={(event) => {
+            if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+            event.preventDefault();
+            const next =
+              (visible.findIndex(([key]) => key === id) +
+                (['ArrowLeft', 'ArrowDown'].includes(event.key) ? 1 : -1) +
+                visible.length) %
+              visible.length;
+            // Arrows move focus only; Enter/Space applies, so browsing never switches the TV.
+            event.currentTarget
+              .parentElement!.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+              [next].focus();
+          }}
+        >
+          <span className="mode-icon">
+            <Icon size={25} />
+          </span>
+          <span>
+            <b>{name}</b>
+            <small>{description}</small>
+          </span>
+          <i aria-hidden="true" />
+        </button>
+      ))}
+    </div>
+  );
+  const confirm = confirming && (
+    <LeavePresentationConfirm
+      target={modeName(confirming.id)}
+      legacy={applied === 'presentation'}
+      onCancel={cancelConfirm}
+      onProceed={proceed}
+    />
+  );
+  return { applied, pending, cards, confirm };
+}
+
+/** Today's «نوع العرض» widget: the same chooser, compact, with an inline status line. */
+export function ModeChooserWidget() {
+  const { applied, pending, cards, confirm } = useModeChooser();
+  return (
+    <div className="ds-widget-modes" aria-busy={!!pending}>
+      <p className="ds-widget-hint">يُطبَّق النوع الذي تختاره مباشرة على الشاشة المحددة.</p>
+      {cards}
+      <p className="ds-widget-status" role="status" aria-live="polite">
+        {pending
+          ? 'جارٍ تطبيق «' + modeName(pending) + '» على الشاشة…'
+          : 'المطبَّق على الشاشة الآن: «' + modeName(applied) + '».'}
+      </p>
+      {confirm}
+    </div>
+  );
+}
+
+export function DisplayModes() {
+  const { template, setTemplate, busy, data } = useAdmin();
+  const { applied, pending, cards, confirm } = useModeChooser();
   return (
     <section className="display-control-room" aria-label="طريقة العرض" aria-busy={!!pending}>
       <div className="display-mode-main">
@@ -74,43 +150,7 @@ export function DisplayModes() {
           <h2>ماذا تريد أن تعرض؟</h2>
           <p>اختر نوع المحتوى ليُطبَّق مباشرة على الشاشة المحددة.</p>
         </div>
-        <div className="mode-cards" role="radiogroup" aria-label="نوع العرض">
-          {visible.map(([id, name, description, Icon]) => (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={shown === id}
-              tabIndex={shown === id ? 0 : -1}
-              disabled={busy || !data}
-              className={'mode-card ' + (shown === id ? 'selected' : '')}
-              onClick={() => choose(id)}
-              onKeyDown={(event) => {
-                if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key))
-                  return;
-                event.preventDefault();
-                const next =
-                  (visible.findIndex(([key]) => key === id) +
-                    (['ArrowLeft', 'ArrowDown'].includes(event.key) ? 1 : -1) +
-                    visible.length) %
-                  visible.length;
-                // Arrows move focus only; Enter/Space applies, so browsing never switches the TV.
-                event.currentTarget
-                  .parentElement!.querySelectorAll<HTMLButtonElement>('[role="radio"]')
-                  [next].focus();
-              }}
-            >
-              <span className="mode-icon">
-                <Icon size={25} />
-              </span>
-              <span>
-                <b>{name}</b>
-                <small>{description}</small>
-              </span>
-              <i aria-hidden="true" />
-            </button>
-          ))}
-        </div>
+        {cards}
       </div>
       <div className="display-mode-side">
         <span className="display-step">02 / أثناء التشغيل</span>
@@ -138,7 +178,7 @@ export function DisplayModes() {
       </div>
       <div className="mode-save" role="status" aria-live="polite">
         <div>
-          <b>{modes.find(([id]) => id === (pending ?? applied))?.[1]}</b>
+          <b>{modeName(pending ?? applied)}</b>
           <span>
             {pending
               ? 'جارٍ تطبيق الوضع على الشاشة…'
@@ -146,14 +186,7 @@ export function DisplayModes() {
           </span>
         </div>
       </div>
-      {confirming && (
-        <LeavePresentationConfirm
-          target={modes.find(([id]) => id === confirming.id)?.[1] || ''}
-          legacy={applied === 'presentation'}
-          onCancel={cancelConfirm}
-          onProceed={proceed}
-        />
-      )}
+      {confirm}
     </section>
   );
 }

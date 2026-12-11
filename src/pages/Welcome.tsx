@@ -8,9 +8,9 @@ import { useAuth } from '@/lib/auth';
 import { WORDMARK } from '@/lib/brand';
 
 /*
- * Public homepage — a TEST preview, not open for public use. It never requires an account,
- * never redirects, and offers no pricing, signup, demo-request or sales path. Every message,
- * name and screen shown in the illustrations is sample content and is labelled as such.
+ * Public homepage — a test version, not open for public use. It never requires an account,
+ * never redirects, and offers no pricing, signup, demo-request or sales path. Illustrations use
+ * sample content (never school data); one understated «نسخة تجريبية» note states availability.
  */
 
 // Sample content only (not school data). Arabic-Indic digits as on the TV output.
@@ -252,7 +252,6 @@ export default function Welcome() {
             <Monitor size={20} />
           </span>
           <span className="ds-wordmark">{WORDMARK}</span>
-          <span className="home-badge">معاينة تجريبية</span>
         </Link>
         {staff ? (
           <Link className="ds-btn" to={workspace}>
@@ -268,7 +267,6 @@ export default function Welcome() {
       <main>
         <section className="home-hero" aria-labelledby="home-title">
           <div className="home-hero-copy">
-            <p className="home-kicker">معاينة تجريبية · غير متاحة للاستخدام العام</p>
             <h1 id="home-title">من جوالك إلى شاشات مدرستك.</h1>
             <p className="home-lead">
               اكتب رسالة الإذاعة الصباحية من جوالك، راجعها، ثم انشرها بنفسك على شاشة الممر أو
@@ -287,11 +285,11 @@ export default function Welcome() {
               )}
             </div>
             <p className="home-note">
-              الدخول مقتصر حاليًا على حسابات الطاقم المصرّح لها في المدارس المشاركة بالتجربة.
+              نسخة تجريبية، والدخول حاليًا لحسابات الطاقم المصرّح لها في المدارس المشاركة.
             </p>
           </div>
 
-          <figure className="home-hero-demo">
+          <div className="home-hero-demo">
             <div
               className="home-demo"
               role="img"
@@ -307,8 +305,7 @@ export default function Welcome() {
                 </Phone>
               </div>
             </div>
-            <figcaption className="home-sample">محتوى توضيحي — ليس بيانات مدرسة حقيقية.</figcaption>
-          </figure>
+          </div>
         </section>
 
         <section
@@ -320,9 +317,6 @@ export default function Welcome() {
         >
           <div className="home-story-head">
             <h2 id="how-title">كيف تعمل: صباح واحد مع إذاعتي</h2>
-            <p className="home-sample">
-              محتوى توضيحي: معلم يُعدّ إذاعة الصباح لشاشة الممر. الأسماء والرسائل أمثلة.
-            </p>
           </div>
           <ol className="home-beats">
             {beats.map((beat, i) => (
@@ -343,14 +337,6 @@ export default function Welcome() {
           </ol>
         </section>
 
-        <section className="home-preview" aria-labelledby="preview-title">
-          <h2 id="preview-title">نسخة تجريبية، وليست متاحة للاستخدام العام بعد.</h2>
-          <p>
-            هذه الصفحة تشرح الفكرة بمحتوى توضيحي، ولا تعرض بيانات حقيقية من أي مدرسة. نجرّب إذاعتي
-            حاليًا مع طاقم محدد، والدخول لحساباتهم المصرّح لها فقط.
-          </p>
-        </section>
-
         {/* Placeholder: names only, on purpose. No roles or bios until the makers write them. */}
         <section className="home-makers" aria-labelledby="makers-title">
           <h2 id="makers-title">
@@ -367,9 +353,7 @@ export default function Welcome() {
       </main>
 
       <footer className="pub-footer home-footer">
-        <span>
-          <span className="ds-wordmark">{WORDMARK}</span> · معاينة تجريبية
-        </span>
+        <span className="ds-wordmark">{WORDMARK}</span>
         <a className="home-tv-setup" href="/tv">
           <Tv size={15} aria-hidden="true" />
           إعداد شاشة عرض

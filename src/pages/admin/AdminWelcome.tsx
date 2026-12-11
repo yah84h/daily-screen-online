@@ -3,9 +3,7 @@ import {
   ArrowRightLeft,
   CalendarDays,
   Compass,
-  ImagePlus,
   Newspaper,
-  PenLine,
   Presentation,
   Radio,
 } from 'lucide-react';
@@ -13,17 +11,14 @@ import { useAuth } from '@/lib/auth';
 import type { Tab } from './store';
 
 /**
- * Signed-in greeting on Today with three quick actions and a collapsed list of shortcuts.
- * Quick actions only focus the existing editor, open the real screen selector or the existing
- * photo picker; the draft still needs the usual «نشر على الشاشة». Shortcuts only navigate or open
- * the tour; none of them saves, publishes or changes anything.
+ * Signed-in greeting on Today with a screen-switch action and a collapsed list of shortcuts.
+ * Editing itself happens in Today's inline widgets below. «تبديل الشاشة» only opens the real
+ * screen selector; shortcuts only navigate or open the tour; none of them saves or publishes.
  */
 export function AdminWelcome({
   invite,
   onNavigate,
-  onWrite,
   onSwitch,
-  onPhoto,
   ready,
   onTour,
   onDecline,
@@ -31,11 +26,8 @@ export function AdminWelcome({
   /** First use on this device: show the optional tour invitation. */
   invite: boolean;
   onNavigate: (tab: Tab) => void;
-  onWrite: () => void;
   /** Absent when there is only one screen to choose. */
   onSwitch?: () => void;
-  /** Absent when the current display mode has no photo (presentations). */
-  onPhoto?: () => void;
   /** Data loaded and nothing saving or uploading. */
   ready: boolean;
   onTour: () => void;
@@ -55,24 +47,14 @@ export function AdminWelcome({
           'أهلًا بك'
         )}
       </h2>
-      <div className="ds-quick-actions" role="group" aria-label="إجراءات سريعة">
-        <button type="button" disabled={!ready} onClick={onWrite}>
-          <PenLine size={18} aria-hidden="true" />
-          تعديل سريع
-        </button>
-        {onSwitch && (
+      {onSwitch && (
+        <div className="ds-quick-actions" role="group" aria-label="إجراءات سريعة">
           <button type="button" disabled={!ready} onClick={onSwitch}>
             <ArrowRightLeft size={18} aria-hidden="true" />
             تبديل الشاشة
           </button>
-        )}
-        {onPhoto && (
-          <button type="button" disabled={!ready} onClick={onPhoto}>
-            <ImagePlus size={18} aria-hidden="true" />
-            إضافة صورة
-          </button>
-        )}
-      </div>
+        </div>
+      )}
       <details className="ds-quick">
         <summary>اختصارات سريعة</summary>
         <ul className="ds-quick-list" aria-label="اختصارات سريعة">
