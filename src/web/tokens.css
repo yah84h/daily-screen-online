@@ -107,8 +107,19 @@ body:has(.ds-root) {
 }
 .ds-root :focus-visible {
   outline: none;
+}
+/*
+ * The ring marks controls only. Containers that receive focus programmatically (a modal
+ * <dialog> host, which Safari can match :focus-visible on after a pointer click, and headings or
+ * regions with tabindex="-1" used as focus targets) get no ring and keep their own shape. The
+ * :where() keeps this selector's specificity at (0,2,0) so component rules still override it.
+ */
+.ds-root :focus-visible:not(:where(dialog, [tabindex='-1'])) {
   box-shadow: var(--ds-focus);
   border-radius: var(--ds-radius-xs);
+}
+.ds-root :where(dialog, [tabindex='-1']):is(:focus, :focus-visible) {
+  outline: none;
 }
 /*
  * Chrome h1/h2 normally get the global style.css `font-family: Manrope` (no fallback). Prepend

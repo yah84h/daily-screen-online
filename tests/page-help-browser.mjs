@@ -180,6 +180,7 @@ async function assertPractice(page, kind) {
  *  - 'keepalive': /local/media-control {action:'state', watch:true} from a signed-in page. The
  *    server rewrites it to 'watch' and saves mediaPlayback.revision/watchUntil. The Screen page
  *    sends it on mount and every 20 s — page traffic, tolerated only outside the help window.
+ *    POST /local/rpc {name:'current_staff'} (returns the session's staff, no save()).
  *  - 'write': everything else (never allowed).
  */
 function classify(r) {
@@ -191,6 +192,8 @@ function classify(r) {
     return 'write';
   }
   if (path === '/local/query' && input.action === 'select') return 'read';
+  // current_staff only returns the session's staff record (local-test/server.mjs rpc(): no save()).
+  if (path === '/local/rpc' && input.name === 'current_staff') return 'read';
   if (path === '/local/media-control' && input.action === 'state' && !input.token)
     return input.watch ? 'keepalive' : 'read';
   return 'write';
@@ -213,7 +216,13 @@ function watchRequests(page) {
   page.on('request', (r) => {
     const url = new URL(r.url());
     const kind = r.method() !== 'GET' && url.origin === base ? classify(r) : null;
-    const key = r.method() + ' ' + url.pathname + (kind ? ' [' + kind + ']' : '');
+    let rpcName = '';
+    if (kind && url.pathname === '/local/rpc') {
+      try {
+        rpcName = ' ' + String(r.postDataJSON()?.name);
+      } catch {}
+    }
+    const key = r.method() + ' ' + url.pathname + rpcName + (kind ? ' [' + kind + ']' : '');
     // Mutations are never baseline: any unclassified write after start() is a violation.
     if (self.enabled && kind === 'write') return seen.push(key);
     if (!(self.enabled && self.recording)) {

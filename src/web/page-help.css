@@ -29,12 +29,34 @@
   outline: none;
   box-shadow: var(--ds-focus);
 }
+/*
+ * Touch: no system tap highlight (iOS paints it over the whole dialog, which has a click handler
+ * for the backdrop). Controls give their own small pressed state instead; no halo.
+ */
+.ds-help-trigger,
+.ds-help {
+  -webkit-tap-highlight-color: transparent;
+}
+.ds-help-trigger:active,
+.ds-help
+  :is(
+    .ds-help-close,
+    .ds-help-topics li button,
+    .ds-practice-reset,
+    .ds-practice-thumbs button
+  ):active {
+  background: var(--ds-surface-3);
+}
+.ds-help-tour:active {
+  opacity: 0.75;
+}
 
 /* ---------- Dialog: bottom sheet on phones, centred panel on wider screens ---------- */
 .ds-help {
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
+  max-height: 92vh;
   max-height: 92dvh;
   margin: auto auto 0;
   padding: 0;
@@ -45,8 +67,17 @@
   color: var(--ds-text);
   font-family: var(--ds-font);
   box-shadow: 0 -12px 40px #0009;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
+  outline: none;
+}
+/*
+ * Safari can focus the dialog host itself after a pointer click (and showModal() may focus it).
+ * It is a container, not a control: never ring it or change its shape. Controls keep theirs.
+ */
+.ds-help:is(:focus, :focus-visible) {
+  outline: none;
 }
 .ds-help::backdrop {
   background: #05080cb8;
@@ -73,9 +104,14 @@
   }
 }
 .ds-help-body {
+  --ds-help-pad-r: max(16px, env(safe-area-inset-right));
+  --ds-help-pad-l: max(16px, env(safe-area-inset-left));
   display: grid;
-  gap: 14px;
-  padding: 0 16px 16px;
+  gap: 16px;
+  min-width: 0;
+  padding: 0 var(--ds-help-pad-r) max(20px, calc(env(safe-area-inset-bottom) + 12px))
+    var(--ds-help-pad-l);
+  overflow-wrap: break-word;
 }
 .ds-help-head {
   position: sticky;
@@ -85,25 +121,32 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  margin: 0 -16px;
-  padding: 14px 16px 10px;
+  margin: 0 calc(-1 * var(--ds-help-pad-r)) 0 calc(-1 * var(--ds-help-pad-l));
+  padding: 12px var(--ds-help-pad-r) 12px var(--ds-help-pad-l);
   background: var(--ds-surface-2);
   border-bottom: 1px solid var(--ds-line);
 }
+.ds-help-head > div {
+  min-width: 0;
+  padding-top: 2px;
+}
 .ds-help-eyebrow {
+  margin-bottom: 2px;
   color: var(--ds-accent-strong);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
+  line-height: 1.6;
 }
 /* Heading rules are scoped under .ds-help so they win over app.css whatever the load order. */
 .ds-help .ds-help-head h2 {
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 800;
-  line-height: 1.5;
+  line-height: 1.55;
   outline: none;
 }
+/* Focused programmatically so screen readers start here; it is not a control, so no ring. */
 .ds-help .ds-help-head h2:focus-visible {
-  box-shadow: var(--ds-focus);
+  box-shadow: none;
 }
 .ds-help-close {
   flex: none;
@@ -123,12 +166,12 @@
 }
 .ds-help-intro {
   color: var(--ds-muted);
-  font-size: 14.5px;
-  line-height: 1.75;
+  font-size: 15px;
+  line-height: 1.85;
 }
 .ds-help-steps {
   display: grid;
-  gap: 8px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -136,16 +179,17 @@
 .ds-help-steps li {
   display: flex;
   gap: 10px;
-  font-size: 14px;
-  line-height: 1.7;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.85;
 }
 .ds-help-steps li > span {
   flex: none;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  margin-top: 1px;
+  width: 26px;
+  height: 26px;
+  margin-top: 2px;
   border-radius: 999px;
   background: var(--ds-accent-soft);
   color: var(--ds-accent-strong);
@@ -154,31 +198,32 @@
 }
 .ds-help-topics {
   display: grid;
-  gap: 8px;
-  padding-top: 12px;
+  gap: 10px;
+  padding-top: 14px;
   border-top: 1px solid var(--ds-line);
 }
 .ds-help .ds-help-topics h3 {
   color: var(--ds-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
+  line-height: 1.6;
 }
 .ds-help-topics ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .ds-help-topics li button {
-  min-height: 40px;
-  padding: 0 12px;
+  min-height: 44px;
+  padding: 6px 14px;
   border: 1px solid var(--ds-line-strong);
   border-radius: 999px;
   background: var(--ds-surface);
   color: var(--ds-text);
-  font: 600 13px var(--ds-font);
+  font: 600 14px/1.4 var(--ds-font);
   cursor: pointer;
 }
 .ds-help-topics li button[aria-current='true'] {
@@ -203,9 +248,9 @@
 /* ---------- Practice area ---------- */
 .ds-practice {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
-  padding: 12px;
+  padding: 14px 12px;
   border: 1px dashed var(--ds-warn);
   border-radius: var(--ds-radius-sm);
   background: var(--ds-surface);
@@ -218,8 +263,9 @@
   gap: 6px;
 }
 .ds-help .ds-practice-head h3 {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 800;
+  line-height: 1.5;
 }
 .ds-practice-label {
   display: inline-flex;
@@ -231,24 +277,25 @@
   color: var(--ds-warn);
   font-size: 12.5px;
   font-weight: 700;
+  line-height: 1.6;
 }
 .ds-practice-note,
 .ds-practice-empty {
   color: var(--ds-muted);
-  font-size: 13px;
-  line-height: 1.65;
+  font-size: 14px;
+  line-height: 1.8;
 }
 .ds-practice-feedback {
-  min-height: 1.6em;
+  min-height: 1.75em;
   color: var(--ds-text);
-  font-size: 13.5px;
-  line-height: 1.6;
+  font-size: 14.5px;
+  line-height: 1.75;
 }
 .ds-practice-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 .ds-app .ds-practice .button {
   min-height: 44px;
@@ -383,13 +430,13 @@
   padding: 10px 12px;
   border-radius: var(--ds-radius-xs);
   background: var(--ds-surface-2);
-  font-size: 13.5px;
-  line-height: 1.65;
+  font-size: 14px;
+  line-height: 1.8;
 }
 .ds-practice-thumbs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -405,7 +452,7 @@
   border-radius: var(--ds-radius-xs);
   background: var(--ds-surface-2);
   color: var(--ds-text);
-  font: 600 13px/1.3 var(--ds-font);
+  font: 600 13.5px/1.45 var(--ds-font);
   text-align: start;
   cursor: pointer;
 }
@@ -432,7 +479,9 @@
   min-width: 0;
 }
 .ds-app .ds-practice-fields label {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
+  font-size: 14.5px;
+  line-height: 1.7;
 }
 .ds-practice-pair {
   display: grid;
@@ -447,7 +496,8 @@
 }
 .ds-practice-mini figcaption {
   color: var(--ds-muted);
-  font-size: 12.5px;
+  font-size: 13px;
+  line-height: 1.6;
   text-align: center;
 }
 .ds-practice-mini-screen,
@@ -547,18 +597,20 @@
 .ds-app .ds-practice-check {
   min-height: 44px;
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14.5px;
+  line-height: 1.6;
 }
 
 /* Schedule */
 .ds-help .ds-practice-subtitle {
   margin-top: 4px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
+  line-height: 1.6;
 }
 .ds-practice-list {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -576,9 +628,10 @@
 .ds-practice-list li > span {
   display: grid;
   min-width: 0;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.65;
 }
-.ds-practice-list li .button {
+.ds-practice-list li :is(.button, .icon-button) {
   flex: none;
 }
 
@@ -586,7 +639,7 @@
 .ds-practice-choices {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
+  gap: 4px 16px;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -596,12 +649,14 @@
   width: 100%;
   margin-bottom: 4px;
   padding: 0;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 700;
+  line-height: 1.6;
 }
 .ds-app .ds-practice-choices label {
-  min-height: 40px;
+  min-height: 44px;
   margin: 0;
+  font-size: 14.5px;
 }
 .ds-practice-swatches i {
   width: 16px;
