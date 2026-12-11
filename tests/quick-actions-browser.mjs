@@ -47,11 +47,6 @@ await mkdir('work', { recursive: true });
 
 // The focus ring token (--ds-focus) paints #8db2ff.
 const RING = /rgb\(141, 178, 255\)/;
-// 1×1 transparent PNG.
-const PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
-  'base64',
-);
 
 const help = (page) => page.locator('dialog.ds-help');
 const quick = (page) => page.getByRole('group', { name: 'إجراءات سريعة' });
@@ -455,7 +450,8 @@ try {
     await context.close();
   }
 
-  // ---------- Today quick actions: route to the real editor, selector and photo picker ----------
+  // ---------- Today quick action: the screen switch opens the real selector ----------
+  // (Editing itself lives in Today's inline widgets; see tests/today-widgets-browser.mjs.)
   for (const width of [360, 390, 1280]) {
     const mobile = width < 600;
     const context = await browser.newContext({
@@ -468,12 +464,9 @@ try {
     await signIn(page, owner.login);
     const screens = await query(page, { table: 'screens', action: 'select' });
     if (screens.length === 1) {
-      // One screen: nothing to switch to, so no switch action.
-      assert.deepEqual(await quick(page).getByRole('button').allInnerTexts(), [
-        'تعديل سريع',
-        'إضافة صورة',
-      ]);
-      // Disposable second screen in presentation mode (photo does not apply there).
+      // One screen: nothing to switch to, so no quick action at all.
+      assert.equal(await quick(page).count(), 0);
+      // Disposable second screen in presentation mode.
       await query(page, {
         table: 'screens',
         action: 'insert',
@@ -494,7 +487,7 @@ try {
       await page.locator('#daily-title').waitFor();
     }
     const buttons = quick(page).getByRole('button');
-    assert.deepEqual(await buttons.allInnerTexts(), ['تعديل سريع', 'تبديل الشاشة', 'إضافة صورة']);
+    assert.deepEqual(await buttons.allInnerTexts(), ['تبديل الشاشة']);
     for (const box of await buttons.evaluateAll((els) =>
       els.map((el) => el.getBoundingClientRect().toJSON()),
     ))
@@ -513,21 +506,9 @@ try {
         ? quick(page).getByRole('button', { name }).tap()
         : quick(page).getByRole('button', { name }).click();
 
-    // Quick edit focuses the existing first draft field.
-    await press('تعديل سريع');
-    await page.waitForFunction(() => document.activeElement?.id === 'daily-title');
-    await page.keyboard.type(' سريع');
+    // An unsaved draft edit in the inline topic widget.
+    await page.getByLabel('عنوان اليوم', { exact: true }).fill('تعديل قبل التبديل');
     await page.locator('.studio-draft-tag.changed').waitFor();
-
-    // Quick add photo opens the existing picker and fills the draft; nothing is published.
-    const inputs = await page.locator('input[type="file"]').count();
-    const chooser = page.waitForEvent('filechooser');
-    await press('إضافة صورة');
-    await (await chooser).setFiles({ name: 'quick.png', mimeType: 'image/png', buffer: PNG });
-    await page.getByRole('status').filter({ hasText: 'الصورة جاهزة' }).waitFor();
-    await page.locator('.studio-selected-media').waitFor();
-    assert.equal(await page.locator('input[type="file"]').count(), inputs, 'No new upload input');
-    assert.equal(await posts(page), published, 'Quick actions never publish');
 
     // Quick switch focuses and highlights the real selector; unsaved edits are still guarded.
     await press('تبديل الشاشة');
@@ -551,15 +532,9 @@ try {
     assert.equal(await page.locator('#daily-title').count(), 1, 'Dismissed: same screen');
     page.once('dialog', (d) => d.accept());
     await select.selectOption(other.id);
-    await page.locator('.ds-redirect-card').waitFor();
-    // Presentation screen: no photo action; quick edit leads to the presentations step.
-    assert.deepEqual(await quick(page).getByRole('button').allInnerTexts(), [
-      'تعديل سريع',
-      'تبديل الشاشة',
-    ]);
-    await press('تعديل سريع');
-    await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'فتح العروض');
-    assert.equal(await posts(page), published, 'Still nothing published');
+    await page.locator('.ds-widget-choice').waitFor();
+    assert.deepEqual(await quick(page).getByRole('button').allInnerTexts(), ['تبديل الشاشة']);
+    assert.equal(await posts(page), published, 'Nothing published');
 
     // Keyboard users see the ring on quick actions.
     if (!mobile) {

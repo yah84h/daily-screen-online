@@ -19,8 +19,11 @@ export function useReadyToPublish() {
         : !!content.title.trim();
 }
 
-/** Save draft / publish. Publishing is always an explicit action on the selected screen. */
-export function PublishBar() {
+/**
+ * Save draft / publish. Publishing is always an explicit action on the selected screen.
+ * `draftOnly` (a live presentation on this screen): saving the draft only, never publishing.
+ */
+export function PublishBar({ draftOnly = false }: { draftOnly?: boolean }) {
   const { data, content, dirty, templateDirty, busy, publishScreen, run } = useAdmin();
   const ready = useReadyToPublish();
   return (
@@ -32,7 +35,11 @@ export function PublishBar() {
         <div>
           <b>{data?.screen.name || 'شاشتك'}</b>
           <small>
-            {dirty || templateDirty ? 'تعديلات غير منشورة' : 'لا تعديلات جديدة على المسودة'}
+            {draftOnly
+              ? 'العرض التقديمي مستمر؛ تُحفظ المسودة فقط'
+              : dirty || templateDirty
+                ? 'تعديلات غير منشورة'
+                : 'لا تعديلات جديدة على المسودة'}
           </small>
         </div>
       </div>
@@ -45,15 +52,17 @@ export function PublishBar() {
           <Save size={17} />
           حفظ المسودة
         </button>
-        <button
-          className="button primary"
-          data-tour="publish"
-          disabled={!data || busy || !ready}
-          onClick={publishScreen}
-        >
-          <Send size={18} />
-          {busy ? 'جارٍ الحفظ…' : 'نشر على الشاشة'}
-        </button>
+        {!draftOnly && (
+          <button
+            className="button primary"
+            data-tour="publish"
+            disabled={!data || busy || !ready}
+            onClick={publishScreen}
+          >
+            <Send size={18} />
+            {busy ? 'جارٍ الحفظ…' : 'نشر على الشاشة'}
+          </button>
+        )}
       </div>
     </div>
   );

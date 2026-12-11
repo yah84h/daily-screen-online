@@ -138,20 +138,8 @@ function PublishedThumb() {
 }
 
 function Studio() {
-  const {
-    data,
-    loadError,
-    tab,
-    setTab,
-    setModal,
-    toast,
-    fileInput,
-    selectScreen,
-    reload,
-    busy,
-    template,
-    chooseImage,
-  } = useAdmin();
+  const { data, loadError, tab, setTab, setModal, toast, fileInput, selectScreen, reload, busy } =
+    useAdmin();
   const { permissions, signOut, staff } = useAuth();
   const [online, setOnline] = useState(navigator.onLine);
   const account = useRef<HTMLDetailsElement>(null);
@@ -199,17 +187,6 @@ function Studio() {
       back?.focus({ preventScroll: true });
     });
   };
-  const mode = template.displayMode || 'daily';
-  /** First visible draft field on Today; in presentation modes, the «فتح العروض» step instead. */
-  const writeToday = () => {
-    const field = [
-      ...document.querySelectorAll<HTMLElement>(
-        '.studio-editor :is(input:not([type="file"]), textarea, select):not(:disabled), .ds-redirect-card .button',
-      ),
-    ].find((el) => el.getClientRects().length > 0);
-    field?.scrollIntoView({ block: 'center' });
-    field?.focus({ preventScroll: true });
-  };
   /** Opens the real screen selector (same select, same unsaved-changes guard). */
   const switchScreen = () => {
     const select = screenPicker.current;
@@ -226,21 +203,6 @@ function Studio() {
     } catch {
       // Not supported for <select> here (e.g. older Safari): the focused, highlighted picker remains.
     }
-  };
-  /**
-   * Opens the existing photo picker of the current draft: the Today image (uploads into the draft
-   * only, like «اختر صورة أو فيديو»), or the media/slideshow editor's own picker. Never publishes.
-   */
-  const addPhoto = () => {
-    if (busy) return;
-    if (mode === 'daily' || mode === 'loop') {
-      document.querySelector('.studio-media-fields')?.scrollIntoView({ block: 'center' });
-      chooseImage('image');
-      return;
-    }
-    const panel = document.querySelector<HTMLElement>('.media-only-panel');
-    panel?.scrollIntoView({ block: 'start' });
-    panel?.querySelector<HTMLInputElement>('input[type="file"]:not(:disabled)')?.click();
   };
   const group = navigation.find((item) => (item.tabs as Tab[]).includes(tab));
   const remembered = useRef<Record<string, Tab>>({});
@@ -396,9 +358,7 @@ function Studio() {
           <AdminWelcome
             invite={invite}
             onNavigate={navigate}
-            onWrite={writeToday}
             onSwitch={data && data.screens.length > 1 ? switchScreen : undefined}
-            onPhoto={mode === 'show' || mode === 'presentation' ? undefined : addPhoto}
             ready={!!data && !busy}
             onTour={openTour}
             onDecline={declineTour}

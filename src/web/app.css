@@ -1282,6 +1282,192 @@
 .ds-redirect-card p {
   color: var(--ds-muted);
 }
+/*
+ * Today's inline widgets («نوع العرض»، «موضوع اليوم»، «الصور والوسائط»): three equal tabs that fit
+ * at 360px without truncation, each panel rendering the real editor controls.
+ */
+.ds-app .ds-widget-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 14px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--ds-bg);
+  border: 1px solid var(--ds-line);
+}
+.ds-app .ds-widget-tabs > button {
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ds-muted);
+  font: 700 14px/1.35 var(--ds-font);
+  text-align: center;
+  box-shadow: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+.ds-app .ds-widget-tabs > button:hover {
+  color: var(--ds-text);
+}
+.ds-app .ds-widget-tabs > button[aria-selected='true'] {
+  background: var(--ds-surface-3);
+  color: var(--ds-text);
+}
+.ds-app .ds-widget-tabs > button:focus-visible {
+  box-shadow: var(--ds-focus);
+}
+.ds-app .ds-widget-panel,
+.ds-app .ds-widget-modes {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+/* Incoming panel only: no outgoing copy, no delay, nothing waits on it. */
+.ds-app .ds-widget-panel {
+  animation: ds-widget-in 180ms ease-out;
+}
+@keyframes ds-widget-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-app .ds-widget-panel {
+    animation: none;
+  }
+  .ds-app .ds-widget-tabs > button {
+    transition: none;
+  }
+}
+.ds-app :is(.ds-widget-hint, .ds-widget-status) {
+  color: var(--ds-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.ds-app .ds-widget-status {
+  color: var(--ds-text);
+}
+.ds-app .ds-widget-note {
+  padding: 10px 12px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-warn-soft);
+  color: var(--ds-warn);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.ds-app .ds-widget-choice {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 14px;
+  border-radius: var(--ds-radius-sm);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface-2);
+}
+.ds-app .ds-widget-choice p {
+  margin-top: 4px;
+  color: var(--ds-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.ds-app .ds-widget-choice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+.ds-app .ds-widget-choice-actions .button {
+  flex: 1 1 160px;
+  min-height: 44px;
+}
+/* Four widgets: one row where there is room, 2×2 on narrow phones (no truncation at 360px). */
+.ds-app .ds-widget-tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 479px) {
+  .ds-app .ds-widget-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ds-app :is(.ds-draft-tag, .ds-live-tag) {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.6;
+  vertical-align: middle;
+}
+.ds-app .ds-draft-tag {
+  background: var(--ds-surface-3);
+  color: var(--ds-muted);
+}
+.ds-app .ds-live-tag {
+  justify-self: start;
+  background: var(--ds-warn-soft);
+  color: var(--ds-warn);
+}
+.ds-app .ds-widget-live {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.ds-app .ds-widget-live .remote-volume-label {
+  display: grid;
+  gap: 8px;
+}
+.ds-app .ds-widget-live .remote-volume-label span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ds-app .ds-widget-live input[type='range'] {
+  width: 100%;
+  min-height: 44px;
+}
+.ds-app .ds-widget-live .button {
+  justify-self: start;
+  min-height: 44px;
+}
+.ds-app .ds-main-photo {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.ds-app .ds-main-photo-list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px;
+}
+.ds-app .ds-main-photo-list > button {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 54px;
+  padding: 0;
+  border: 2px solid var(--ds-line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--ds-bg);
+  cursor: pointer;
+}
+.ds-app .ds-main-photo-list > button[aria-checked='true'] {
+  border-color: var(--ds-accent, var(--ds-text));
+}
+.ds-app .ds-main-photo-list img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
 /* ---------- Presentations ---------- */
 .ds-presentations {
@@ -2203,6 +2389,10 @@
   }
   .ds-app .studio-compose-grid {
     grid-template-columns: minmax(0, 1fr) minmax(320px, 0.8fr);
+  }
+  /* Live presentation: no draft preview beside the editor. */
+  .ds-app .studio-compose-grid.single {
+    grid-template-columns: minmax(0, 760px);
   }
   .ds-app .studio-preview {
     display: block;
