@@ -1,8 +1,9 @@
-// Public homepage (/) — test-preview story page. Runs against a disposable copy of dist-local
-// with DAILY_SCREEN_LOCAL_ONLY=1. Checks: hero copy and the in-page «شاهد كيف تعمل» jump, no
-// sales/pricing/signup paths, one «نسخة تجريبية» note without disclaimer clutter, three story beats, desktop/mobile
-// layout, once-only reveals, the TV update, reduced motion, content visible without
-// IntersectionObserver, keyboard use, protected routes, signed-in routing and the TV setup link.
+// Public homepage (/) — editorial broadcast studio. Runs against a disposable copy of dist-local
+// with DAILY_SCREEN_LOCAL_ONLY=1. Checks: hero, the sandboxed studio demo (draft vs explicit
+// publish, presets, typing, empty title, reset, keyboard, no requests and no storage writes), no
+// sales/pricing/signup paths, one «نسخة تجريبية» note, three chapters, desktop/mobile layout at
+// 1440/390/360, once-only reveals, reduced motion, no-observer fallback, protected routes,
+// signed-in routing and the TV setup link. Saves review screenshots to work/home-*.png.
 // Usage: npm run build:local && node tests/homepage-browser.mjs
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
@@ -25,9 +26,10 @@ const server = spawn(process.execPath, [join(folder, 'server.mjs'), '--localhost
 await mkdir('work', { recursive: true });
 
 const HERO = 'من جوالك إلى شاشات مدرستك.';
+const ON_AIR = 'احترام الوقت';
 const FORBIDDEN =
-  /سعر|أسعار|الأسعار|باقة|باقات|اشتراك|اشترك|ريال|شهريًا|شهري|الدفع|ادفع|سجّل الآن|سجل الآن|إنشاء حساب|أنشئ حساب|اطلب عرض|طلب عرض|احجز عرض|تواصل مع المبيعات|المبيعات|جرّب مجانًا|جرب مجانا|ابدأ مجانًا|pricing|checkout|subscribe|sign up|signup|request a demo/i;
-const ALLOWED_LINKS = new Set(['/', '/login', '/admin', '/news', '#how', '/tv']);
+  /سعر|أسعار|الأسعار|باقة|باقات|اشتراك|اشترك|ريال|شهريًا|شهري|الدفع|ادفع|سجّل الآن|سجل الآن|إنشاء حساب|أنشئ حساب|اطلب عرض|طلب عرض|احجز عرض|تواصل مع المبيعات|المبيعات|جرّب مجانًا|جرب مجانا|ابدأ مجانًا|عميل|عملاء|مدرسة تستخدم|\d+\s*%|[٠-٩]+\s*٪|pricing|checkout|subscribe|sign up|signup|request a demo/i;
+const ALLOWED_LINKS = new Set(['/', '/login', '/admin', '/news', '#how', '#studio', '/tv']);
 
 const noOverflow = (page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
@@ -40,6 +42,25 @@ const revealState = (page) =>
       opacity: +getComputedStyle(el).opacity,
     })),
   );
+const box = async (locator) => {
+  const b = await locator.boundingBox();
+  assert(b, 'Element has a box');
+  return b;
+};
+const tvTitle = (page) =>
+  page.locator('.home-program .home-tv-msg:not(.home-tv-out) b').innerText();
+const opacity = (locator) => locator.evaluate((el) => +getComputedStyle(el).opacity);
+const revealAll = async (page) => {
+  for (const el of await page.locator('[data-reveal]').all()) {
+    await el.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(160);
+  }
+  await page.waitForTimeout(900);
+};
+const storage = (page) =>
+  page.evaluate(() =>
+    JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]),
+  );
 
 let browser;
 try {
@@ -51,8 +72,32 @@ try {
   }
   browser = await chromium.launch();
 
+  // ---------- Review screenshots: first viewport, full page, studio after publishing ----------
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+    [360, 780],
+  ]) {
+    const shot = await browser.newPage({ viewport: { width, height }, isMobile: width < 600 });
+    await shot.goto(base + '/');
+    await shot.getByRole('heading', { level: 1, name: HERO }).waitFor();
+    await shot.waitForTimeout(300);
+    await shot.screenshot({ path: `work/home-${width}-fold.png` });
+    await revealAll(shot);
+    await shot.evaluate(() => scrollTo(0, 0));
+    await shot.screenshot({ path: `work/home-${width}-full.png`, fullPage: true });
+    await shot.getByRole('button', { name: 'المختبر' }).click();
+    await shot.getByRole('button', { name: 'نشر على الشاشة' }).click();
+    await shot.waitForTimeout(2900);
+    await shot.locator('#studio').screenshot({
+      path: `work/home-${width}-studio-published.png`,
+      animations: 'disabled', // finite cues are fast-forwarded to their (invisible) end state
+    });
+    await shot.close();
+  }
+
   // ---------- Desktop, guest ----------
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -61,24 +106,31 @@ try {
   assert.equal(new URL(page.url()).pathname, '/', 'Homepage is public, no redirect');
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
 
-  // CTA set: only the story jump and authorised sign in. No forms, no sales paths.
+  // CTA set: studio + story jumps and authorised sign in. No forms, no sales paths.
   const how = page.getByRole('link', { name: 'شاهد كيف تعمل' });
   assert.equal(await how.count(), 1, 'Exactly one «شاهد كيف تعمل»');
   assert.equal(await how.getAttribute('href'), '#how');
-  assert.equal(await page.locator('form, input, select, textarea').count(), 0, 'No forms');
+  const tryIt = page.getByRole('link', { name: 'جرّب الاستوديو' });
+  assert.equal(await tryIt.count(), 1, 'Exactly one «جرّب الاستوديو»');
+  assert.equal(await tryIt.getAttribute('href'), '#studio');
+  assert.equal(await page.locator('form, select').count(), 0, 'No forms or selects');
+  assert.equal(
+    await page.locator('input, textarea').count(),
+    await page.locator('.home-studio input, .home-studio textarea').count(),
+    'Text fields exist only inside the studio sandbox',
+  );
   const text = await page.locator('.ds-root').innerText();
-  assert.doesNotMatch(text, FORBIDDEN, 'No pricing, payment, signup or sales copy');
+  assert.doesNotMatch(text, FORBIDDEN, 'No pricing, payment, signup, sales copy or fake metrics');
   for (const href of await hrefs(page))
     assert(ALLOWED_LINKS.has(href), 'Unexpected link on homepage: ' + href);
-  assert.equal(await page.getByRole('link', { name: 'تسجيل الدخول' }).count(), 1, 'Sign in');
-  assert.equal(
-    await page.getByRole('link', { name: 'تسجيل الدخول' }).getAttribute('href'),
-    '/login',
-  );
+  const signIn = page.getByRole('link', { name: 'تسجيل الدخول' });
+  assert.equal(await signIn.count(), 1, 'Sign in');
+  assert.equal(await signIn.getAttribute('href'), '/login');
 
   // One understated availability note; no repeated demo/legal disclaimers or example badges.
   assert.equal((text.match(/نسخة تجريبية/g) || []).length, 1, 'One «نسخة تجريبية» note');
   assert.equal(await page.locator('.home-note').getByText('نسخة تجريبية').count(), 1);
+  assert.equal((text.match(/لا تتصل بأي شاشة/g) || []).length, 1, 'One short sandbox line');
   for (const clutter of [
     /محتوى توضيحي/,
     /ليس بيانات مدرسة حقيقية/,
@@ -99,19 +151,28 @@ try {
     'No «مثال» example badges',
   );
 
-  // Desktop: copy on the right, illustrated demo on the left.
-  const copy = await page.locator('.home-hero-copy').boundingBox();
-  const demo = await page.locator('.home-hero-demo').boundingBox();
-  assert(copy && demo && copy.x > demo.x + demo.width - 1, 'Copy right, demo left on desktop');
+  // Desktop composition: headline right, lead/actions left; studio console right, TV left; the
+  // studio starts within the first screenful.
+  const copy = await box(page.locator('.home-hero-copy'));
+  const aside = await box(page.locator('.home-hero-aside'));
+  assert(copy.x >= aside.x + aside.width - 1, 'Headline right, lead and actions left');
+  const consoleBox = await box(page.locator('.home-console'));
+  const program = await box(page.locator('.home-program'));
+  assert(consoleBox.x >= program.x + program.width - 1, 'Editor right, TV left on desktop');
+  const studioTop = await page
+    .locator('.home-studio')
+    .evaluate((el) => el.getBoundingClientRect().top);
+  assert(studioTop < 900, 'Studio console begins in the first viewport (top ' + studioTop + ')');
 
-  // One soft light, only behind the hero TV. No gradients or glass anywhere.
+  // Atmosphere: no CSS gradients or glass; one blurred stage light, behind the studio only.
   const surfaces = await page.evaluate(() =>
     [...document.querySelectorAll('.ds-root, .ds-root *')].reduce(
       (acc, el) => {
         const s = getComputedStyle(el);
         if (s.backgroundImage.includes('gradient')) acc.gradients.push(el.className);
         if (s.backdropFilter && s.backdropFilter !== 'none') acc.glass.push(el.className);
-        if (s.filter.includes('blur')) acc.blurs.push(el.closest('.home-tv') ? 'tv' : el.className);
+        if (s.filter.includes('blur'))
+          acc.blurs.push(el.closest('#studio') ? 'studio' : String(el.className));
         return acc;
       },
       { gradients: [], glass: [], blurs: [] },
@@ -119,140 +180,254 @@ try {
   );
   assert.deepEqual(surfaces.gradients, [], 'No gradients');
   assert.deepEqual(surfaces.glass, [], 'No glassmorphism');
-  assert.deepEqual(surfaces.blurs, ['tv'], 'Exactly one blurred light, behind the TV');
+  assert.deepEqual(surfaces.blurs, ['studio'], 'Exactly one blurred light, behind the studio');
+  assert.equal(await page.locator('svg.home-signal').getAttribute('aria-hidden'), 'true');
 
-  // Story: three beats — prepare, publish explicitly, control/schedule.
+  // ---------- Studio sandbox: draft vs explicit publish, with no requests and no storage ----------
+  const requests = [];
+  const sockets = [];
+  // Typing new glyphs may lazily fetch a subset of the already-bundled same-origin fonts; that
+  // is the only traffic allowed. Thmanyah is never fetched (local() only).
+  const bundledFont = (r) =>
+    r.method() === 'GET' &&
+    r.url().startsWith(base + '/') &&
+    /^\/[\w.-]+\.woff2$/.test(new URL(r.url()).pathname) &&
+    !/thmanyah/i.test(r.url());
+  page.on('request', (r) => bundledFont(r) || requests.push(r.method() + ' ' + r.url()));
+  page.on('websocket', (ws) => sockets.push(ws.url()));
+  const storageBefore = await storage(page);
+  const studio = page.locator('#studio');
+  await studio.scrollIntoViewIfNeeded();
+  const send = studio.getByRole('button', { name: 'نشر على الشاشة' });
+  const title = studio.getByLabel('عنوان اليوم');
+  const body = studio.getByLabel(/الرسالة الرئيسية/);
+  const status = studio.locator('.home-status');
+  const log = studio.locator('.home-log li');
+  assert.equal(await tvTitle(page), ON_AIR, 'TV starts on yesterday’s message');
+  assert.equal(await title.inputValue(), 'القراءة تصنع الفرق', 'Draft starts from a preset');
+  assert.equal(await status.innerText(), 'مسودة لم تُنشر بعد');
+  assert.equal(await send.getAttribute('aria-disabled'), 'false');
+  assert.match(await log.first().innerText(), /لم تنشر شيئًا بعد/);
+  assert.equal(await title.getAttribute('maxlength'), '34');
+
+  // Typing changes the draft preview only; the TV waits for «نشر على الشاشة».
+  await title.fill('يوم النشاط المفتوح');
+  await body.fill('نلتقي في الساحة بعد الحصة الثالثة.');
+  await page.waitForTimeout(300);
+  assert.equal(await tvTitle(page), ON_AIR, 'Typing never updates the TV');
+  assert.match(await studio.locator('.home-mini-preview').innerText(), /يوم النشاط المفتوح/);
+  assert.equal(
+    await studio.getByRole('button', { name: 'القراءة' }).getAttribute('aria-pressed'),
+    'false',
+    'Editing leaves the preset',
+  );
+  await send.click();
+  assert.equal(await tvTitle(page), 'يوم النشاط المفتوح', 'Publishing updates the TV');
+  await page.waitForTimeout(1300);
+  assert.equal(await opacity(studio.locator('.home-tv-in')), 1, 'New message fully shown');
+  assert.equal(await opacity(studio.locator('.home-tv-out')), 0, 'Previous message gone');
+  for (const transient of ['.home-wire-pulse', '.home-tv-sweep', '.home-tv-updated'])
+    assert.equal(
+      await opacity(studio.locator(transient)),
+      transient === '.home-tv-updated' ? 1 : 0,
+      'Transient publish cue state ' + transient,
+    );
+  await page.waitForTimeout(1800);
+  assert.equal(await opacity(studio.locator('.home-tv-updated')), 0, '«تم التحديث» fades away');
+  assert.equal(await status.innerText(), 'منشور على الشاشة');
+  assert.equal(await send.getAttribute('aria-disabled'), 'true', 'Nothing new to publish');
+  assert.match(await log.first().innerText(), /٧:٠٥ ص\s*يوم النشاط المفتوح/);
+  assert.match(await studio.getByRole('status').innerText(), /تم النشر على شاشة الممر الرئيسي/);
+  await send.click({ force: true }); // aria-disabled: a no-op while nothing changed
+  assert.equal(await log.count(), 1, 'Re-pressing without changes publishes nothing');
+
+  // Choosing a ready message, then publishing it.
+  const lab = studio.getByRole('button', { name: 'المختبر' });
+  await lab.click();
+  assert.equal(await lab.getAttribute('aria-pressed'), 'true');
+  assert.equal(await title.inputValue(), 'سلامتك في المختبر');
+  assert.equal(await tvTitle(page), 'يوم النشاط المفتوح', 'Choosing a preset is still a draft');
+  await send.click();
+  assert.equal(await tvTitle(page), 'سلامتك في المختبر');
+  assert.equal(await log.count(), 2);
+  assert.match(await log.first().innerText(), /٧:٠٦ ص/);
+
+  // An empty title cannot be published.
+  await title.fill('   ');
+  assert.equal(await status.innerText(), 'اكتب عنوانًا أولًا');
+  assert.equal(await send.getAttribute('aria-disabled'), 'true');
+  await send.click({ force: true });
+  assert.equal(await tvTitle(page), 'سلامتك في المختبر', 'Empty title is not published');
+
+  // Reset returns the whole sandbox to its start.
+  await studio.getByRole('button', { name: 'إعادة التجربة' }).click();
+  assert.equal(await tvTitle(page), ON_AIR);
+  assert.equal(await title.inputValue(), 'القراءة تصنع الفرق');
+  assert.match(await log.first().innerText(), /لم تنشر شيئًا بعد/);
+
+  // Keyboard only: preset → publish with Enter; focus stays on the button afterwards.
+  await studio.getByRole('button', { name: 'التكريم' }).focus();
+  await page.keyboard.press('Space');
+  assert.equal(await title.inputValue(), 'تكريم المتميزين');
+  await send.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await tvTitle(page), 'تكريم المتميزين', 'Keyboard publish');
+  assert(
+    await send.evaluate((el) => el === document.activeElement),
+    'Focus stays on «نشر على الشاشة» after publishing',
+  );
+  assert.notEqual(
+    await send.evaluate((el) => getComputedStyle(el).boxShadow),
+    'none',
+    'Visible focus ring on the publish button',
+  );
+
+  // Sandbox: the demo made no requests at all, opened no sockets and wrote no storage/cookies.
+  await page.waitForTimeout(400);
+  assert.deepEqual(requests, [], 'Studio demo makes no network requests');
+  assert.deepEqual(sockets, [], 'Studio demo opens no sockets');
+  assert.equal(await storage(page), storageBefore, 'Studio demo writes no storage or cookies');
+
+  // ---------- The day: three chapters with distinct compositions ----------
   const story = page.locator('#how');
-  assert.equal(await story.count(), 1);
-  const beats = story.locator('.home-beat');
-  assert.equal(await beats.count(), 3, 'Three story beats');
-  const beatText = await beats.allInnerTexts();
-  assert.match(beatText[0], /يُ?جهّز|يُ?حضّر/, 'Beat 1: preparing (masculine sample copy)');
-  assert.match(beatText[0], /أ\. محمد/, 'Beat 1: sample teacher name أ. محمد');
-  assert.match(beatText[1], /ينشرها بنفسه/, 'Beat 2: masculine sample copy');
-  assert.match(beatText[2], /يتحكم|يوقف/, 'Beat 3: masculine sample copy');
-  assert.match(beatText[0], /إذاعة الصباح|الإذاعة الصباحية/);
-  assert.match(beatText[1], /نشر على الشاشة/, 'Beat 2: explicit publish action');
-  assert.match(beatText[2], /جدول|جدولة/, 'Beat 3: scheduling');
-  assert.match(beatText[2], /إيقاف مؤقت|التحكم/, 'Beat 3: control');
+  const chapters = story.locator('.home-chapter');
+  assert.equal(await chapters.count(), 3, 'Three chapters');
+  const chapterText = await chapters.allInnerTexts();
+  assert.match(
+    await page.locator('#studio').innerText(),
+    /أ\. محمد/,
+    'Sample teacher in the studio',
+  );
+  assert.match(chapterText[0], /يوقف/, 'Control: masculine sample copy');
+  assert.match(chapterText[0], /إيقاف مؤقت/);
+  assert.match(chapterText[0], /الشاشة متصلة/);
+  assert.match(chapterText[1], /PowerPoint/, 'Presentations');
+  assert.match(chapterText[1], /التالي/);
+  assert.match(chapterText[1], /شاشة سوداء/);
+  assert.match(chapterText[2], /جدولة المحتوى/, 'Scheduling');
+  assert.match(chapterText[2], /منتصف الليل بتوقيت الرياض/);
+  for (const [i, art] of ['.home-art-control', '.home-art-stage', '.home-art-rundown'].entries())
+    assert.equal(await chapters.nth(i).locator(art).count(), 1, 'Distinct composition ' + art);
+  assert.equal(await page.locator('.home-chapter [role="img"][aria-label]').count(), 3);
+  const headings = await page
+    .locator('main :is(h1, h2, h3)')
+    .evaluateAll((hs) => hs.map((h) => h.tagName));
+  assert.deepEqual(
+    headings,
+    ['H1', 'H2', 'H2', 'H3', 'H3', 'H3', 'H2', 'H2'],
+    'Heading outline: hero, studio, day (three chapters), closing, makers',
+  );
 
   // Reveals are armed (hidden) before reaching them, run once, and never re-hide.
+  await page.evaluate(() => scrollTo(0, 0));
   const before = await revealState(page);
-  assert(before.length >= 3, 'Story beats are revealable');
+  assert(before.length >= 4, 'Chapters and closing are revealable');
   await how.click();
   await page.waitForFunction(() => location.hash === '#how');
   const storyTop = await story.evaluate((el) => el.getBoundingClientRect().top);
-  assert(Math.abs(storyTop) < 120, '«شاهد كيف تعمل» jumps to the story (top ' + storyTop + ')');
-  for (const n of [0, 1, 2]) {
-    await beats.nth(n).scrollIntoViewIfNeeded();
-    await page.waitForTimeout(250);
-  }
-  await page.waitForTimeout(900);
-  // The TV in the publish beat switches from yesterday's message to the newly published one.
-  const tv = beats.nth(1).locator('.home-tv');
-  await page.waitForTimeout(2600);
-  assert.equal(
-    await tv.locator('.home-tv-next').evaluate((el) => +getComputedStyle(el).opacity),
-    1,
-    'New message is on the TV after publishing',
-  );
-  assert.equal(
-    await tv.locator('.home-tv-prev').evaluate((el) => +getComputedStyle(el).opacity),
-    0,
-    'Previous message has left the TV',
-  );
+  assert(Math.abs(storyTop) < 120, '«شاهد كيف تعمل» jumps to the day (top ' + storyTop + ')');
+  await revealAll(page);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(400);
-  const after = await revealState(page);
   assert(
-    after.every((r) => r.in && r.opacity === 1),
+    (await revealState(page)).every((r) => r.in && r.opacity === 1),
     'Once revealed, stays revealed',
   );
-  assert.equal(
-    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
-    true,
-  );
-  await page.screenshot({ path: 'work/home-desktop.png', fullPage: true, animations: 'disabled' });
+  assert(await noOverflow(page), 'Desktop fits');
 
-  // Keyboard: Tab reaches «شاهد كيف تعمل», Enter moves focus into the story.
-  const kb = await context.newPage();
-  await kb.goto(base + '/');
-  await kb.getByRole('heading', { level: 1, name: HERO }).waitFor();
-  let reached = false;
-  for (let i = 0; i < 8 && !reached; i++) {
-    await kb.keyboard.press('Tab');
-    reached = await kb.evaluate(() =>
-      document.activeElement?.textContent?.includes('شاهد كيف تعمل'),
+  // Keyboard: Tab reaches the hero CTAs; Enter moves focus into the studio / the story.
+  for (const [name, section] of [
+    ['جرّب الاستوديو', '#studio'],
+    ['شاهد كيف تعمل', '#how'],
+  ]) {
+    const kb = await context.newPage();
+    await kb.goto(base + '/');
+    await kb.getByRole('heading', { level: 1, name: HERO }).waitFor();
+    let reached = false;
+    for (let i = 0; i < 10 && !reached; i++) {
+      await kb.keyboard.press('Tab');
+      reached = await kb.evaluate(
+        (n) =>
+          document.activeElement?.closest('.home-hero') &&
+          document.activeElement.textContent.includes(n),
+        name,
+      );
+    }
+    assert(reached, 'Keyboard reaches «' + name + '» within a few Tabs');
+    assert.notEqual(
+      await kb.evaluate(() => getComputedStyle(document.activeElement).boxShadow),
+      'none',
+      'Visible focus ring',
     );
+    await kb.keyboard.press('Enter');
+    await kb.waitForFunction((s) => location.hash === s, section);
+    assert(
+      await kb.evaluate((s) => !!document.activeElement?.closest(s), section),
+      'Focus moves into ' + section,
+    );
+    await kb.close();
   }
-  assert(reached, 'Keyboard reaches «شاهد كيف تعمل» within a few Tabs');
-  const ring = await kb.evaluate(() => getComputedStyle(document.activeElement).boxShadow);
-  assert.notEqual(ring, 'none', 'Visible focus ring');
-  await kb.keyboard.press('Enter');
-  await kb.waitForFunction(() => location.hash === '#how');
-  assert(
-    await kb.evaluate(() => !!document.activeElement?.closest('#how')),
-    'Focus moves into the story',
-  );
-  await kb.close();
 
   // ---------- Mobile ----------
   for (const width of [360, 390]) {
-    const mobile = await browser.newPage({ viewport: { width, height: 844 }, isMobile: true });
+    const mobile = await browser.newPage({
+      viewport: { width, height: 800 },
+      isMobile: true,
+      hasTouch: true,
+    });
     await mobile.goto(base + '/');
     await mobile.getByRole('heading', { level: 1, name: HERO }).waitFor();
     assert(await noOverflow(mobile), 'Homepage fits ' + width + 'px');
-    const c = await mobile.locator('.home-hero-copy').boundingBox();
-    const d = await mobile.locator('.home-hero-demo').boundingBox();
-    assert(c && d && d.y >= c.y + c.height - 1, 'Mobile: demo stacks under the copy');
-    const cta = await mobile.getByRole('link', { name: 'شاهد كيف تعمل' }).boundingBox();
-    assert(cta && cta.y + cta.height <= 844, 'Mobile: CTA above the fold');
+    const c = await box(mobile.locator('.home-hero-copy'));
+    const a = await box(mobile.locator('.home-hero-aside'));
+    assert(a.y >= c.y + c.height - 1, 'Mobile: lead and actions stack under the headline');
+    const cta = await box(mobile.getByRole('link', { name: 'جرّب الاستوديو' }));
+    assert(cta.y + cta.height <= 800, 'Mobile: primary CTA above the fold');
     assert(cta.height >= 44, 'Mobile: CTA is a comfortable tap target');
-    for (const n of [0, 1, 2]) await mobile.locator('.home-beat').nth(n).scrollIntoViewIfNeeded();
-    await mobile.waitForTimeout(600);
-    assert(await noOverflow(mobile), 'Story fits ' + width + 'px');
-    await mobile.screenshot({
-      path: `work/home-mobile-${width}.png`,
-      fullPage: true,
-      animations: 'disabled',
-    });
+    const ed = await box(mobile.locator('.home-console'));
+    const tv = await box(mobile.locator('.home-program'));
+    assert(tv.y >= ed.y + ed.height - 1, 'Mobile: TV follows the editor');
+    for (const b of await mobile.locator('.home-preset, .home-send').all())
+      assert((await box(b)).height >= 44, 'Mobile: studio buttons are ≥44px');
+    await mobile.locator('#studio').scrollIntoViewIfNeeded();
+    await mobile.getByRole('button', { name: 'المختبر' }).tap();
+    await mobile.getByRole('button', { name: 'نشر على الشاشة' }).tap();
+    await mobile.waitForTimeout(1200);
+    assert.equal(await tvTitle(mobile), 'سلامتك في المختبر');
+    const screen = await box(mobile.locator('.home-program .home-tv'));
+    assert(
+      screen.y >= -1 && screen.y + screen.height <= 801,
+      'Mobile: the TV is brought into view after publishing',
+    );
+    await revealAll(mobile);
+    assert(await noOverflow(mobile), 'Whole page fits ' + width + 'px');
     await mobile.close();
   }
 
-  // ---------- Reduced motion: everything final and visible immediately, nothing animates ----------
+  // ---------- Reduced motion: final states at once, nothing animates, publish is instant ----------
   const calm = await browser.newContext({
-    viewport: { width: 1280, height: 900 },
+    viewport: { width: 1440, height: 900 },
     reducedMotion: 'reduce',
   });
   const still = await calm.newPage();
   await still.goto(base + '/');
   await still.getByRole('heading', { level: 1, name: HERO }).waitFor();
   await still.waitForTimeout(200);
-  const calmState = await revealState(still);
   assert(
-    calmState.every((r) => r.opacity === 1),
+    (await revealState(still)).every((r) => r.opacity === 1),
     'Reduced motion: all content visible at once',
   );
-  assert.equal(
-    await still.evaluate(
-      () => document.getAnimations().filter((a) => a.playState === 'running').length,
-    ),
-    0,
-    'Reduced motion: no running animations',
-  );
-  assert.equal(
-    await still
-      .locator('.home-beat')
-      .nth(1)
-      .locator('.home-tv-next')
-      .evaluate((el) => +getComputedStyle(el).opacity),
-    1,
-    'Reduced motion: TV shows the published state',
-  );
+  const running = () =>
+    still.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
+  assert.equal(await running(), 0, 'Reduced motion: no running animations');
+  await still.getByRole('button', { name: 'نشر على الشاشة' }).click();
+  assert.equal(await running(), 0, 'Reduced motion: publishing does not animate');
+  assert.equal(await opacity(still.locator('.home-program .home-tv-in')), 1, 'Instant update');
+  assert.equal(await opacity(still.locator('.home-program .home-tv-out')), 0);
   await calm.close();
 
   // ---------- Observer unavailable (script failure): content must not stay hidden ----------
-  const bare = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const bare = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await bare.addInitScript(() => {
     delete window.IntersectionObserver;
   });
@@ -287,6 +462,7 @@ try {
   await tvPage.close();
 
   // ---------- Signed in: role routing from the homepage ----------
+  await page.evaluate(() => scrollTo(0, 0));
   await page.getByRole('link', { name: 'تسجيل الدخول' }).click();
   await page.waitForURL(base + '/login');
   await page.getByLabel('اسم المستخدم', { exact: true }).fill(staff.username);
@@ -298,16 +474,30 @@ try {
   const cont = page.getByRole('link', { name: 'متابعة إلى لوحة التحكم' });
   await cont.waitFor();
   assert.equal(await cont.getAttribute('href'), '/admin');
+  assert.equal(
+    await page
+      .locator('.home-header')
+      .getByRole('link', { name: 'لوحة التحكم' })
+      .getAttribute('href'),
+    '/admin',
+  );
   assert.equal(await page.getByRole('link', { name: 'تسجيل الدخول' }).count(), 0);
   assert.doesNotMatch(await page.locator('.ds-root').innerText(), FORBIDDEN);
   for (const href of await hrefs(page))
     assert(ALLOWED_LINKS.has(href), 'Unexpected link when signed in: ' + href);
+  // Signed in, the sandbox is still a sandbox: publishing there calls nothing.
+  const signedRequests = [];
+  page.on('request', (r) => bundledFont(r) || signedRequests.push(r.method() + ' ' + r.url()));
+  await page.locator('#studio').scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: 'نشر على الشاشة' }).click();
+  await page.waitForTimeout(500);
+  assert.deepEqual(signedRequests, [], 'Signed-in studio demo makes no requests');
 
   assert.deepEqual(errors, []);
   console.log(
-    'PASS: homepage hero + story jump, no sales paths, sample/test labels, 3 beats, desktop/mobile, ' +
-      'reveals once, TV update, reduced motion, no-observer fallback, keyboard, protected routes, ' +
-      'signed-in routing, TV setup link.',
+    'PASS: homepage hero, sandboxed studio (draft/publish/presets/empty/reset/keyboard, no requests or ' +
+      'storage), no sales paths, one test note, 3 chapters, 1440/390/360 layout, reveals once, ' +
+      'reduced motion, no-observer fallback, protected routes, signed-in routing, TV setup link.',
   );
 } finally {
   await browser?.close();

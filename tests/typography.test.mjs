@@ -59,8 +59,9 @@ test('Arabic body leading and multi-line-safe button leading', () => {
 test('chrome heading leading stays Arabic-safe (>= 1.3)', async () => {
   const checks = [
     ['src/web/home.css', '.home-hero h1'],
-    ['src/web/home.css', '.home-story-head h2'],
-    ['src/web/home.css', '.home-beat h3'],
+    ['src/web/home.css', '.home-sec-head h2'],
+    ['src/web/home.css', '.home-chapter h3'],
+    ['src/web/home.css', '.home-close h2'],
     ['src/web/public.css', '.pub-form h1'],
     ['src/web/app.css', '.ds-page-heading h1'],
   ];
@@ -77,7 +78,7 @@ test('TV output and on-air depictions keep their stacks', async () => {
   const tv = await read('src/web/tv-chrome.css');
   assert.doesNotMatch(tv, /Cairo|font-brand|ds-wordmark/);
   const home = strip(await read('src/web/home.css'));
-  for (const sel of ['.home-tv-screen', '.home-mini-preview']) {
+  for (const sel of ['.home-tv-screen', '.home-mini-preview', '.home-stage-screen']) {
     const r = rule(home, sel);
     assert.match(r, /font-family:\s*'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;/, sel);
     assert.match(r, /line-height:\s*1\.6;/, sel + ' keeps the pre-pass leading');
