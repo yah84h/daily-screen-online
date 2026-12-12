@@ -1,10 +1,10 @@
-// Today's inline editing widgets («نوع العرض»، «موضوع اليوم»، «الصور والوسائط»).
+// Today's inline editor and screen-scoped live volume on «الشاشة».
 // Runs against a disposable copy of dist-local with DAILY_SCREEN_LOCAL_ONLY=1 and disposable
 // per-run accounts and screens. No production data, no network beyond 127.0.0.1.
-// Checks: real controls render inline; opening/switching widgets never writes; unsaved drafts
-// survive widget switches; the display widget reuses the mode chooser and its leave-presentation
+// Checks: real controls render inline; browsing mode options never writes; unsaved drafts
+// survive workspace switches; the mode chooser preserves its leave-presentation
 // confirmation (cancel = nothing changes, proceed = only the mode changes, never a publish);
-// a live presentation gets a clear choice per widget and a draft-only save bar; non-admins get a
+// a live presentation offers a draft-only editor and save bar; non-admins get a
 // read-only mode; the selected screen and published preview stay put; RTL, 360/390px phones.
 // Usage: npm run build:local && node tests/today-widgets-browser.mjs
 import { chromium } from 'playwright';
@@ -56,7 +56,6 @@ const server = spawn(process.execPath, [join(folder, 'server.mjs'), '--localhost
 await mkdir('work', { recursive: true });
 
 const SHOW = 'شاشة اختبار العرض';
-const TABS = ['نوع العرض', 'موضوع اليوم', 'الصور والوسائط', 'صوت الشاشة'];
 const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Riyadh' });
 // 1×1 transparent PNG.
 const PNG = Buffer.from(
@@ -66,10 +65,13 @@ const PNG = Buffer.from(
 
 const noOverflow = (page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-const tablist = (page) => page.getByRole('tablist', { name: 'أدوات التعديل' });
-const tab = (page, name) => tablist(page).getByRole('tab', { name, exact: true });
-const selectedTab = (page) => tablist(page).locator('[aria-selected="true"]').innerText();
-const panel = (page) => page.getByRole('tabpanel');
+const modeButton = (page) => page.getByRole('button', { name: 'تغيير نوع العرض' });
+const panel = (page) => page.locator('.cs-today');
+const go = (page, name) =>
+  page
+    .getByRole('navigation', { name: 'التنقل الرئيسي' })
+    .getByRole('button', { name, exact: true })
+    .click();
 
 async function isolate(context) {
   await context.route('**/*', (route) =>
@@ -229,104 +231,14 @@ try {
     const select = page.getByRole('combobox', { name: 'الشاشة المحددة' });
     assert.equal(await select.inputValue(), daily.id);
 
-    // ---------- Layout: three Arabic tabs, RTL order, ≥44px, no overflow ----------
     assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
-    assert.deepEqual(await tablist(page).getByRole('tab').allInnerTexts(), TABS);
-    assert.equal(await selectedTab(page), 'موضوع اليوم', 'Daily screen opens on the topic');
-    const boxes = await tablist(page)
-      .getByRole('tab')
-      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
-    for (const box of boxes)
-      assert(
-        box.height >= 44 && box.width >= 44 && box.left >= 0 && box.right <= width,
-        `${width}px: widget tab fits and is ≥ 44px`,
-      );
-    assert(boxes[0].left > boxes[1].left, 'RTL: «نوع العرض» is the first tab, on the right');
-    if (mobile)
-      assert(
-        boxes[2].top > boxes[0].top && Math.abs(boxes[2].left - boxes[0].left) < 2,
-        `${width}px: four widgets in a 2×2 grid`,
-      );
-    else
-      assert(
-        boxes.every((box) => box.top === boxes[0].top),
-        'Desktop: one row of widgets',
-      );
-    for (const label of TABS) {
-      const fits = await tab(page, label).evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
-      assert(fits, `${width}px: «${label}» is not truncated`);
-    }
-    assert(await noOverflow(page), width + 'px: no horizontal scroll');
-    // Motion: the incoming panel fades/rises briefly and reduced motion turns it off; rapid and
-    // keyboard switching settle on one panel with focus kept on the tabs.
-    {
-      const motion = () =>
-        panel(page).evaluate((el) => {
-          const cs = getComputedStyle(el);
-          return { name: cs.animationName, ms: parseFloat(cs.animationDuration) * 1000 };
-        });
-      await tab(page, TABS[2]).click();
-      const on = await motion();
-      assert.equal(on.name, 'ds-widget-in', 'Panel animates in');
-      assert(on.ms >= 150 && on.ms <= 200, 'Panel animation is 150–200ms');
-      assert.match(
-        await tab(page, TABS[2]).evaluate((el) => getComputedStyle(el).transitionProperty),
-        /color/,
-        'Active tab colour transitions',
-      );
-      for (const label of [...TABS, ...TABS]) await tab(page, label).click();
-      assert.equal(await selectedTab(page), TABS[TABS.length - 1], 'Rapid switching settles');
-      assert.equal(await page.getByRole('tabpanel').count(), 1, 'No outgoing duplicate panel');
-      await tab(page, TABS[0]).focus();
-      await page.keyboard.press('ArrowLeft');
-      assert.equal(await selectedTab(page), TABS[1], 'RTL: ArrowLeft opens the next tab');
-      assert.equal(
-        await page.evaluate(() => document.activeElement?.textContent),
-        TABS[1],
-        'Keyboard switch keeps focus on the tab',
-      );
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await tab(page, TABS[2]).click();
-      assert.equal((await motion()).name, 'none', 'Reduced motion: no panel animation');
-      assert.match(
-        await tab(page, TABS[2]).evaluate((el) => getComputedStyle(el).transitionDuration),
-        /^0s/,
-        'Reduced motion: no tab colour transition',
-      );
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await tab(page, 'موضوع اليوم').click();
-    }
-    // The old jump/photo shortcuts are gone; the screen switch remains (two screens).
-    const quick = page.getByRole('group', { name: 'إجراءات سريعة' });
-    assert.deepEqual(await quick.getByRole('button').allInnerTexts(), ['تبديل الشاشة']);
-    assert.equal(await page.getByRole('button', { name: 'تعديل سريع' }).count(), 0);
-    assert.equal(await page.getByRole('button', { name: 'إضافة صورة' }).count(), 0);
-    // Selected screen and the published thumbnail stay visible above the widgets.
-    await page.getByRole('button', { name: 'معاينة المحتوى المنشور' }).waitFor();
-    const context0 = await page.locator('.ds-context').boundingBox();
-    const tabs0 = await tablist(page).boundingBox();
-    assert(context0.y < tabs0.y, 'Screen context sits above the widgets');
-    await page.screenshot({ path: `work/today-widgets-${width}.png`, fullPage: true });
-
-    // ---------- Opening widgets never writes (click, tap and keyboard) ----------
+    assert.equal(await page.getByRole('tablist', { name: 'أدوات التعديل' }).count(), 0);
+    assert(await noOverflow(page), `${width}px: no horizontal scroll`);
     const published = await posts(page);
     const before = JSON.stringify(await screens(page));
     let mark = writes.length;
-    for (const label of [...TABS, ...TABS.slice().reverse()]) {
-      await press(tab(page, label));
-      assert.equal(await selectedTab(page), label);
-    }
-    await tab(page, 'موضوع اليوم').focus();
-    await page.keyboard.press('ArrowLeft'); // RTL: next tab is to the left
-    assert.equal(await selectedTab(page), 'الصور والوسائط');
-    await page.keyboard.press('Home');
-    assert.equal(await selectedTab(page), 'نوع العرض');
-    assert.equal(
-      await page.evaluate(() => document.activeElement?.textContent),
-      'نوع العرض',
-      'Keyboard focus follows the selected tab',
-    );
-    // In the display widget, arrows only move focus between modes: nothing is applied.
+    await press(modeButton(page));
+    // In the mode chooser, arrows only move focus: nothing is applied.
     const modes = panel(page).getByRole('radiogroup', { name: 'نوع العرض' });
     await modes.waitFor();
     assert.match(await modes.getByRole('radio', { checked: true }).innerText(), /^المحتوى اليومي/);
@@ -334,16 +246,14 @@ try {
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await page.waitForTimeout(300);
-    assert.deepEqual(writes.slice(mark), [], 'Opening and browsing widgets sends no writes');
+    assert.deepEqual(writes.slice(mark), [], 'Browsing mode options sends no writes');
     assert.equal(JSON.stringify(await screens(page)), before, 'Screens unchanged');
     assert.equal(await posts(page), published, 'Nothing published');
 
-    // ---------- Topic and media edit the same draft; switching keeps unsaved edits ----------
-    await press(tab(page, 'موضوع اليوم'));
+    // ---------- Topic and media edit the same draft ----------
     const title = page.getByLabel('عنوان اليوم', { exact: true });
     await title.fill('موضوع الويدجت ' + width);
     await page.locator('.studio-draft-tag.changed').waitFor();
-    await press(tab(page, 'الصور والوسائط'));
     const upload = panel(page).getByRole('button', {
       name: /اختر صورة أو فيديو|استبدال الصورة أو الفيديو/,
     });
@@ -352,11 +262,7 @@ try {
     await chooser.setFiles({ name: 'widget.png', mimeType: 'image/png', buffer: PNG });
     await page.getByRole('status').filter({ hasText: 'الصورة جاهزة' }).waitFor();
     await panel(page).locator('.studio-selected-media').waitFor();
-    await press(tab(page, 'نوع العرض'));
-    await press(tab(page, 'موضوع اليوم'));
-    assert.equal(await title.inputValue(), 'موضوع الويدجت ' + width, 'Title kept across widgets');
-    await press(tab(page, 'الصور والوسائط'));
-    await panel(page).locator('.studio-selected-media').waitFor();
+    assert.equal(await title.inputValue(), 'موضوع الويدجت ' + width, 'Upload keeps the title');
     assert.equal(await posts(page), published, 'Editing and uploading never publish');
     assert.equal(await select.inputValue(), daily.id, 'Still on the selected screen');
     // The draft preview shows the edit; publishing stays an explicit, separate action.
@@ -377,16 +283,16 @@ try {
     const showPlayback = JSON.stringify(await playback(page, show.id));
     const playbackBefore = await playback(page, daily.id);
     mark = writes.length;
-    await press(tab(page, 'صوت الشاشة'));
-    await panel(page).locator('.ds-live-tag').filter({ hasText: 'مباشر' }).waitFor();
-    assert.match(await panel(page).innerText(), /دون حفظ أو نشر/);
-    const volume = panel(page).getByRole('slider', { name: 'مستوى صوت الشاشة الآن' });
-    await page.waitForFunction(
-      () => !document.querySelector('[aria-label="مستوى صوت الشاشة الآن"]')?.disabled,
-    );
+    await go(page, 'الشاشة');
+    const volume = page.getByRole('slider', { name: 'مستوى صوت الشاشة عن بعد' });
+    await volume.waitFor();
     await page.waitForTimeout(400);
-    assert.deepEqual(writes.slice(mark), [], 'Opening the volume widget sends no command or watch');
-    assert.deepEqual(await playback(page, daily.id), playbackBefore, 'Opening: playback untouched');
+    assert(
+      writes.slice(mark).every((w) => w === 'media:watch:' + daily.id),
+      'Opening Screen sends no playback command',
+    );
+    assert.equal((await playback(page, daily.id))[0]?.volume, playbackBefore[0]?.volume ?? 1);
+    mark = writes.length;
     // A different level per viewport, so every run really changes the volume.
     const level = { 360: 0.35, 390: 0.45, 1280: 0.55 }[width];
     await volume.fill(String(level));
@@ -404,9 +310,10 @@ try {
       showPlayback,
       'Other screen silent',
     );
+    await go(page, 'اليوم');
     await page.locator('.studio-draft-tag.changed').waitFor();
     assert.equal(await select.inputValue(), daily.id, 'Volume: still on the selected screen');
-    assert(await noOverflow(page), width + 'px: volume widget fits');
+    assert(await noOverflow(page), width + 'px: screen volume control fits');
     await page.screenshot({ path: `work/today-widgets-volume-${width}.png` });
 
     // ---------- Saving the draft keeps the photo as a draft: nothing published ----------
@@ -424,10 +331,9 @@ try {
       'Saving sends no screen command and no post',
     );
     // Keep an unsaved edit so leaving the screen still asks first.
-    await press(tab(page, 'موضوع اليوم'));
     await title.fill('موضوع الويدجت ' + width + ' ٢');
 
-    // ---------- Live presentation: clear per-widget choice, draft only, never a switch ----------
+    // ---------- Live presentation: draft only, no automatic mode switch ----------
     page.removeAllListeners('dialog');
     let asked = '';
     page.once('dialog', (d) => ((asked = d.message()), d.accept()));
@@ -438,27 +344,14 @@ try {
       errors.push('Unexpected native dialog: ' + d.message());
       void d.dismiss();
     });
-    assert.equal(await selectedTab(page), 'موضوع اليوم');
     const choice = () => panel(page).locator('.ds-widget-choice');
     assert.match(await choice().innerText(), /الشاشة تعرض عرضًا تقديميًا الآن/);
-    assert.deepEqual(await choice().getByRole('button').allInnerTexts(), [
-      'تحرير مسودة الموضوع',
-      'فتح العروض',
-    ]);
+    await choice().getByRole('button', { name: 'فتح العروض' }).waitFor();
     assert.equal(await page.locator('#daily-title').count(), 0, 'Draft closed until chosen');
     assert.equal(await page.getByRole('button', { name: 'نشر على الشاشة' }).count(), 0);
-    await press(tab(page, 'الصور والوسائط'));
-    assert.deepEqual(
-      await choice().getByRole('button').allInnerTexts(),
-      ['فتح العروض', 'تحرير صورة المسودة'],
-      'Media: Presentations first',
-    );
-    assert(await noOverflow(page), width + 'px: presentation choice fits');
-    await page.screenshot({ path: `work/today-widgets-presentation-${width}.png` });
-
-    // Display widget: leaving the presentation asks first; cancel changes nothing.
+    // Mode chooser: leaving the presentation asks first; cancel changes nothing.
     mark = writes.length;
-    await press(tab(page, 'نوع العرض'));
+    await press(modeButton(page));
     const showModes = panel(page).getByRole('radiogroup', { name: 'نوع العرض' });
     await press(showModes.getByRole('radio', { name: /^المحتوى اليومي/ }));
     const confirm = page.getByRole('alertdialog', { name: 'إيقاف العرض التقديمي؟' });
@@ -472,23 +365,11 @@ try {
       'show',
       'Cancel: presentation keeps running',
     );
-    // Live presentation volume belongs to the show controls: a pointer, never a command.
-    await press(tab(page, 'صوت الشاشة'));
-    assert.match(await panel(page).innerText(), /صفحة العروض/);
-    await panel(page).getByRole('button', { name: 'فتح العروض' }).waitFor();
-    assert.equal(await panel(page).getByRole('slider').count(), 0, 'No slider over a show');
-    await page.waitForTimeout(300);
-    assert.deepEqual(writes.slice(mark), [], 'Presentation volume widget: no command');
-
-    // Choose the draft explicitly: fields, a draft-only note and bar, no publish button.
-    await press(tab(page, 'موضوع اليوم'));
-    await press(choice().getByRole('button', { name: 'تحرير مسودة الموضوع' }));
+    await press(choice().getByRole('button', { name: 'تحرير المسودة' }));
     await page.getByRole('note').filter({ hasText: 'مسودة فقط' }).waitFor();
     await title.fill('مسودة أثناء العرض');
     assert.equal(await page.getByRole('button', { name: 'نشر على الشاشة' }).count(), 0);
-    await press(tab(page, 'الصور والوسائط'));
-    await press(tab(page, 'موضوع اليوم'));
-    assert.equal(await title.inputValue(), 'مسودة أثناء العرض', 'Kept across widgets');
+    assert.equal(await title.inputValue(), 'مسودة أثناء العرض');
     await press(page.getByRole('button', { name: 'حفظ المسودة', exact: true }));
     await page.getByRole('status').filter({ hasText: 'تم حفظ المسودة' }).waitFor();
     let saved = (await screens(page)).find((s) => s.id === show.id);
@@ -500,7 +381,6 @@ try {
     // Proceed: only the mode changes (after confirmation). The draft stays, nothing publishes.
     if (!mobile || width === 390) {
       await title.fill('مسودة بعد العرض');
-      await press(tab(page, 'نوع العرض'));
       await press(showModes.getByRole('radio', { name: /^المحتوى اليومي/ }));
       await confirm.getByRole('button', { name: 'إيقاف العرض والتبديل' }).click();
       await panel(page)
@@ -510,8 +390,6 @@ try {
       saved = (await screens(page)).find((s) => s.id === show.id);
       assert.equal(saved.template.displayMode, 'daily', 'Mode applied after confirmation');
       assert.equal(await posts(page), published, 'Changing the mode never publishes');
-      assert.equal(await selectedTab(page), 'نوع العرض', 'No automatic widget switch');
-      await press(tab(page, 'موضوع اليوم'));
       assert.equal(await title.inputValue(), 'مسودة بعد العرض', 'Unsaved draft kept');
       await page.getByRole('button', { name: 'نشر على الشاشة', exact: true }).waitFor();
     }
@@ -524,7 +402,7 @@ try {
     await context.close();
   }
 
-  // ---------- Daily-only editor: the display widget is read-only ----------
+  // ---------- Daily-only editor: the display mode is read-only ----------
   {
     const context = await browser.newContext({
       viewport: { width: 390, height: 780 },
@@ -535,19 +413,17 @@ try {
     const page = await context.newPage();
     const writes = watchWrites(page);
     await signIn(page, editor.login);
-    await tab(page, 'نوع العرض').tap();
-    assert.equal(await panel(page).getByRole('radio').count(), 0, 'No mode chooser');
+    assert.equal(await modeButton(page).count(), 0, 'No mode chooser');
     assert.match(await panel(page).innerText(), /يغيّره مسؤول الحساب/);
-    await tab(page, 'الصور والوسائط').tap();
-    // Media for non-admins is still the real editor.
     await panel(page)
       .getByRole('button', { name: /اختر صورة أو فيديو|استبدال الصورة أو الفيديو/ })
       .waitFor();
-    // Daily permission is enough for the live volume (same rule as «الشاشة»).
-    await tab(page, 'صوت الشاشة').tap();
-    await panel(page).locator('.ds-live-tag').waitFor();
-    await page.waitForTimeout(400);
-    assert.deepEqual(writes, [], 'Non-admin: browsing widgets writes nothing');
+    await go(page, 'الشاشة');
+    await page.getByRole('slider', { name: 'مستوى صوت الشاشة عن بعد' }).waitFor();
+    assert(
+      writes.every((w) => w.startsWith('media:watch:')),
+      'Browsing sends no edits or commands',
+    );
     await context.close();
   }
 
@@ -582,7 +458,7 @@ try {
     const published = await posts(page);
     const showBefore = JSON.stringify((await screens(page)).find((s) => s.id === show.id));
     // Choose slideshow mode directly from Today (applies the mode only).
-    await tab(page, 'نوع العرض').tap();
+    await modeButton(page).tap();
     await panel(page)
       .getByRole('radio', { name: /^عرض شرائح الصور/ })
       .tap();
@@ -591,7 +467,6 @@ try {
       .filter({ hasText: 'المطبَّق على الشاشة الآن: «عرض شرائح الصور»' })
       .waitFor();
     assert.equal(await posts(page), published, 'Choosing slideshow never publishes');
-    await tab(page, 'الصور والوسائط').tap();
     const chooser = page.waitForEvent('filechooser');
     await panel(page).getByRole('button', { name: 'إضافة صور متعددة' }).tap();
     await (

@@ -180,9 +180,9 @@ try {
   await admin.goto(origin + '/admin');
   await admin
     .getByRole('navigation', { name: 'التنقل الرئيسي' })
-    .getByRole('button', { name: 'المزيد', exact: true })
+    .getByRole('button', { name: 'الشاشة', exact: true })
     .click();
-  await admin.getByRole('button', { name: /ربط جهاز جديد/ }).click();
+  await admin.getByRole('button', { name: 'ربط تلفزيون', exact: true }).click();
   await admin.getByPlaceholder('000000').fill('482913');
   await admin.getByRole('button', { name: 'ربط الشاشة', exact: true }).click();
   // After pairing, the setup sheet shows the same-origin TV link.

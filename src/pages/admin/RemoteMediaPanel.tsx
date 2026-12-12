@@ -6,8 +6,12 @@ import {
   Volume2,
   Download,
   SlidersHorizontal,
+  ArrowLeft,
+  MonitorSmartphone,
+  Plus,
 } from 'lucide-react';
 import { RemoteDeviceReports } from './studio/RemoteDeviceReports';
+import { DeviceManager } from './studio/DeviceManager';
 import { PublishedScreenPreview } from './studio/PublishedScreenPreview';
 import { useEffect, useRef, useState } from 'react';
 import { useRemoteMedia } from '@/lib/remoteMedia';
@@ -36,7 +40,8 @@ function ScreenMediaPanel({
   name: string;
   playlist: boolean;
 }) {
-  const { data, setModal } = useAdmin();
+  const { data, setModal, setTab } = useAdmin();
+  const presenting = ['show', 'presentation'].includes(data?.screen.template.displayMode || '');
   const remote = useRemoteMedia(screen);
   const [volume, setVolume] = useState(1);
   const [seeking, setSeeking] = useState<number | null>(null);
@@ -62,16 +67,41 @@ function ScreenMediaPanel({
   const stamp = (value: number) =>
     Math.floor(value / 60) + ':' + String(Math.floor(value % 60)).padStart(2, '0');
   return (
-    <section className="remote-media-panel" aria-label="التحكم عن بعد بالشاشة">
-      <header>
-        <div>
-          <h2>التحكم بالشاشة</h2>
-          <p>{name} · الأوامر تُرسل لأجهزة هذه الشاشة، لا لمعاينة الهاتف</p>
-        </div>
+    <section className="remote-media-panel cs-screen" aria-label="التحكم عن بعد بالشاشة">
+      <header className="cs-screen-head">
         <span className={current ? 'remote-online' : 'remote-offline'}>
           {current ? 'الشاشة متصلة' : 'بانتظار جهاز العرض'}
         </span>
+        <div>
+          <p>
+            <b>{name}</b> · الأوامر تُرسل لأجهزة هذه الشاشة، لا لمعاينة الهاتف
+          </p>
+        </div>
+        {/* With no TV yet, the empty state below holds the one pairing action. */}
+        {(!!reports.length || !!data?.devices.length) && (
+          <button
+            type="button"
+            className="button white"
+            disabled={!data}
+            onClick={() => setModal('pair')}
+          >
+            <Plus size={16} aria-hidden="true" />
+            ربط جهاز
+          </button>
+        )}
       </header>
+      {presenting && (
+        <div className="cs-screen-present" role="note">
+          <p>
+            الشاشة في عرض تقديمي: الشرائح وفيديو العرض وصوته تُدار من «العروض» دون إيقافه. أزرار هذه
+            الصفحة تبقى للصوت والتنزيلات العامة.
+          </p>
+          <button type="button" className="button white" onClick={() => setTab('العروض')}>
+            فتح العروض
+            <ArrowLeft size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
       {!reports.length && !data?.devices.length && (
         <div className="remote-empty">
           <span aria-hidden="true">📺</span>
@@ -245,6 +275,18 @@ function ScreenMediaPanel({
           <RemoteDeviceReports reports={reports} now={now} />
         </aside>
       </div>
+      <section
+        id="screen-devices"
+        tabIndex={-1}
+        className="cs-devices"
+        aria-labelledby="screen-devices-title"
+      >
+        <div className="remote-section-title">
+          <MonitorSmartphone size={18} aria-hidden="true" />
+          <h3 id="screen-devices-title">الأجهزة المرتبطة</h3>
+        </div>
+        <DeviceManager pairButton={false} />
+      </section>
       <p className="field-hint">
         التحكم مباشر ولا يحتاج إعادة نشر. للتحكم بشرائح PowerPoint ووضع التقديم، افتح صفحة العروض.
       </p>

@@ -1,0 +1,1455 @@
+/*
+ * Control space ("Operate") — the signed-in admin layout. Loaded after app.css (same chunk) and
+ * scoped under .cs-app so it outranks app.css at equal specificity by order.
+ * Mobile: one fixed bottom bar, a scrolling top bar, the selected-screen target, one sticky
+ * action per workspace at most. Desktop: a side rail and flat two-column compositions.
+ * No webfont files are referenced here (font licence): typography uses var(--ds-font).
+ */
+
+/* ---------- Shell ---------- */
+.cs-app {
+  --cs-gap: 14px;
+  --cs-dock-bottom: calc(var(--ds-bar-h) + env(safe-area-inset-bottom) + 8px);
+}
+/* The phone top bar scrolls away: the bottom navigation is the only persistent bar. */
+.cs-app .ds-rail {
+  position: static;
+  min-height: 56px;
+  padding: 8px 16px;
+}
+.cs-app .ds-avatar {
+  width: 44px;
+  height: 44px;
+}
+.cs-app .ds-account summary {
+  min-height: 44px;
+}
+.cs-app .ds-main {
+  max-width: 1400px;
+  padding: 12px 16px 24px;
+}
+
+/* Target bar: the selected screen, its live status and the published thumbnail (physical left). */
+.cs-app .cs-target {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 10px;
+  border-radius: var(--ds-radius);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+}
+.cs-app .cs-target-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.cs-app .cs-target .ds-screen-picker {
+  margin: 0;
+}
+.cs-app .cs-target-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 12.5px;
+  color: var(--ds-muted);
+}
+.cs-app .cs-target .ds-status {
+  min-height: 32px;
+}
+.cs-app .cs-target .ds-tv-thumb {
+  width: 104px;
+}
+
+/* Workspace header: one line, never a hero. */
+.cs-app .cs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 16px 2px 12px;
+}
+.cs-app .cs-head .ds-back {
+  flex-basis: 100%;
+  justify-content: flex-start;
+  width: max-content;
+  min-height: 44px;
+  margin: 0;
+}
+.cs-app .cs-head-text {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.cs-app .cs-head h1 {
+  font-size: 21px;
+  line-height: 1.35;
+  font-weight: 800;
+  outline: none;
+}
+.cs-app .cs-head p {
+  color: var(--ds-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.cs-app .cs-head .ds-help-trigger {
+  flex: none;
+  min-height: 44px;
+  margin: 0;
+}
+.cs-app .cs-greeting {
+  margin: 0 0 12px;
+  color: var(--ds-muted);
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.cs-app .ds-tour-invite {
+  margin-bottom: var(--cs-gap);
+}
+.cs-app .studio-page {
+  display: grid;
+  gap: var(--cs-gap);
+  min-width: 0;
+}
+
+/* Shared: a flat surface and a section heading row. */
+.cs-app
+  :is(
+    .cs-compose,
+    .cs-mode-line,
+    .cs-present-kind,
+    .cs-devices,
+    .cs-canvas-studio,
+    .cs-more-group .ds-list
+  ) {
+  min-width: 0;
+  border-radius: var(--ds-radius);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+}
+.cs-app .cs-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.cs-app .cs-section-head h2 {
+  font-size: 17px;
+}
+.cs-app .icon-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.cs-app .cs-short {
+  display: none;
+}
+
+/* ---------- Today ---------- */
+.cs-app .cs-today {
+  display: grid;
+  gap: var(--cs-gap);
+}
+.cs-app .cs-mode-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  padding: 10px 12px;
+}
+.cs-app .cs-mode-line-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.cs-app .cs-mode-line-label {
+  color: var(--ds-muted);
+  font-size: 13px;
+}
+.cs-app .cs-mode-line-actions {
+  display: flex;
+  gap: 8px;
+}
+.cs-app .cs-mode-line-actions .button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.cs-app .cs-mode-line-hint {
+  color: var(--ds-muted);
+}
+.cs-app .cs-mode-line-chooser {
+  flex-basis: 100%;
+  padding-top: 10px;
+  border-top: 1px solid var(--ds-line);
+}
+.cs-app .cs-today-grid {
+  display: grid;
+  gap: var(--cs-gap);
+  align-items: start;
+}
+.cs-app .cs-compose {
+  padding: 14px;
+}
+.cs-app .cs-compose-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.cs-app .cs-compose-head .ds-widget-note {
+  flex-basis: 100%;
+}
+.cs-app .studio-mobile-draft-preview {
+  min-height: 44px;
+}
+.cs-app .cs-compose-body {
+  display: grid;
+  gap: 0;
+}
+.cs-app .cs-compose-section {
+  padding: 16px 0;
+  border-top: 1px solid var(--ds-line);
+}
+.cs-app .cs-compose-section:first-child {
+  border-top: 0;
+}
+.cs-app .cs-compose-section:last-child {
+  padding-bottom: 0;
+}
+.cs-app .cs-compose-section .studio-media-fields {
+  padding-top: 0;
+  border-top: 0;
+}
+.cs-app .studio-audio-section > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+/* Phones: the editor takes the full width; the preview opens in a dialog; publish is docked. */
+.cs-app .cs-draft-column {
+  display: contents;
+}
+.cs-app .cs-draft-preview {
+  display: none;
+}
+.cs-app .cs-today .studio-publish-bar {
+  position: sticky;
+  bottom: var(--cs-dock-bottom);
+}
+.cs-app .studio-publish-actions {
+  grid-template-columns: auto auto 1fr;
+}
+.cs-app .studio-publish-actions > .button {
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 12px;
+}
+@media (max-width: 479px) {
+  .cs-app .cs-long {
+    display: none;
+  }
+  .cs-app .cs-short {
+    display: inline;
+  }
+}
+.cs-app .cs-present-notice {
+  padding: 16px;
+}
+
+/* ---------- Screen ---------- */
+.cs-app .cs-screen-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.cs-app .cs-screen-head > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.cs-app .cs-screen-head > :is(.remote-online, .remote-offline) {
+  order: 0;
+  min-height: 32px;
+}
+.cs-app .cs-screen-head .button {
+  min-height: 44px;
+}
+.cs-app .cs-screen-present {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-warn-soft);
+  color: var(--ds-warn);
+}
+.cs-app .cs-screen-present p {
+  flex: 1 1 240px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.cs-app .remote-playback-buttons > .button,
+.cs-app .remote-seek > :is(button, select) {
+  min-height: 44px;
+}
+.cs-app .remote-playback-buttons > .button.primary {
+  min-height: 56px;
+  font-size: 16px;
+}
+.cs-app .cs-devices {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  scroll-margin-top: 16px;
+  outline: none;
+}
+.cs-app .cs-devices-body {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.cs-app .cs-tv-link {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface-2);
+  border: 1px solid var(--ds-line);
+}
+.cs-app .cs-tv-link input {
+  margin: 0;
+}
+.cs-app .cs-tv-link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cs-app .device-list {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+.cs-app .device-list > b {
+  padding-bottom: 6px;
+}
+.cs-app .device-list .list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 56px;
+  border-top: 1px solid var(--ds-line);
+}
+.cs-app .device-list .list-row > span {
+  display: grid;
+  min-width: 0;
+}
+
+/* ---------- Presentations ---------- */
+.cs-app .cs-present {
+  display: grid;
+  gap: var(--cs-gap);
+}
+.cs-app .cs-present-kind {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+}
+.cs-app .cs-present-kind-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cs-app .cs-present-kind-head p {
+  color: var(--ds-muted);
+  font-size: 14px;
+}
+.cs-app .cs-present-kind .ds-choice {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.cs-app .cs-stage {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cs-app .cs-stage li {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  color: var(--ds-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cs-app .cs-stage li span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ds-surface-3);
+  font-size: 12px;
+}
+.cs-app .cs-stage li.done {
+  color: var(--ds-text);
+}
+.cs-app .cs-stage li.done span {
+  background: var(--ds-ok-soft);
+  color: var(--ds-ok);
+}
+.cs-app .cs-stage li.current {
+  border-color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+  color: var(--ds-text);
+}
+.cs-app .cs-stage li.current span {
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
+.cs-app .cs-side-title {
+  font-size: 15px;
+  color: var(--ds-muted) !important;
+}
+
+/* Show editor (presenting mode): preparation and the live presenter console. */
+.cs-app .show-editor {
+  display: grid;
+  gap: var(--cs-gap);
+  min-width: 0;
+}
+.cs-app .show-apply {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--ds-radius);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+}
+.cs-app .show-apply > svg {
+  color: var(--ds-accent-strong);
+}
+.cs-app .show-apply > div {
+  flex: 1 1 220px;
+}
+.cs-app .show-apply p {
+  color: var(--ds-muted);
+}
+.cs-app .show-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--ds-radius);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+}
+.cs-app .show-status.ready {
+  background: var(--ds-ok-soft);
+  border-color: #2b5a49;
+}
+.cs-app .show-status.busy {
+  background: var(--ds-accent-soft);
+  border-color: #2c3f63;
+}
+.cs-app .show-status-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--ds-surface-3);
+  color: var(--ds-accent-strong);
+}
+.cs-app .show-status.ready .show-status-icon {
+  color: var(--ds-ok);
+}
+.cs-app .show-status b {
+  display: block;
+  font-size: 15.5px;
+}
+.cs-app .show-status small {
+  color: var(--ds-muted);
+}
+.cs-app .show-editor .spin {
+  animation: cs-spin 1s linear infinite;
+}
+@keyframes cs-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.cs-app .show-overall {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--ds-radius);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+}
+.cs-app .show-overall > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cs-app .show-overall b {
+  font-size: 24px;
+  color: var(--ds-accent-strong);
+}
+.cs-app .show-overall :is(span, small) {
+  color: var(--ds-muted);
+  font-size: 13px;
+}
+.cs-app .show-editor progress {
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--ds-surface-3);
+  appearance: none;
+}
+.cs-app .show-editor progress::-webkit-progress-bar {
+  background: var(--ds-surface-3);
+}
+.cs-app .show-editor progress::-webkit-progress-value {
+  background: var(--ds-accent);
+}
+.cs-app .show-editor progress::-moz-progress-bar {
+  background: var(--ds-accent);
+}
+.cs-app .cs-prep-grid {
+  display: grid;
+  gap: var(--cs-gap);
+  align-items: start;
+}
+.cs-app :is(.cs-prep-files, .cs-prep-standby, .cs-live-console, .cs-live-side) {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  align-content: start;
+}
+.cs-app :is(.cs-prep-files, .cs-prep-standby) {
+  padding: 14px;
+  border-radius: var(--ds-radius);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+}
+.cs-app .show-add {
+  display: grid;
+  gap: 10px;
+}
+.cs-app .show-add > small {
+  color: var(--ds-muted);
+}
+.cs-app .show-add-phone {
+  min-height: 52px;
+  font-size: 15.5px;
+}
+.cs-app .show-preparing {
+  padding: 10px 12px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-accent-soft);
+  color: #cfe0ff;
+  font-size: 13px;
+}
+.cs-app .show-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ds-line);
+  color: var(--ds-muted);
+}
+.cs-app .show-link input {
+  flex: 1 1 180px;
+  min-width: 0;
+  margin: 0;
+}
+.cs-app .show-link select {
+  width: auto;
+  flex: 0 0 auto;
+  margin: 0;
+}
+.cs-app :is(.show-items, .show-playlist) {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cs-app .show-items > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface-2);
+  border: 1px solid var(--ds-line);
+}
+.cs-app .show-items > li.tone-error {
+  border-color: #5b2a31;
+}
+.cs-app :is(.show-item-icon, .show-playlist-icon) {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--ds-surface-3);
+  color: var(--ds-accent-strong);
+}
+.cs-app .show-item-icon img,
+.cs-app :is(.show-jump-thumb, .show-now-thumb) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cs-app .show-item-text {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.cs-app .show-item-text b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cs-app .show-item-state {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+.cs-app .tone-ok .show-item-state,
+.cs-app .show-item-state.ok {
+  color: var(--ds-ok);
+}
+.cs-app .tone-busy .show-item-state,
+.cs-app .show-item-state.busy {
+  color: var(--ds-accent-strong);
+}
+.cs-app .tone-error .show-item-state {
+  color: var(--ds-danger);
+}
+.cs-app .show-item-bar {
+  height: 6px !important;
+}
+.cs-app .show-item-actions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 96px;
+}
+.cs-app .show-item-actions button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ds-muted);
+  cursor: pointer;
+}
+.cs-app .show-item-actions button:hover {
+  background: var(--ds-surface-3);
+  color: var(--ds-text);
+}
+.cs-app .show-item-actions button:last-child {
+  color: var(--ds-danger);
+}
+.cs-app .show-start {
+  min-height: 56px;
+  font-size: 17px;
+}
+.cs-app .show-title {
+  margin: 0;
+}
+.cs-app .show-background {
+  display: grid;
+  gap: 8px;
+}
+.cs-app .show-background-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+.cs-app .show-background-options button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: var(--ds-radius-sm);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-bg);
+  color: var(--ds-text);
+  font: 600 13.5px var(--ds-font);
+  text-align: start;
+  cursor: pointer;
+}
+.cs-app .show-background-options button[aria-checked='true'] {
+  border-color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+}
+.cs-app .show-bg-swatch {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--ds-surface-3);
+}
+.cs-app .show-bg-swatch.school {
+  background: var(--ds-accent-soft);
+}
+.cs-app .show-bg-swatch.wallpaper {
+  background: var(--ds-ok-soft);
+}
+.cs-app .show-music-panel {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface-2);
+  border: 1px solid var(--ds-line);
+}
+.cs-app .show-music-panel > b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cs-app .show-music-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cs-app .show-music-volume {
+  flex: 1 1 160px;
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.cs-app .show-settings {
+  padding: 0 12px 6px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface-2);
+  border: 1px solid var(--ds-line);
+}
+.cs-app .show-settings > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cs-app .show-settings label {
+  min-height: 44px;
+  margin: 0;
+}
+.cs-app .show-seconds select {
+  width: auto;
+}
+.cs-app .button.danger {
+  color: var(--ds-danger);
+  border-color: #5b2a31;
+}
+.cs-app .button.active {
+  border-color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+}
+
+/* Live presenter console. */
+.cs-app .show-remote {
+  display: grid;
+  gap: var(--cs-gap);
+  align-items: start;
+}
+.cs-app .show-now {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 16px;
+  border-radius: var(--ds-radius);
+  background: #05070a;
+  border: 1px solid var(--ds-line-strong);
+  color: var(--ds-text);
+  text-align: center;
+}
+.cs-app .show-now.black {
+  background: #000;
+}
+.cs-app .show-now small {
+  color: var(--ds-muted);
+}
+.cs-app .show-now b {
+  font-size: 17px;
+}
+.cs-app .show-now > span {
+  font-size: 26px;
+  font-weight: 800;
+  direction: ltr;
+}
+.cs-app .show-now-thumb {
+  width: min(320px, 100%);
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+}
+.cs-app .show-now progress {
+  width: min(260px, 80%);
+  height: 6px;
+}
+.cs-app .show-next-up {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.cs-app .show-next-up img {
+  width: 56px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.cs-app .show-remote-main {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+}
+.cs-app .show-big {
+  min-height: 88px;
+  font-size: 19px;
+  border-radius: 20px;
+}
+.cs-app .show-video-panel {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+}
+.cs-app :is(.show-time, .show-volume) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cs-app :is(.show-time, .show-volume) input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.cs-app .show-volume button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: 10px;
+  background: var(--ds-surface-2);
+  color: var(--ds-text);
+  cursor: pointer;
+}
+.cs-app .show-video-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.cs-app .show-remote-row {
+  display: flex;
+  gap: 10px;
+}
+.cs-app .show-remote-row > .button {
+  flex: 1;
+}
+.cs-app .cs-end-show {
+  width: 100%;
+}
+.cs-app .show-playlist > li {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+}
+.cs-app .show-playlist > li.playing {
+  border-color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+}
+.cs-app .show-playlist-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cs-app .show-jump-thumb {
+  flex: none;
+  width: 64px;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+}
+.cs-app .show-playlist-text {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.cs-app .show-playlist-text bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cs-app .show-play-now {
+  min-width: 44px;
+  padding: 0 12px;
+}
+.cs-app .show-slides {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.cs-app .show-slides button {
+  position: relative;
+  flex: none;
+  width: 88px;
+  min-height: 50px;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--ds-line);
+  border-radius: 8px;
+  background: var(--ds-bg);
+  color: var(--ds-text);
+  cursor: pointer;
+}
+.cs-app .show-slides button[aria-current='step'] {
+  border-color: var(--ds-accent);
+}
+.cs-app .show-slides img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cs-app .show-slides em {
+  position: absolute;
+  inset-inline-start: 4px;
+  bottom: 2px;
+  font-style: normal;
+  font-size: 12px;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* ---------- Design ---------- */
+.cs-app .cs-design {
+  display: grid;
+  gap: var(--cs-gap);
+}
+.cs-app .cs-mode-band {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--ds-radius);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+}
+.cs-app .cs-mode-band-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 14px;
+}
+.cs-app .cs-mode-band-status {
+  color: var(--ds-muted);
+  font-size: 13.5px;
+}
+.cs-app .cs-mode-band .mode-cards {
+  grid-template-columns: 1fr;
+}
+.cs-app .cs-mode-band .mode-card {
+  min-height: 56px;
+  padding: 8px 12px;
+}
+.cs-app .cs-mode-runtime {
+  border-top: 1px solid var(--ds-line);
+}
+.cs-app .cs-mode-runtime > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 48px;
+  padding-top: 4px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cs-app .cs-mode-runtime > summary small {
+  color: var(--ds-muted);
+  font-weight: 500;
+}
+.cs-app .cs-mode-runtime-body {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 4px;
+}
+.cs-app .cs-mode-runtime-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.cs-app .cs-canvas-studio {
+  display: grid;
+  gap: var(--cs-gap);
+  padding: 14px;
+}
+.cs-app .cs-canvas-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.cs-app .cs-canvas-switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--ds-bg);
+  border: 1px solid var(--ds-line);
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+.cs-app .cs-canvas-switch > button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ds-muted);
+  font: 600 14px var(--ds-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cs-app .cs-canvas-switch > button[aria-pressed='true'] {
+  background: var(--ds-surface-3);
+  color: var(--ds-text);
+}
+.cs-app .cs-canvas-bar .studio-draft-tag {
+  margin-inline-start: auto;
+}
+/* The canvases' own frames become flat inside the studio. */
+.cs-app
+  .cs-canvas-studio
+  :is(
+    .template-preview,
+    .template-properties,
+    .loop-preview-panel,
+    .loop-settings,
+    .custom-days-editor
+  ) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+/* Canvas + inspector. Phones: canvas first, then the inspector; the save dock is the one sticky. */
+.cs-app .cs-canvas-studio :is(.template-editor, .loop-admin-grid) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cs-gap);
+  align-items: start;
+}
+.cs-app .cs-canvas-studio :is(.template-preview, .loop-preview-panel) {
+  position: static;
+}
+.cs-app .cs-inspector-index {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--ds-bg);
+  border: 1px solid var(--ds-line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cs-app .cs-inspector-index > button {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: none;
+  color: var(--ds-muted);
+  font: 600 14px var(--ds-font);
+  text-align: start;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+}
+.cs-app .cs-inspector-index > button:hover {
+  background: var(--ds-surface-2);
+  color: var(--ds-text);
+}
+.cs-app .cs-inspector-index > button:is([aria-current='true'], [aria-current='page']) {
+  background: var(--ds-surface-3);
+  border-color: var(--ds-line-strong);
+  color: var(--ds-text);
+}
+.cs-app .template-editor .save-dock,
+.cs-app .loop-settings .loop-save {
+  position: sticky;
+  bottom: var(--cs-dock-bottom);
+  z-index: 30;
+}
+.cs-app .loop-settings .loop-save {
+  width: 100%;
+  min-height: 48px;
+}
+.cs-app .touch-canvas .element-box button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* ---------- More, publishing, settings ---------- */
+.cs-app .cs-more {
+  display: grid;
+  gap: 18px;
+}
+.cs-app .cs-more-group {
+  display: grid;
+  gap: 8px;
+}
+.cs-app .cs-more-group > h2 {
+  padding-inline: 4px;
+  color: var(--ds-muted);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.cs-app .cs-more-group .ds-list :is(button, a) {
+  min-height: 64px;
+}
+.cs-app .cs-more-note {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+}
+.cs-app .cs-publishing {
+  display: grid;
+  gap: var(--cs-gap);
+  align-items: start;
+}
+.cs-app .cs-publishing > div {
+  min-width: 0;
+  outline: none;
+  scroll-margin-top: 16px;
+}
+.cs-app .cs-publishing .collection-card {
+  margin: 0;
+}
+.cs-app .cs-publishing .list-row {
+  min-height: 60px;
+}
+.cs-app .cs-publishing .list-row .icon-button {
+  flex: none;
+}
+.cs-app .cs-settings {
+  padding: 16px;
+  border-radius: var(--ds-radius);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+}
+.cs-app .cs-settings .list-row :is(.text-button, .icon-button) {
+  min-height: 44px;
+}
+
+/* ---------- Tablets ---------- */
+@media (min-width: 720px) {
+  .cs-app .cs-target .ds-tv-thumb {
+    width: 168px;
+  }
+  .cs-app .cs-target-main {
+    grid-template-columns: minmax(220px, 360px) 1fr;
+    align-items: center;
+    gap: 12px;
+  }
+  .cs-app .cs-mode-band .mode-cards,
+  .cs-app .cs-mode-line-chooser .mode-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cs-app .cs-publishing {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .cs-app .cs-devices-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .cs-app .cs-devices-body > .cs-tv-link {
+    grid-column: 1 / -1;
+  }
+  .cs-app .cs-prep-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+  .cs-app .show-remote {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}
+
+/* ---------- Desktop: rail + wide, flat compositions ---------- */
+@media (min-width: 1024px) {
+  .cs-app {
+    grid-template-columns: 232px minmax(0, 1fr);
+  }
+  .cs-app .ds-rail {
+    position: sticky;
+    top: 0;
+  }
+  .cs-app .ds-main {
+    padding: 18px 28px 40px;
+  }
+  .cs-app .cs-target {
+    padding: 8px 10px 8px 14px;
+  }
+  .cs-app .cs-target .ds-tv-thumb {
+    width: 196px;
+  }
+  .cs-app .cs-head {
+    padding-top: 18px;
+  }
+  .cs-app .cs-head h1 {
+    font-size: 23px;
+  }
+  /* Today: the document on the start side, draft + publish as a sticky column. */
+  .cs-app .cs-today-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 0.75fr);
+  }
+  .cs-app .cs-today.presenting .cs-today-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 0.55fr);
+  }
+  .cs-app .cs-compose {
+    padding: 18px 20px;
+  }
+  .cs-app .cs-draft-column {
+    position: sticky;
+    top: 16px;
+    display: grid;
+    gap: 12px;
+  }
+  .cs-app .cs-draft-preview {
+    display: block;
+    padding: 14px;
+    border-radius: var(--ds-radius);
+    background: var(--ds-surface);
+    border: 1px solid var(--ds-line);
+  }
+  .cs-app .cs-today .studio-publish-bar {
+    position: static;
+    flex-direction: column;
+    align-items: stretch;
+    box-shadow: none;
+  }
+  .cs-app .cs-today .studio-publish-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .cs-app .cs-today .studio-publish-actions > .button.primary {
+    grid-column: 1 / -1;
+    min-height: 52px;
+    font-size: 16px;
+  }
+  .cs-app .studio-mobile-draft-preview {
+    display: none;
+  }
+  /* Screen: console + monitor, devices full width below. */
+  .cs-app .cs-devices-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+  .cs-app .cs-devices-body > .cs-tv-link {
+    grid-column: auto;
+  }
+  /* Design: mode options in one row; canvas sticky at the physical left, inspector beside it. */
+  .cs-app .cs-mode-band .mode-cards {
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  }
+  .cs-app .cs-canvas-studio :is(.template-editor, .loop-admin-grid) {
+    grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+    grid-template-areas: 'inspector canvas';
+  }
+  .cs-app .cs-canvas-studio :is(.template-properties, .loop-settings) {
+    grid-area: inspector;
+  }
+  .cs-app .cs-canvas-studio :is(.template-preview, .loop-preview-panel) {
+    grid-area: canvas;
+    position: sticky;
+    top: 16px;
+  }
+  .cs-app .cs-canvas-studio .template-editor .save-dock {
+    grid-column: 1 / -1;
+    bottom: 16px;
+  }
+  .cs-app .cs-canvas-studio .loop-settings .loop-save {
+    bottom: 16px;
+  }
+  /* Inspector index becomes a narrow column beside its properties. */
+  .cs-app .cs-inspector {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 0 16px;
+    align-items: start;
+  }
+  .cs-app .cs-inspector > :not(.cs-inspector-index) {
+    grid-column: 2;
+  }
+  .cs-app .cs-inspector-index {
+    grid-column: 1;
+    grid-row: 1 / span 20;
+    position: sticky;
+    top: 16px;
+    flex-direction: column;
+    margin: 0;
+    overflow: visible;
+  }
+  .cs-app .cs-inspector-index > button {
+    white-space: normal;
+    padding-block: 8px;
+  }
+  .cs-app .loop-settings .settings-navigator.cs-inspector {
+    grid-column: auto;
+  }
+  .cs-app .cs-more {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .cs-app .studio-toast {
+    bottom: 24px;
+  }
+}
+@media (min-width: 1280px) {
+  .cs-app .cs-canvas-studio :is(.template-editor, .loop-admin-grid) {
+    grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-app .show-editor .spin {
+    animation: none;
+  }
+}
+
+/* ---------- Corrections after the first visual pass ---------- */
+/* app.css lays .display-control-room out in two columns on desktop; the band is one column. */
+.cs-app .display-control-room.cs-mode-band {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cs-app .cs-target .ds-screen-picker select {
+  min-height: 44px;
+}
+.cs-app .cs-target .ds-status {
+  min-height: 44px;
+  padding-inline: 12px;
+}
+.cs-app .crop-editor .text-button {
+  min-height: 44px;
+}
+.cs-app .cs-compose-head .studio-mobile-draft-preview {
+  display: inline-flex;
+}
+.cs-app .cs-screen-head p b {
+  color: var(--ds-text);
+}
+.cs-app .cs-tv-link-actions > :is(.button, a.button) {
+  flex: 1 1 auto;
+  width: auto;
+}
+@media (min-width: 1024px) {
+  .cs-app .cs-compose-head .studio-mobile-draft-preview {
+    display: none;
+  }
+  .cs-app .cs-devices-body {
+    grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.2fr);
+  }
+  .cs-app .cs-devices-body > .device-health {
+    grid-column: 1 / -1;
+  }
+  .cs-app .cs-canvas-studio :is(.template-editor, .loop-admin-grid) {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  }
+}
+@media (min-width: 1280px) {
+  .cs-app .cs-canvas-studio :is(.template-editor, .loop-admin-grid) {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  }
+}
+/* Grid tracks never grow past the phone width because of a wide child (canvas switch, editors). */
+.cs-app
+  :is(
+    .studio-page,
+    .cs-today,
+    .cs-design,
+    .cs-canvas-studio,
+    .cs-present,
+    .show-editor,
+    .cs-mode-band
+  ) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cs-app .cs-canvas-switch {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+@media (max-width: 479px) {
+  .cs-app .cs-canvas-switch {
+    flex-basis: 100%;
+  }
+  .cs-app .cs-canvas-switch > button {
+    padding-inline: 10px;
+  }
+}
+/* The target picker shows the shared focus ring around the whole control. */
+.cs-app .ds-screen-picker:has(select:focus-visible) {
+  border-color: var(--ds-accent);
+  box-shadow: var(--ds-focus);
+}
+.cs-app .ds-screen-picker select:focus {
+  box-shadow: none;
+}

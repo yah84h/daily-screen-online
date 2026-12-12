@@ -29,6 +29,7 @@ const tabTopics: Partial<Record<Tab, HelpTopicId>> = {
   'طريقة العرض': 'design',
   القوالب: 'design',
   'خلفية الحصص': 'design',
+  المناسبات: 'design',
   الشاشات: 'settings',
   المزيد: 'more',
 };

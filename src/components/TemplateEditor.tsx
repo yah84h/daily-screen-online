@@ -175,18 +175,20 @@ export default function TemplateEditor({
             : 'اختر تصميمًا جاهزًا أو عدّل العناصر. التحريك اختياري.'}
         </p>
       </section>
-      <section className="card template-properties">
-        <div className="segmented scroll-tabs" role="tablist">
+      <section className="card template-properties cs-inspector">
+        {/* Element inspector: pick what to edit; one panel of properties at a time. */}
+        <nav className="cs-inspector-index" aria-label="عناصر القالب">
           {[
             ['ready', 'توزيع العناصر'],
             ['colors', 'ألوان جاهزة'],
             ['text', 'النص'],
             ['image', 'الصورة'],
+            ['school', 'المدرسة'],
             ['background', 'الخلفية والمؤثرات'],
           ].map(([key, name]) => (
             <button
-              role="tab"
-              aria-selected={panel === key}
+              type="button"
+              aria-current={panel === key ? 'true' : undefined}
               className={panel === key ? 'active' : ''}
               onClick={() => {
                 setPanel(key);
@@ -197,7 +199,7 @@ export default function TemplateEditor({
               {name}
             </button>
           ))}
-        </div>
+        </nav>
         {panel === 'ready' ? (
           <>
             <SavedLayouts mode="daily" />

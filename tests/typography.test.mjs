@@ -63,7 +63,7 @@ test('chrome heading leading stays Arabic-safe (>= 1.3)', async () => {
     ['src/web/home.css', '.home-chapter h3'],
     ['src/web/home.css', '.home-close h2'],
     ['src/web/public.css', '.pub-form h1'],
-    ['src/web/app.css', '.ds-page-heading h1'],
+    ['src/web/control-space.css', '.cs-app .cs-head h1'],
   ];
   for (const [file, sel] of checks) {
     const r = rule(strip(await read(file)), sel);

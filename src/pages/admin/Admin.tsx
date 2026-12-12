@@ -1,37 +1,33 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import {
-  ArrowUpLeft,
   Check,
-  ChevronLeft,
   ChevronRight,
   Compass,
   KeyRound,
   Smartphone,
   LogOut,
-  Maximize2,
   Monitor,
-  Newspaper,
-  Plus,
   School,
   Users,
   WifiOff,
 } from 'lucide-react';
-import { Screen } from '@/components/Screen';
 import { useAuth } from '@/lib/auth';
 import { WORDMARK } from '@/lib/brand';
-import { defaultTemplate } from '@/lib/types';
-import { AdminProvider, fmtTime, useAdmin, type Tab } from './store';
-import { moreItems, navigation, sectionLabels } from './navigation';
+import { AdminProvider, useAdmin, type Tab } from './store';
+import { navigation, workspaceHeads } from './navigation';
 import { HomeTab } from './HomeTab';
 import { Modals, SettingsModal } from './Modals';
-import { AdminWelcome } from './AdminWelcome';
 import { GuidedTour } from './GuidedTour';
 import { PageHelp } from './PageHelp';
+import { TargetBar } from './shell/TargetBar';
+import { MoreHub } from './shell/MoreHub';
+import { TourInvite } from './shell/TourInvite';
 import { markTour, tourSeen, tourSteps, type TourStatus } from './onboarding';
 import '@/web/tokens.css';
 import '@/web/app.css';
 import '@/web/onboarding.css';
+import '@/web/control-space.css';
 
 // Each workspace loads only when opened: the first screen (اليوم) stays light on phones.
 const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, key: K) =>
@@ -39,28 +35,12 @@ const named = <K extends string>(load: () => Promise<Record<K, React.ComponentTy
 const AssistantTab = named(() => import('./AssistantTab'), 'AssistantTab');
 // Lazy reference only; never rendered while the AI Helper shows "coming soon", so nothing loads.
 void AssistantTab;
-const ScheduleTab = named(() => import('./ScheduleTab'), 'ScheduleTab');
-const TemplateTab = named(() => import('./TemplateTab'), 'TemplateTab');
-const HistoryTab = named(() => import('./HistoryTab'), 'HistoryTab');
-const LoopTab = named(() => import('./LoopTab'), 'LoopTab');
-const DisplayModes = named(() => import('./DisplayModes'), 'DisplayModes');
+const PublishingTab = named(() => import('./PublishingTab'), 'PublishingTab');
+const DesignWorkspace = named(() => import('./DesignWorkspace'), 'DesignWorkspace');
 const RemoteMediaPanel = named(() => import('./RemoteMediaPanel'), 'RemoteMediaPanel');
-const CustomDaysEditor = named(() => import('./CustomDaysEditor'), 'CustomDaysEditor');
 const PresentationsTab = named(() => import('./PresentationsTab'), 'PresentationsTab');
 
-const descriptions: Record<Tab, [string, string]> = {
-  المساعد: ['مساعد يعرف شاشتك.', 'اسأل، أرفق ملفًا، وراجع التعديلات قبل تطبيقها.'],
-  الرئيسية: ['محتوى يستحق العرض.', 'جهّز رسالة اليوم، راجعها، ثم انشرها على الشاشة.'],
-  العروض: ['العروض التقديمية.', 'PowerPoint ووضع التقديم للفعاليات، مع تحكم من الجوال.'],
-  التحكم: ['شاشتك، تحت تحكمك.', 'التشغيل والصوت والتنزيلات على أجهزة العرض المرتبطة.'],
-  'طريقة العرض': ['كل شاشة، بطريقتها.', 'اختر نوع العرض، ثم خصّص شكله وتوزيعه.'],
-  القوالب: ['كل شاشة، بطريقتها.', 'وزّع العناصر واضبط الألوان واحفظ تصميمك.'],
-  'خلفية الحصص': ['كل شاشة، بطريقتها.', 'الساعة، الحصص، الصور ولوحة التميز في مكان واحد.'],
-  الجدولة: ['خطّط لليوم التالي.', 'رتّب المحتوى القادم وارجع إلى ما نشرته سابقًا.'],
-  السجل: ['خطّط لليوم التالي.', 'تحديثات محفوظة يمكنك استعادتها كمسودة.'],
-  الشاشات: ['مساحة المدرسة.', 'إدارة الشاشات والأجهزة وهوية المدرسة.'],
-  المزيد: ['كل شيء آخر.', 'المواعيد، السجل، المساعد وإعدادات حسابك.'],
-};
+const designTabs: Tab[] = ['طريقة العرض', 'القوالب', 'خلفية الحصص', 'المناسبات'];
 
 function LoadingStudio() {
   return (
@@ -103,47 +83,28 @@ export default function Admin() {
   );
 }
 
-/** Small published-screen thumbnail. It is the saved state, never the draft. */
-function PublishedThumb() {
-  const { data, setModal } = useAdmin();
-  return (
-    <button
-      type="button"
-      className="ds-tv-thumb studio-mobile-tv-preview"
-      aria-label="معاينة المحتوى المنشور"
-      title="معاينة المحتوى المنشور"
-      disabled={!data}
-      onClick={() => setModal('published-preview')}
-    >
-      <span className="ds-tv-thumb-screen" aria-hidden="true" inert>
-        {data?.current ? (
-          <Screen
-            content={data.current.content}
-            template={{ ...defaultTemplate, ...data.screen.template }}
-            school={data.school}
-          />
-        ) : (
-          <span className="ds-tv-thumb-empty">
-            <Monitor size={18} />
-          </span>
-        )}
-      </span>
-      <span className="ds-tv-thumb-label" aria-hidden="true">
-        <i />
-        المنشور
-        <Maximize2 size={12} />
-      </span>
-    </button>
-  );
+/** Waits (briefly) for a lazily loaded section, then brings it into view and focuses it. */
+function revealWhenReady(id: string) {
+  let tries = 0;
+  const look = () => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ block: 'start' });
+      el.focus({ preventScroll: true });
+    } else if (tries++ < 60) requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
 }
 
+/**
+ * The signed-in control space ("Operate"): a navigation rail (bottom bar on phones), the selected
+ * screen as a persistent target bar, a one-line workspace header, then the workspace itself.
+ */
 function Studio() {
-  const { data, loadError, tab, setTab, setModal, toast, fileInput, selectScreen, reload, busy } =
-    useAdmin();
+  const { data, loadError, tab, setTab, setModal, toast, fileInput, reload } = useAdmin();
   const { permissions, signOut, staff } = useAuth();
   const [online, setOnline] = useState(navigator.onLine);
   const account = useRef<HTMLDetailsElement>(null);
-  const screenPicker = useRef<HTMLSelectElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [touring, setTouring] = useState(false);
   const [invite, setInvite] = useState(false);
@@ -187,28 +148,14 @@ function Studio() {
       back?.focus({ preventScroll: true });
     });
   };
-  /** Opens the real screen selector (same select, same unsaved-changes guard). */
-  const switchScreen = () => {
-    const select = screenPicker.current;
-    if (!select || select.disabled) return;
-    const box = select.closest<HTMLElement>('.ds-screen-picker');
-    box?.scrollIntoView({ block: 'nearest' });
-    select.focus({ preventScroll: true });
-    if (box) {
-      box.dataset.attention = '';
-      window.setTimeout(() => delete box.dataset.attention, 1600);
-    }
-    try {
-      select.showPicker?.();
-    } catch {
-      // Not supported for <select> here (e.g. older Safari): the focused, highlighted picker remains.
-    }
-  };
-  const group = navigation.find((item) => (item.tabs as Tab[]).includes(tab));
+  // Non-admins never land on an admin-only workspace (e.g. a remembered Design deep link).
+  const allowed = permissions.admin || (!designTabs.includes(tab) && tab !== 'الشاشات');
+  const current: Tab = allowed ? tab : 'الرئيسية';
+  const group = navigation.find((item) => (item.tabs as Tab[]).includes(current));
   const remembered = useRef<Record<string, Tab>>({});
   useEffect(() => {
-    if (group) remembered.current[group.label] = tab;
-  }, [tab, group]);
+    if (group) remembered.current[group.label] = current;
+  }, [current, group]);
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
     const escape = (event: KeyboardEvent) => {
@@ -232,25 +179,18 @@ function Studio() {
       window.removeEventListener('pointerdown', outside);
     };
   }, []);
-  const navigate = (next: Tab) => {
+  const navigate = (next: Tab, anchor?: string) => {
     setTab(next);
     if (account.current) account.current.open = false;
     window.scrollTo({ top: 0, behavior: 'instant' });
     heading.current?.focus({ preventScroll: true });
+    if (anchor) revealWhenReady(anchor);
   };
-  const onlineDevices =
-    data?.devices.filter(
-      (device) => device.last_seen_at && Date.now() - Date.parse(device.last_seen_at) < 90000,
-    ).length || 0;
-  const title = descriptions[tab];
-  const inMore = group?.label === 'المزيد' && tab !== 'المزيد';
-  const status = onlineDevices
-    ? `${onlineDevices} جهاز متصل`
-    : data?.devices.length
-      ? 'الأجهزة غير متصلة'
-      : 'لم تُربط أجهزة';
+  const [title, purpose] = workspaceHeads[current];
+  const inMore = group?.label === 'المزيد' && current !== 'المزيد';
+  const isDesign = designTabs.includes(current);
   return (
-    <div className="ds-root ds-app" dir="rtl">
+    <div className="ds-root ds-app cs-app" dir="rtl">
       <a className="ds-skip" href="#studio-content">
         انتقل إلى المحتوى
       </a>
@@ -339,7 +279,7 @@ function Studio() {
           </div>
         </details>
       </aside>
-      <main className="ds-main" id="studio-content">
+      <main className="ds-main cs-main" id="studio-content">
         {!online && (
           <div className="ds-notice">
             <WifiOff size={18} aria-hidden="true" />
@@ -354,202 +294,53 @@ function Studio() {
             </button>
           </div>
         )}
-        {tab === 'الرئيسية' && (
-          <AdminWelcome
-            invite={invite}
-            onNavigate={navigate}
-            onSwitch={data && data.screens.length > 1 ? switchScreen : undefined}
-            ready={!!data && !busy}
-            onTour={openTour}
-            onDecline={declineTour}
-          />
-        )}
-        {tab !== 'المزيد' && (
-          <section className="ds-context" aria-label="الشاشة المحددة">
-            <div className="ds-context-main">
-              <label className="ds-screen-picker">
-                <span className="sr-only">الشاشة المحددة</span>
-                <Monitor size={18} aria-hidden="true" />
-                <select
-                  ref={screenPicker}
-                  aria-label="الشاشة المحددة"
-                  disabled={!data || busy}
-                  value={data?.screen.id || ''}
-                  onChange={(event) => selectScreen(event.target.value)}
-                >
-                  {data?.screens.map((screen) => (
-                    <option value={screen.id} key={screen.id}>
-                      {screen.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="ds-context-meta">
-                <button
-                  type="button"
-                  className={'ds-status' + (onlineDevices ? ' connected' : '')}
-                  aria-label="فتح مراقبة الشاشة"
-                  title={status}
-                  onClick={() => navigate('التحكم')}
-                >
-                  <i aria-hidden="true" />
-                  {status}
-                </button>
-                <span className="ds-last-publish">
-                  {data?.current
-                    ? 'آخر نشر ' + fmtTime(data.current.created_at)
-                    : 'لم يُنشر محتوى بعد'}
-                </span>
-              </div>
-              {tab === 'التحكم' && (
-                <div className="ds-context-actions">
-                  <button
-                    className="button white"
-                    disabled={!data || busy}
-                    onClick={() => setModal('pair')}
-                  >
-                    <Plus size={16} />
-                    ربط جهاز
-                  </button>
-                  <a
-                    className="icon-button"
-                    href="/tv"
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="فتح صفحة التلفزيون"
-                  >
-                    <ArrowUpLeft size={19} />
-                  </a>
-                </div>
-              )}
-            </div>
-            <PublishedThumb />
-          </section>
-        )}
-        <div className="ds-page-heading">
+        <TargetBar onStatus={() => navigate('التحكم')} />
+        <header className="cs-head">
           {inMore && (
-            <button className="ds-back" onClick={() => navigate('المزيد')}>
+            <button type="button" className="ds-back" onClick={() => navigate('المزيد')}>
               <ChevronRight size={18} aria-hidden="true" />
               المزيد
             </button>
           )}
-          <p className="ds-eyebrow">
-            {inMore ? sectionLabels[tab] : group?.label || 'مساحة العمل'}
+          <div className="cs-head-text">
+            <h1 ref={heading} tabIndex={-1}>
+              {title}
+            </h1>
+            <p>{purpose}</p>
+          </div>
+          <PageHelp tab={current} onTour={openTour} />
+        </header>
+        {current === 'الرئيسية' && staff?.username && (
+          <p className="cs-greeting">
+            أهلًا، <bdi>{staff.username}</bdi>
           </p>
-          <h1 ref={heading} tabIndex={-1}>
-            {title[0]}
-          </h1>
-          <p className="ds-lead">{title[1]}</p>
-          <PageHelp tab={tab} onTour={openTour} />
-        </div>
-        {group && group.label !== 'المزيد' && group.tabs.length > 1 && (
-          <nav className="ds-subnav" aria-label={group.label}>
-            {group.tabs.map((item) => (
-              <button
-                key={item}
-                aria-current={tab === item ? 'page' : undefined}
-                onClick={() => navigate(item)}
-              >
-                {sectionLabels[item] || item}
-              </button>
-            ))}
-          </nav>
+        )}
+        {current === 'الرئيسية' && invite && (
+          <TourInvite onTour={openTour} onDecline={declineTour} />
         )}
         {!data ? (
           <LoadingStudio />
         ) : (
           <Suspense fallback={<LoadingStudio />}>
-            <div className="studio-page" key={tab === 'السجل' ? 'الجدولة' : tab}>
-              {tab === 'المزيد' && (
-                <div className="ds-more">
-                  <ul className="ds-list">
-                    {moreItems
-                      .filter((item) => !('admin' in item && item.admin) || permissions.admin)
-                      .map((item) => {
-                        const Icon = item.icon;
-                        return (
-                          <li key={item.tab}>
-                            <button onClick={() => navigate(item.tab)}>
-                              <span className="ds-list-icon" aria-hidden="true">
-                                <Icon size={21} />
-                              </span>
-                              <span className="ds-list-text">
-                                <b>{item.title}</b>
-                                <small>{item.hint}</small>
-                              </span>
-                              {item.tab === 'الجدولة' && !!data.schedule.length && (
-                                <em>{data.schedule.length}</em>
-                              )}
-                              <ChevronLeft size={18} aria-hidden="true" />
-                            </button>
-                          </li>
-                        );
-                      })}
-                  </ul>
-                  <ul className="ds-list">
-                    <li>
-                      <Link to="/news">
-                        <span className="ds-list-icon" aria-hidden="true">
-                          <Newspaper size={21} />
-                        </span>
-                        <span className="ds-list-text">
-                          <b>الأخبار والمعرفة</b>
-                          <small>شريط الأخبار والأسئلة التقنية</small>
-                        </span>
-                        <ChevronLeft size={18} aria-hidden="true" />
-                      </Link>
-                    </li>
-                  </ul>
-                  <ul className="ds-list" aria-label="المساعدة">
-                    <li>
-                      <button type="button" onClick={openTour}>
-                        <span className="ds-list-icon" aria-hidden="true">
-                          <Compass size={21} />
-                        </span>
-                        <span className="ds-list-text">
-                          <b>الجولة التعريفية</b>
-                          <small>تعرّف على اليوم والنشر والعروض والشاشة من جديد</small>
-                        </span>
-                        <ChevronLeft size={18} aria-hidden="true" />
-                      </button>
-                    </li>
-                  </ul>
-                </div>
-              )}
+            <div
+              className="studio-page"
+              data-workspace={isDesign ? 'design' : current}
+              key={isDesign ? 'design' : current === 'السجل' ? 'الجدولة' : current}
+            >
+              {current === 'المزيد' && <MoreHub onOpen={navigate} onTour={openTour} />}
               {/* AssistantTab kept intact but not mounted until launch. */}
-              {tab === 'المساعد' && (
+              {current === 'المساعد' && (
                 <section className="card coming-soon" role="status">
                   <h2 dir="ltr">-COMING SOON !-</h2>
                 </section>
               )}
-              {tab === 'الرئيسية' && <HomeTab />}
-              {tab === 'العروض' && <PresentationsTab />}
-              {tab === 'التحكم' && <RemoteMediaPanel />}
-              {permissions.admin && tab === 'طريقة العرض' && <DisplayModes />}
-              {permissions.admin && tab === 'القوالب' && <TemplateTab />}
-              {permissions.admin && tab === 'خلفية الحصص' && <LoopTab />}
-              {permissions.admin && tab === 'خلفية الحصص' && (
-                <CustomDaysEditor key={data.screen.id} />
-              )}
-              {(tab === 'الجدولة' || tab === 'السجل') && (
-                <>
-                  <label className="ds-filter">
-                    <span>عرض سجلات النشر</span>
-                    <select
-                      value={tab}
-                      onChange={(event) =>
-                        setTab(event.target.value === 'السجل' ? 'السجل' : 'الجدولة')
-                      }
-                    >
-                      <option value="الجدولة">المواعيد القادمة</option>
-                      <option value="السجل">سجل النشر</option>
-                    </select>
-                  </label>
-                  {tab === 'الجدولة' ? <ScheduleTab /> : <HistoryTab />}
-                </>
-              )}
-              {permissions.admin && tab === 'الشاشات' && (
-                <section className="studio-settings">
+              {current === 'الرئيسية' && <HomeTab />}
+              {current === 'العروض' && <PresentationsTab />}
+              {current === 'التحكم' && <RemoteMediaPanel />}
+              {permissions.admin && isDesign && <DesignWorkspace />}
+              {(current === 'الجدولة' || current === 'السجل') && <PublishingTab />}
+              {permissions.admin && current === 'الشاشات' && (
+                <section className="studio-settings cs-settings">
                   <SettingsModal />
                 </section>
               )}
@@ -564,7 +355,7 @@ function Studio() {
         </div>
       )}
       <Modals />
-      {touring && data && tab === 'الرئيسية' && (
+      {touring && data && current === 'الرئيسية' && (
         <GuidedTour steps={() => tourSteps(permissions)} onClose={closeTour} />
       )}
     </div>

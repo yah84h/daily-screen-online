@@ -179,7 +179,8 @@ async function assertPractice(page, kind) {
  *    without `watch`/`token` (server replies playbackState(), no save()).
  *  - 'keepalive': /local/media-control {action:'state', watch:true} from a signed-in page. The
  *    server rewrites it to 'watch' and saves mediaPlayback.revision/watchUntil. The Screen page
- *    sends it on mount and every 20 s — page traffic, tolerated only outside the help window.
+ *    sends it on mount and every 20 s. Presentations also broadcasts a read-only `hello` for
+ *    device status. Both are ordinary page traffic, tolerated only outside the help window.
  *    POST /local/rpc {name:'current_staff'} (returns the session's staff, no save()).
  *  - 'write': everything else (never allowed).
  */
@@ -196,6 +197,23 @@ function classify(r) {
   if (path === '/local/rpc' && input.name === 'current_staff') return 'read';
   if (path === '/local/media-control' && input.action === 'state' && !input.token)
     return input.watch ? 'keepalive' : 'read';
+  if (
+    path === '/local/signal' &&
+    input.event === 'msg' &&
+    typeof input.topic === 'string' &&
+    input.topic.startsWith('show:') &&
+    input.payload?.t === 'hello'
+  )
+    return 'keepalive';
+  if (
+    path === '/local/signal' &&
+    input.event === 'command' &&
+    typeof input.topic === 'string' &&
+    input.topic.startsWith('screen:') &&
+    input.payload?.name === 'ping' &&
+    input.payload?.target === 'all'
+  )
+    return 'keepalive';
   return 'write';
 }
 
@@ -221,6 +239,10 @@ function watchRequests(page) {
       try {
         rpcName = ' ' + String(r.postDataJSON()?.name);
       } catch {}
+    }
+    if (url.pathname === '/local/signal') {
+      const input = r.postDataJSON();
+      rpcName = ` ${input.topic?.split(':')[0]}/${input.event}/${input.payload?.t ?? '(no type)'}`;
     }
     const key = r.method() + ' ' + url.pathname + rpcName + (kind ? ' [' + kind + ']' : '');
     // Mutations are never baseline: any unclassified write after start() is a violation.
@@ -429,19 +451,19 @@ try {
     // Every page the owner can open has page-specific help.
     const pages = [
       ['nav-screen', null, 'التحكم بالشاشة'],
-      ['nav-design', 'نوع العرض', 'التصميم وطريقة العرض'],
+      ['nav-design', null, 'التصميم وطريقة العرض'],
       ['nav-design', 'تصميم اليومي', 'التصميم وطريقة العرض'],
       ['nav-design', 'الخلفية والساعة', 'التصميم وطريقة العرض'],
       ['nav-more', null, 'المزيد'],
-      ['nav-more', 'الجدولة وسجل النشر', 'الجدولة وسجل النشر'],
-      ['nav-more', 'الأجهزة والإعدادات', 'الشاشات والأجهزة'],
+      ['nav-more', 'المواعيد القادمة', 'الجدولة وسجل النشر'],
+      ['nav-more', 'الشاشات وهوية المدرسة', 'الشاشات والأجهزة'],
       ['nav-today', null, 'صفحة اليوم'],
     ];
     for (const [nav, sub, expected] of pages) {
       await page.locator(`[data-tour="${nav}"]`).click();
       if (sub)
         await page
-          .locator(nav === 'nav-more' ? '.ds-more' : '.ds-subnav')
+          .locator(nav === 'nav-more' ? '.ds-more' : '[aria-label="لوحة التصميم"]')
           .getByRole('button', { name: new RegExp('^' + sub) })
           .click();
       await page.locator('.studio-page').waitFor();

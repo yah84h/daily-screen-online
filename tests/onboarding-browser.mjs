@@ -389,31 +389,15 @@ try {
 
     // Not offered again after completion.
     await page.reload();
-    await page.getByRole('heading', { level: 2, name: 'أهلًا، Archo' }).waitFor();
+    await page.locator('.cs-greeting').waitFor();
     await page.waitForTimeout(800);
     assert.equal(await dialog(page).count(), 0, 'Completed tour is not opened again');
     assert.equal(await page.locator('.ds-tour-invite').count(), 0, 'Nor invited again');
 
-    // Welcome greeting uses the actual username; shortcuts are collapsed and clearly labelled.
-    const welcome = page.locator('.ds-welcome');
-    assert.equal(await welcome.locator('h2').innerText(), 'أهلًا، Archo');
-    const quick = welcome.locator('details.ds-quick');
-    assert.equal(await quick.evaluate((d) => d.open), false, 'Shortcuts start collapsed');
-    await quick.locator('summary', { hasText: 'اختصارات سريعة' }).click();
-    const labels = await quick.locator('.ds-quick-list li').allInnerTexts();
-    assert.deepEqual(labels, [
-      'فتح العروض',
-      'التحكم بالشاشة',
-      'الجدولة وسجل النشر',
-      'الأخبار والمعرفة',
-      'الجولة التعريفية',
-    ]);
-    await quick.getByRole('button', { name: 'فتح العروض' }).click();
-    assert.equal(
-      await page.locator('[data-tour="nav-presentations"]').getAttribute('aria-current'),
-      'page',
-      'Shortcut navigates only',
-    );
+    assert.equal(await page.locator('.cs-greeting bdi').innerText(), 'Archo');
+    const presentationsDestination = page.locator('[data-tour="nav-presentations"]');
+    await presentationsDestination.click();
+    assert.equal(await presentationsDestination.getAttribute('aria-current'), 'page');
 
     // Replay from the account menu; Escape ends and focus returns to the account button.
     await page.locator('summary[aria-label="الحساب"]').click();
@@ -480,10 +464,8 @@ try {
     const titles = await walkTour(page, { shots: `work/tour-${width}` });
     assert.equal(titles.length, 6);
     assert(await noOverflow(page), 'Admin fits ' + width + 'px after the tour');
-    const welcome = await page.locator('.ds-welcome h2').boundingBox();
+    const welcome = await page.locator('.cs-greeting').boundingBox();
     assert(welcome && welcome.x >= 0 && welcome.x + welcome.width <= width, 'Greeting fits');
-    await page.locator('.ds-quick summary').click();
-    assert(await noOverflow(page), 'Open shortcuts fit ' + width + 'px');
     await page.screenshot({ path: `work/welcome-${width}.png`, animations: 'disabled' });
     await assertTypography(page);
     for (const route of ['/news', '/users']) {
@@ -525,12 +507,15 @@ try {
     await page.locator('.ds-tour-invite').getByRole('button', { name: 'ليس الآن' }).click();
     assert.equal(await page.locator('.ds-tour-invite').count(), 0);
     await page.reload();
-    await page.locator('.ds-welcome').waitFor();
+    await page.locator('.cs-greeting').waitFor();
     await page.waitForTimeout(500);
     assert.equal(await page.locator('.ds-tour-invite').count(), 0, 'Declined invite stays gone');
-    // Still available on demand from the shortcuts.
-    await page.locator('.ds-quick summary').click();
-    await page.locator('.ds-quick').getByRole('button', { name: 'الجولة التعريفية' }).click();
+    // Still available on demand from the account menu.
+    await page.locator('summary[aria-label="الحساب"]').click();
+    await page
+      .locator('.ds-account-menu')
+      .getByRole('button', { name: 'الجولة التعريفية' })
+      .click();
     for (let i = 0; i < 4; i++) await dialog(page).getByRole('button', { name: 'التالي' }).click();
     assert.equal(await dialog(page).locator('#tour-title').innerText(), 'المزيد');
     assert.doesNotMatch(
@@ -540,11 +525,10 @@ try {
     );
     await page.keyboard.press('Escape');
     await dialog(page).waitFor({ state: 'detached' });
-    assert.equal(await page.locator('.ds-welcome h2').innerText(), 'أهلًا، teacher.daily');
-    // Shortcuts hide news for an account without news permission.
-    if (!(await page.locator('.ds-quick').evaluate((d) => d.open)))
-      await page.locator('.ds-quick summary').click();
-    assert.equal(await page.locator('.ds-quick-list a[href="/news"]').count(), 0);
+    assert.equal(await page.locator('.cs-greeting bdi').innerText(), 'teacher.daily');
+    await page.locator('[data-tour="nav-more"]').click();
+    await page.locator('.cs-more').waitFor();
+    assert.equal(await page.locator('.cs-more a[href="/news"]').count(), 0);
     // Separate per-user completion on the same device.
     assert(await page.evaluate((k) => localStorage.getItem(k), tourKey(daily.record.id)));
     assert.equal(
@@ -566,7 +550,7 @@ try {
     await page.waitForURL(base + '/news');
     await page.waitForTimeout(600);
     assert.equal(await dialog(page).count(), 0, 'No tour on the news destination');
-    assert.equal(await page.locator('.ds-tour-invite, .ds-welcome').count(), 0);
+    assert.equal(await page.locator('.ds-tour-invite, .cs-greeting').count(), 0);
     await context.close();
   }
 
@@ -576,7 +560,7 @@ try {
     const page = await context.newPage();
     await signIn(page, pending.login);
     await page.waitForURL(base + '/admin');
-    await page.locator('.ds-welcome').waitFor();
+    await page.locator('.cs-greeting').waitFor();
     await page.waitForTimeout(800);
     assert.equal(await dialog(page).count(), 0, 'No tour while a password change is pending');
     assert.equal(await page.locator('.ds-tour-invite').count(), 0, 'No invite either');

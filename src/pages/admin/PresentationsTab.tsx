@@ -6,6 +6,7 @@ import { PresentationEditor } from './PresentationEditor';
 import { ShowEditor } from './ShowEditor';
 import { BackgroundAudioEditor } from './BackgroundAudioEditor';
 import { PublishBar } from './studio/PublishBar';
+import { PresentStage } from './studio/PresentStage';
 
 const kinds = [
   {
@@ -43,11 +44,12 @@ export function PresentationsTab() {
   const saved = data?.screen.template?.displayMode || 'daily';
   const presenting = mode === 'show' || mode === 'presentation';
   return (
-    <div className="ds-presentations">
-      <section className="ds-card ds-present-kind" aria-label="نوع العرض التقديمي">
-        <div className="ds-card-head">
+    <div className="ds-presentations cs-present">
+      {!presenting && <PresentStage step={0} />}
+      <section className="cs-present-kind" aria-label="نوع العرض التقديمي">
+        <div className="cs-present-kind-head">
           <div>
-            <h2>اختر طريقة العرض</h2>
+            <h2>طريقة العرض التقديمي</h2>
             <p>
               على الشاشة الآن: <b>{modeNames[saved] || saved}</b>. لن يتغير التلفاز حتى تطبّق أو
               تنشر.
@@ -107,7 +109,7 @@ export function PresentationsTab() {
               </section>
             </details>
           </fieldset>
-          <PublishBar />
+          <PublishBar schedule={false} />
         </>
       )}
     </div>
