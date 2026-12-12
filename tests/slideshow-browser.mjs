@@ -40,11 +40,15 @@ try {
   const nav = a.getByRole('navigation', { name: 'التنقل الرئيسي' });
   await nav.getByRole('button', { name: 'التصميم', exact: true }).click();
   await a.getByRole('radio', { name: /المحتوى اليومي/ }).click();
+  // Control-space rebuild: Design canvas switch + template inspector (was sub-nav + tabs).
   await a
-    .getByRole('navigation', { name: 'التصميم' })
+    .getByRole('group', { name: 'لوحة التصميم' })
     .getByRole('button', { name: 'تصميم اليومي' })
     .click();
-  await a.getByRole('tab', { name: 'الخلفية والمؤثرات', exact: true }).click();
+  await a
+    .getByRole('navigation', { name: 'عناصر القالب' })
+    .getByRole('button', { name: 'الخلفية والمؤثرات', exact: true })
+    .click();
   const make = async (color) =>
     Buffer.from(
       await a.evaluate((color) => {
@@ -123,11 +127,15 @@ try {
   await tv.waitForSelector('.background-slideshow', { state: 'detached' });
   await a.reload();
   await nav.getByRole('button', { name: 'التصميم', exact: true }).click();
+  // Control-space rebuild: Design canvas switch + template inspector (was sub-nav + tabs).
   await a
-    .getByRole('navigation', { name: 'التصميم' })
+    .getByRole('group', { name: 'لوحة التصميم' })
     .getByRole('button', { name: 'تصميم اليومي' })
     .click();
-  await a.getByRole('tab', { name: 'الخلفية والمؤثرات', exact: true }).click();
+  await a
+    .getByRole('navigation', { name: 'عناصر القالب' })
+    .getByRole('button', { name: 'الخلفية والمؤثرات', exact: true })
+    .click();
   assert.equal(await a.locator('.background-slide-editor').count(), 2);
   assert.equal(await a.getByLabel('تفعيل عرض الشرائح', { exact: true }).isChecked(), false);
   assert.deepEqual(errors, []);

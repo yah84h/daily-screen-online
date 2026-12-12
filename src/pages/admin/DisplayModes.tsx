@@ -139,53 +139,68 @@ export function ModeChooserWidget() {
   );
 }
 
+/**
+ * Design's mode band: what this screen shows (applied immediately, with the same confirmation
+ * before leaving a live presentation), and how it behaves while running (rotation and the logo
+ * transition, which are design edits saved with «حفظ إعدادات التشغيل» or any design save).
+ */
 export function DisplayModes() {
-  const { template, setTemplate, busy, data } = useAdmin();
+  const { template, setTemplate, busy, data, saveDesign } = useAdmin();
   const { applied, pending, cards, confirm } = useModeChooser();
   return (
-    <section className="display-control-room" aria-label="طريقة العرض" aria-busy={!!pending}>
-      <div className="display-mode-main">
-        <div className="display-mode-intro">
-          <span className="display-step">01 / طريقة العرض</span>
-          <h2>ماذا تريد أن تعرض؟</h2>
-          <p>اختر نوع المحتوى ليُطبَّق مباشرة على الشاشة المحددة.</p>
-        </div>
-        {cards}
+    <section
+      className="display-control-room cs-mode-band"
+      aria-labelledby="cs-mode-band-title"
+      aria-busy={!!pending}
+    >
+      <div className="cs-mode-band-head">
+        <h2 id="cs-mode-band-title">نوع العرض على الشاشة</h2>
+        <p className="cs-mode-band-status" role="status" aria-live="polite">
+          {pending
+            ? 'جارٍ تطبيق «' + modeName(pending) + '» على الشاشة…'
+            : 'المطبَّق الآن: «' +
+              modeName(applied) +
+              '». يُطبَّق اختيارك مباشرة على هذه الشاشة فقط.'}
+        </p>
       </div>
-      <div className="display-mode-side">
-        <span className="display-step">02 / أثناء التشغيل</span>
-        <RotationEditor />
-        <label className="mode-transition-toggle">
-          <input
-            type="checkbox"
-            aria-label="انتقال بشعار المدرسة"
-            checked={template.modeTransitions !== false}
-            disabled={busy || !data}
-            onChange={(e) => setTemplate((t) => ({ ...t, modeTransitions: e.target.checked }))}
-          />
-          <span>
-            <b>انتقال بشعار المدرسة</b>
-            <small>
-              عند التبديل بين المحتوى اليومي والصورة/الفيديو وخلفية الحصص: مقدمة، ثم حركة انتظار
-              أثناء التجهيز، ثم خاتمة تكشف الوضع الجديد.
-            </small>
-          </span>
-        </label>
-        <div className="display-mode-note">
-          <Monitor size={20} />
-          <p>لكل شاشة وضعها وإعداداتها. لا يتغير محتوى الشاشات الأخرى.</p>
+      {cards}
+      <details className="cs-mode-runtime">
+        <summary>
+          <Monitor size={17} aria-hidden="true" />
+          أثناء التشغيل
+          <small>التناوب التلقائي وانتقال الشعار</small>
+        </summary>
+        <div className="cs-mode-runtime-body">
+          <RotationEditor />
+          <label className="mode-transition-toggle">
+            <input
+              type="checkbox"
+              aria-label="انتقال بشعار المدرسة"
+              checked={template.modeTransitions !== false}
+              disabled={busy || !data}
+              onChange={(e) => setTemplate((t) => ({ ...t, modeTransitions: e.target.checked }))}
+            />
+            <span>
+              <b>انتقال بشعار المدرسة</b>
+              <small>
+                عند التبديل بين المحتوى اليومي والصورة/الفيديو وخلفية الحصص: مقدمة، ثم حركة انتظار
+                أثناء التجهيز، ثم خاتمة تكشف الوضع الجديد.
+              </small>
+            </span>
+          </label>
+          <div className="cs-mode-runtime-save">
+            <button
+              type="button"
+              className="button white"
+              disabled={busy || !data}
+              onClick={() => void saveDesign()}
+            >
+              حفظ إعدادات التشغيل
+            </button>
+            <small>يحفظ تصميم هذه الشاشة كما هو الآن، دون نشر محتوى اليوم.</small>
+          </div>
         </div>
-      </div>
-      <div className="mode-save" role="status" aria-live="polite">
-        <div>
-          <b>{modeName(pending ?? applied)}</b>
-          <span>
-            {pending
-              ? 'جارٍ تطبيق الوضع على الشاشة…'
-              : 'الوضع مطبَّق على الشاشة. انشر المحتوى من صفحة الشاشة.'}
-          </span>
-        </div>
-      </div>
+      </details>
       {confirm}
     </section>
   );

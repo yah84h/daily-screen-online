@@ -218,7 +218,7 @@ try {
     // Programmatically focused page heading (tabindex=-1) has no ring either.
     await page.locator('[data-tour="nav-presentations"]').click();
     await page.waitForFunction(() => document.activeElement?.tagName === 'H1');
-    assert.doesNotMatch(await style(page.locator('.ds-page-heading h1'), 'box-shadow'), /141/);
+    assert.doesNotMatch(await style(page.locator('.cs-head h1'), 'box-shadow'), /141/);
     assert.deepEqual(errors, []);
     await context.close();
   }
@@ -486,41 +486,20 @@ try {
       await select.selectOption(first.id);
       await page.locator('#daily-title').waitFor();
     }
-    const buttons = quick(page).getByRole('button');
-    assert.deepEqual(await buttons.allInnerTexts(), ['تبديل الشاشة']);
-    for (const box of await buttons.evaluateAll((els) =>
-      els.map((el) => el.getBoundingClientRect().toJSON()),
-    ))
-      assert(
-        box.height >= 44 && box.width >= 44 && box.left >= 0 && box.right <= width,
-        `${width}px: quick action fits and is ≥ 44px`,
-      );
+    const box = await select.boundingBox();
+    assert(
+      box && box.height >= 44 && box.x >= 0 && box.x + box.width <= width,
+      `${width}px: screen picker fits and is ≥ 44px`,
+    );
     assert(await noOverflow(page), width + 'px: no horizontal scroll');
-    // The old shortcut list is still there, still collapsed, without a duplicate «write» entry.
-    assert.equal(await page.locator('details.ds-quick').evaluate((d) => d.open), false);
     await page.screenshot({ path: `work/quick-actions-${width}.png` });
-
     const published = await posts(page);
-    const press = (name) =>
-      mobile
-        ? quick(page).getByRole('button', { name }).tap()
-        : quick(page).getByRole('button', { name }).click();
 
     // An unsaved draft edit in the inline topic widget.
     await page.getByLabel('عنوان اليوم', { exact: true }).fill('تعديل قبل التبديل');
     await page.locator('.studio-draft-tag.changed').waitFor();
 
-    // Quick switch focuses and highlights the real selector; unsaved edits are still guarded.
-    await press('تبديل الشاشة');
-    await page.waitForFunction(
-      () => document.activeElement?.getAttribute('aria-label') === 'الشاشة المحددة',
-    );
-    assert.equal(
-      await page.locator('.ds-screen-picker').getAttribute('data-attention'),
-      '',
-      'Selector is highlighted',
-    );
-    await page.keyboard.press('Escape'); // close a native picker if one opened
+    // The persistent target picker keeps the unsaved-draft guard.
     const other = (await query(page, { table: 'screens', action: 'select' })).find(
       (s) => s.id !== first.id,
     );
@@ -533,21 +512,9 @@ try {
     page.once('dialog', (d) => d.accept());
     await select.selectOption(other.id);
     await page.locator('.ds-widget-choice').waitFor();
-    assert.deepEqual(await quick(page).getByRole('button').allInnerTexts(), ['تبديل الشاشة']);
+    assert.equal(await select.inputValue(), other.id, 'Confirmed switch uses the selected target');
     assert.equal(await posts(page), published, 'Nothing published');
 
-    // Keyboard users see the ring on quick actions.
-    if (!mobile) {
-      await quick(page).getByRole('button', { name: 'تبديل الشاشة' }).focus();
-      await page.keyboard.press('Shift+Tab');
-      await page.keyboard.press('Tab');
-      assert.match(
-        await quick(page)
-          .getByRole('button', { name: 'تبديل الشاشة' })
-          .evaluate((el) => getComputedStyle(el).boxShadow),
-        new RegExp(RING),
-      );
-    }
     // Leave the first screen selected for the next viewport.
     await select.selectOption(first.id);
     await page.locator('#daily-title').waitFor();

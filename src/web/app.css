@@ -247,23 +247,7 @@
   color: #ffd0d0;
 }
 
-/* Context bar: selected screen + status, published preview at the physical left */
-.ds-context {
-  display: flex;
-  align-items: stretch;
-  gap: 12px;
-  padding: 10px;
-  border-radius: var(--ds-radius);
-  background: var(--ds-surface);
-  border: 1px solid var(--ds-line);
-}
-.ds-context-main {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  align-content: center;
-  gap: 8px;
-}
+/* Selected-screen picker, status and published thumbnail (laid out by control-space.css) */
 .ds-screen-picker {
   display: flex !important;
   align-items: center;
@@ -287,14 +271,6 @@
   font-weight: 700;
   font-size: 15px;
   box-shadow: none;
-}
-.ds-context-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  font-size: 12.5px;
-  color: var(--ds-muted);
 }
 .ds-status {
   display: inline-flex;
@@ -321,11 +297,6 @@
 }
 .ds-status.connected i {
   background: var(--ds-ok);
-}
-.ds-context-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
 }
 .ds-tv-thumb {
   flex: none;
@@ -377,26 +348,7 @@
   border-color: var(--ds-accent);
 }
 
-/* Page heading */
-.ds-page-heading {
-  padding: 20px 2px 14px;
-}
-.ds-page-heading h1 {
-  font-size: 24px;
-  line-height: 1.4;
-  font-weight: 800;
-  outline: none;
-}
-.ds-eyebrow {
-  color: var(--ds-accent-strong);
-  font-size: 13px;
-  font-weight: 700;
-  margin-bottom: 2px;
-}
-.ds-lead {
-  color: var(--ds-muted);
-  margin-top: 4px;
-}
+/* Back to «المزيد» (workspace header is in control-space.css) */
 .ds-back {
   display: inline-flex;
   align-items: center;
@@ -410,38 +362,6 @@
   color: var(--ds-muted);
   font: 600 13px var(--ds-font);
   cursor: pointer;
-}
-.ds-subnav {
-  display: flex !important;
-  gap: 6px;
-  margin-bottom: 16px !important;
-  padding: 4px !important;
-  border-radius: 12px;
-  background: var(--ds-surface) !important;
-  border: 1px solid var(--ds-line) !important;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.ds-subnav button {
-  /* style.css styles every `nav button` as a full-width legacy sidebar row. */
-  flex: 1 0 auto;
-  width: auto;
-  margin: 0;
-  display: block;
-  text-align: center;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 9px;
-  background: none;
-  color: var(--ds-muted);
-  font: 600 14px var(--ds-font);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.ds-subnav button[aria-current='page'] {
-  background: var(--ds-surface-3);
-  color: var(--ds-text);
 }
 
 /* More list */
@@ -507,18 +427,6 @@
   font-size: 12px;
   font-weight: 700;
   text-align: center;
-}
-.ds-filter {
-  display: flex !important;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px !important;
-}
-.ds-app .ds-filter select {
-  width: auto;
-  min-width: 180px;
-  margin: 0;
 }
 
 /* Toast and loading */
@@ -1282,71 +1190,11 @@
 .ds-redirect-card p {
   color: var(--ds-muted);
 }
-/*
- * Today's inline widgets («نوع العرض»، «موضوع اليوم»، «الصور والوسائط»): three equal tabs that fit
- * at 360px without truncation, each panel rendering the real editor controls.
- */
-.ds-app .ds-widget-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  margin-bottom: 14px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--ds-bg);
-  border: 1px solid var(--ds-line);
-}
-.ds-app .ds-widget-tabs > button {
-  min-width: 0;
-  min-height: 44px;
-  margin: 0;
-  padding: 4px 6px;
-  border: 0;
-  border-radius: 9px;
-  background: none;
-  color: var(--ds-muted);
-  font: 700 14px/1.35 var(--ds-font);
-  text-align: center;
-  box-shadow: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    background-color 180ms ease,
-    color 180ms ease;
-}
-.ds-app .ds-widget-tabs > button:hover {
-  color: var(--ds-text);
-}
-.ds-app .ds-widget-tabs > button[aria-selected='true'] {
-  background: var(--ds-surface-3);
-  color: var(--ds-text);
-}
-.ds-app .ds-widget-tabs > button:focus-visible {
-  box-shadow: var(--ds-focus);
-}
-.ds-app .ds-widget-panel,
+/* Today's notes and the inline mode chooser. */
 .ds-app .ds-widget-modes {
   display: grid;
   gap: 14px;
   min-width: 0;
-}
-/* Incoming panel only: no outgoing copy, no delay, nothing waits on it. */
-.ds-app .ds-widget-panel {
-  animation: ds-widget-in 180ms ease-out;
-}
-@keyframes ds-widget-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ds-app .ds-widget-panel {
-    animation: none;
-  }
-  .ds-app .ds-widget-tabs > button {
-    transition: none;
-  }
 }
 .ds-app :is(.ds-widget-hint, .ds-widget-status) {
   color: var(--ds-muted);
@@ -1388,15 +1236,6 @@
 .ds-app .ds-widget-choice-actions .button {
   flex: 1 1 160px;
   min-height: 44px;
-}
-/* Four widgets: one row where there is room, 2×2 on narrow phones (no truncation at 360px). */
-.ds-app .ds-widget-tabs {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-@media (max-width: 479px) {
-  .ds-app .ds-widget-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 .ds-app :is(.ds-draft-tag, .ds-live-tag) {
   display: inline-block;
@@ -2380,9 +2219,6 @@
   }
   .ds-tv-thumb {
     width: 232px;
-  }
-  .ds-page-heading h1 {
-    font-size: 28px;
   }
   .ds-app .studio-toast {
     bottom: 24px;

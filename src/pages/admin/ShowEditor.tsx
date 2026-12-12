@@ -32,6 +32,7 @@ import { partKey, showSteps } from '../../../local-test/show-state.mjs';
 import { renderPptxSlides } from '@/lib/browserPresentation';
 import { parseDriveLink } from '@/lib/driveVideo';
 import { useAdmin } from './store';
+import { PresentStage } from './studio/PresentStage';
 
 const kindIcon = { video: FileVideo, image: ImageIcon, deck: Presentation, break: CirclePause };
 const kindName = { video: 'فيديو', image: 'صورة', deck: 'PowerPoint', break: 'استراحة' };
@@ -49,22 +50,27 @@ export function ShowEditor() {
   if (!data) return null;
   if (!applied)
     return (
-      <section className="show-editor show-apply">
-        <Monitor size={28} />
-        <div>
-          <h2>طبّق وضع التقديم على الشاشة</h2>
-          <p>
-            بعد التطبيق يتحول التلفزيون إلى شاشة انتظار بشعار المدرسة، وتبدأ بإرسال الملفات إليه.
-          </p>
-        </div>
-        <button
-          className="button primary"
-          disabled={busy}
-          onClick={() => void saveDesign().then((ok) => ok && notify('التلفزيون في وضع التقديم.'))}
-        >
-          تطبيق على الشاشة
-        </button>
-      </section>
+      <>
+        <PresentStage step={0} />
+        <section className="show-editor show-apply">
+          <Monitor size={28} />
+          <div>
+            <h2>طبّق وضع التقديم على الشاشة</h2>
+            <p>
+              بعد التطبيق يتحول التلفزيون إلى شاشة انتظار بشعار المدرسة، وتبدأ بإرسال الملفات إليه.
+            </p>
+          </div>
+          <button
+            className="button primary"
+            disabled={busy}
+            onClick={() =>
+              void saveDesign().then((ok) => ok && notify('التلفزيون في وضع التقديم.'))
+            }
+          >
+            تطبيق على الشاشة
+          </button>
+        </section>
+      </>
     );
   return <ShowRemote screen={data.screen.id} showKey={key} />;
 }
@@ -478,8 +484,9 @@ function ShowRemote({ screen, showKey }: { screen: string; showKey: string }) {
   );
 
   return (
-    <section className="show-editor" aria-label="وضع التقديم">
-      <div className={'show-status ' + (online ? (readiness?.complete ? 'ready' : 'busy') : 'off')}>
+    <section className={'show-editor' + (live ? ' cs-live' : ' cs-prep')} aria-label="وضع التقديم">
+      <PresentStage step={live ? 2 : 1} />
+      <div className={'show-status' + (online ? (readiness?.complete ? 'ready' : 'busy') : 'off')}>
         <span className="show-status-icon">
           {!online ? (
             <Monitor size={24} />
@@ -526,475 +533,505 @@ function ShowRemote({ screen, showKey }: { screen: string; showKey: string }) {
 
       {live && show ? (
         <div className="show-remote">
-          <div className={'show-now' + (show.blackout ? ' black' : '')}>
-            <small>
-              {show.phase === 'paused'
-                ? 'الجمهور يرى شاشة الانتظار'
-                : show.blackout
-                  ? 'الشاشة سوداء الآن'
-                  : 'يُعرض الآن'}
-            </small>
-            {thumbOf(current) && !show.blackout && (
-              <img className="show-now-thumb" src={thumbOf(current)} alt="" />
-            )}
-            <b>
-              <bdi>{currentItem?.name || '—'}</bdi>
-              {currentItem?.kind === 'deck' && current ? ' · شريحة ' + (current.part + 1) : ''}
-            </b>
-            <span dir="ltr">{`${show.step + 1} / ${steps.length}`}</span>
-            <progress value={show.step + 1} max={steps.length} />
-            {nextItem && (
-              <small className="show-next-up">
-                {thumbOf(nextStep) && <img src={thumbOf(nextStep)} alt="" />}
-                التالي: <bdi>{nextItem.name}</bdi>
-                {nextItem.kind === 'deck' && nextStep ? ' · شريحة ' + (nextStep.part + 1) : ''}
+          <div className="cs-live-console" role="group" aria-label="أزرار التقديم">
+            <div className={'show-now' + (show.blackout ? ' black' : '')}>
+              <small>
+                {show.phase === 'paused'
+                  ? 'الجمهور يرى شاشة الانتظار'
+                  : show.blackout
+                    ? 'الشاشة سوداء الآن'
+                    : 'يُعرض الآن'}
               </small>
-            )}
-          </div>
-
-          <div className="show-remote-main">
-            <button
-              className="button white show-big"
-              aria-label="السابق"
-              disabled={pending || show.step === 0}
-              onClick={() => act(() => send({ op: 'previous' }))}
-            >
-              <ChevronRight size={30} />
-            </button>
-            <button
-              className="button primary show-big show-next"
-              aria-label="التالي"
-              disabled={pending || (show.step >= steps.length - 1 && !settings?.loop)}
-              onClick={() =>
-                act(() =>
-                  send(show.step >= steps.length - 1 ? { op: 'goto', index: 0 } : { op: 'next' }),
-                )
-              }
-            >
-              التالي
-              <ChevronLeft size={30} />
-            </button>
-          </div>
-
-          {current?.kind === 'video' && (
-            <div className="show-video-panel" aria-label="التحكم بالفيديو">
-              <div className="show-time" dir="ltr">
-                <span>{clock(playback?.time || 0)}</span>
-                <input
-                  type="range"
-                  aria-label="موضع الفيديو"
-                  min={0}
-                  max={Math.max(1, playback?.duration || 0)}
-                  step={1}
-                  value={Math.min(playback?.time || 0, playback?.duration || 0)}
-                  disabled={!playback?.duration}
-                  onChange={(e) =>
-                    void act(() =>
-                      send({ op: 'video', action: 'seek', value: Number(e.target.value) }),
-                    )
-                  }
-                />
-                <span>{clock(playback?.duration || 0)}</span>
-              </div>
-              <div className="show-video-buttons">
-                <button
-                  className="button white"
-                  aria-label="رجوع ١٠ ثوانٍ"
-                  onClick={() => act(() => send({ op: 'video', action: 'skip', value: -10 }))}
-                >
-                  <RotateCcw size={18} />
-                  ١٠
-                </button>
-                <button
-                  className="button primary show-play"
-                  aria-label={playback?.paused ? 'تشغيل الفيديو' : 'إيقاف الفيديو مؤقتًا'}
-                  onClick={() =>
-                    act(() => send({ op: 'video', action: playback?.paused ? 'play' : 'pause' }))
-                  }
-                >
-                  {playback?.paused ? <Play size={22} /> : <Pause size={22} />}
-                </button>
-                <button
-                  className="button white"
-                  aria-label="تقديم ١٠ ثوانٍ"
-                  onClick={() => act(() => send({ op: 'video', action: 'skip', value: 10 }))}
-                >
-                  ١٠
-                  <RotateCw size={18} />
-                </button>
-                <button
-                  className="button white"
-                  aria-label="الفيديو من البداية"
-                  onClick={() => act(() => send({ op: 'video', action: 'restart' }))}
-                >
-                  <SkipBack size={18} />
-                </button>
-              </div>
-              <div className="show-volume">
-                <button
-                  aria-label={playback?.muted ? 'تشغيل الصوت' : 'كتم الصوت'}
-                  onClick={() =>
-                    act(() => send({ op: 'video', action: 'mute', value: !playback?.muted }))
-                  }
-                >
-                  {playback?.muted || !playback?.volume ? (
-                    <VolumeX size={20} />
-                  ) : (
-                    <Volume2 size={20} />
-                  )}
-                </button>
-                <input
-                  type="range"
-                  aria-label="مستوى الصوت"
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={Math.round((playback?.muted ? 0 : (playback?.volume ?? 1)) * 100)}
-                  onChange={(e) =>
-                    void act(() =>
-                      send({ op: 'video', action: 'volume', value: Number(e.target.value) / 100 }),
-                    )
-                  }
-                />
-                <span dir="ltr">
-                  {Math.round((playback?.muted ? 0 : (playback?.volume ?? 1)) * 100)}٪
-                </span>
-              </div>
+              {thumbOf(current) && !show.blackout && (
+                <img className="show-now-thumb" src={thumbOf(current)} alt="" />
+              )}
+              <b>
+                <bdi>{currentItem?.name || '—'}</bdi>
+                {currentItem?.kind === 'deck' && current ? ' · شريحة ' + (current.part + 1) : ''}
+              </b>
+              <span dir="ltr">{`${show.step + 1} / ${steps.length}`}</span>
+              <progress value={show.step + 1} max={steps.length} />
+              {nextItem && (
+                <small className="show-next-up">
+                  {thumbOf(nextStep) && <img src={thumbOf(nextStep)} alt="" />}
+                  التالي: <bdi>{nextItem.name}</bdi>
+                  {nextItem.kind === 'deck' && nextStep ? ' · شريحة ' + (nextStep.part + 1) : ''}
+                </small>
+              )}
             </div>
-          )}
 
-          <div className="show-remote-row">
-            <button
-              className={'button white' + (show.blackout ? ' active' : '')}
-              aria-pressed={show.blackout}
-              onClick={() => act(() => send({ op: 'blackout' }))}
-            >
-              <Moon size={18} />
-              {show.blackout ? 'إظهار الشاشة' : 'شاشة سوداء'}
-            </button>
-            {show.phase === 'paused' ? (
-              <button className="button white" onClick={() => act(() => send({ op: 'resume' }))}>
-                <Play size={18} />
-                متابعة العرض
+            <div className="show-remote-main">
+              <button
+                className="button white show-big"
+                aria-label="السابق"
+                disabled={pending || show.step === 0}
+                onClick={() => act(() => send({ op: 'previous' }))}
+              >
+                <ChevronRight size={30} />
               </button>
-            ) : (
-              <button className="button white" onClick={() => act(() => send({ op: 'standby' }))}>
-                <CirclePause size={18} />
-                شاشة الانتظار
+              <button
+                className="button primary show-big show-next"
+                aria-label="التالي"
+                disabled={pending || (show.step >= steps.length - 1 && !settings?.loop)}
+                onClick={() =>
+                  act(() =>
+                    send(show.step >= steps.length - 1 ? { op: 'goto', index: 0 } : { op: 'next' }),
+                  )
+                }
+              >
+                التالي
+                <ChevronLeft size={30} />
               </button>
-            )}
-          </div>
-          {musicPanel}
-          <button className="button white danger" onClick={() => act(() => send({ op: 'end' }))}>
-            <Square size={18} />
-            إنهاء العرض
-          </button>
-          {settingsPanel}
-          <ol className="show-playlist" aria-label="ملفات العرض">
-            {show.items.map((item) => {
-              const Icon = kindIcon[item.kind];
-              const first = steps.findIndex((step) => step.item === item.id);
-              const playing = current?.item === item.id;
-              const isNext = !playing && nextStep?.item === item.id;
-              return (
-                <li key={item.id} className={playing ? 'playing' : ''}>
-                  <div className="show-playlist-row">
-                    {thumbOf(steps[first]) ? (
-                      <img className="show-jump-thumb" src={thumbOf(steps[first])} alt="" />
+            </div>
+
+            {current?.kind === 'video' && (
+              <div className="show-video-panel" aria-label="التحكم بالفيديو">
+                <div className="show-time" dir="ltr">
+                  <span>{clock(playback?.time || 0)}</span>
+                  <input
+                    type="range"
+                    aria-label="موضع الفيديو"
+                    min={0}
+                    max={Math.max(1, playback?.duration || 0)}
+                    step={1}
+                    value={Math.min(playback?.time || 0, playback?.duration || 0)}
+                    disabled={!playback?.duration}
+                    onChange={(e) =>
+                      void act(() =>
+                        send({ op: 'video', action: 'seek', value: Number(e.target.value) }),
+                      )
+                    }
+                  />
+                  <span>{clock(playback?.duration || 0)}</span>
+                </div>
+                <div className="show-video-buttons">
+                  <button
+                    className="button white"
+                    aria-label="رجوع ١٠ ثوانٍ"
+                    onClick={() => act(() => send({ op: 'video', action: 'skip', value: -10 }))}
+                  >
+                    <RotateCcw size={18} />
+                    ١٠
+                  </button>
+                  <button
+                    className="button primary show-play"
+                    aria-label={playback?.paused ? 'تشغيل الفيديو' : 'إيقاف الفيديو مؤقتًا'}
+                    onClick={() =>
+                      act(() => send({ op: 'video', action: playback?.paused ? 'play' : 'pause' }))
+                    }
+                  >
+                    {playback?.paused ? <Play size={22} /> : <Pause size={22} />}
+                  </button>
+                  <button
+                    className="button white"
+                    aria-label="تقديم ١٠ ثوانٍ"
+                    onClick={() => act(() => send({ op: 'video', action: 'skip', value: 10 }))}
+                  >
+                    ١٠
+                    <RotateCw size={18} />
+                  </button>
+                  <button
+                    className="button white"
+                    aria-label="الفيديو من البداية"
+                    onClick={() => act(() => send({ op: 'video', action: 'restart' }))}
+                  >
+                    <SkipBack size={18} />
+                  </button>
+                </div>
+                <div className="show-volume">
+                  <button
+                    aria-label={playback?.muted ? 'تشغيل الصوت' : 'كتم الصوت'}
+                    onClick={() =>
+                      act(() => send({ op: 'video', action: 'mute', value: !playback?.muted }))
+                    }
+                  >
+                    {playback?.muted || !playback?.volume ? (
+                      <VolumeX size={20} />
                     ) : (
-                      <span className="show-playlist-icon">
-                        <Icon size={18} />
-                      </span>
+                      <Volume2 size={20} />
                     )}
-                    <span className="show-playlist-text">
-                      <bdi>{item.name}</bdi>
-                      <small>
-                        {playing
-                          ? show.phase === 'paused'
-                            ? 'التالي بعد الانتظار'
-                            : 'يُعرض الآن'
-                          : isNext
-                            ? 'التالي'
-                            : kindName[item.kind] +
-                              (item.kind === 'deck' ? ' · ' + item.parts + ' شريحة' : '')}
-                      </small>
-                    </span>
-                    <button
-                      className="button primary show-play-now"
-                      aria-label={'تشغيل الآن: ' + item.name}
-                      disabled={pending || (playing && show.phase === 'live')}
-                      onClick={() => act(() => send({ op: 'play', id: item.id }))}
-                    >
-                      <Play size={16} />
-                    </button>
-                  </div>
-                  <ItemRules item={item} pending={pending} act={act} send={send} />
-                  {item.kind === 'deck' && playing && (
-                    <div className="show-slides" aria-label={'شرائح ' + item.name}>
-                      {steps.map((step, index) =>
-                        step.item === item.id ? (
-                          <button
-                            key={index}
-                            aria-label={`${index + 1} الشريحة ${step.part + 1} من ${item.name}`}
-                            aria-current={index === show.step ? 'step' : undefined}
-                            onClick={() => act(() => send({ op: 'goto', index }))}
-                          >
-                            {thumbOf(step) ? <img src={thumbOf(step)} alt="" /> : null}
-                            <em>{step.part + 1}</em>
-                          </button>
-                        ) : null,
+                  </button>
+                  <input
+                    type="range"
+                    aria-label="مستوى الصوت"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={Math.round((playback?.muted ? 0 : (playback?.volume ?? 1)) * 100)}
+                    onChange={(e) =>
+                      void act(() =>
+                        send({
+                          op: 'video',
+                          action: 'volume',
+                          value: Number(e.target.value) / 100,
+                        }),
+                      )
+                    }
+                  />
+                  <span dir="ltr">
+                    {Math.round((playback?.muted ? 0 : (playback?.volume ?? 1)) * 100)}٪
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <div className="show-remote-row">
+              <button
+                className={'button white' + (show.blackout ? ' active' : '')}
+                aria-pressed={show.blackout}
+                onClick={() => act(() => send({ op: 'blackout' }))}
+              >
+                <Moon size={18} />
+                {show.blackout ? 'إظهار الشاشة' : 'شاشة سوداء'}
+              </button>
+              {show.phase === 'paused' ? (
+                <button className="button white" onClick={() => act(() => send({ op: 'resume' }))}>
+                  <Play size={18} />
+                  متابعة العرض
+                </button>
+              ) : (
+                <button className="button white" onClick={() => act(() => send({ op: 'standby' }))}>
+                  <CirclePause size={18} />
+                  شاشة الانتظار
+                </button>
+              )}
+            </div>
+            <button
+              className="button white danger cs-end-show"
+              onClick={() => act(() => send({ op: 'end' }))}
+            >
+              <Square size={18} />
+              إنهاء العرض
+            </button>
+          </div>
+          <div className="cs-live-side">
+            {musicPanel}
+            {settingsPanel}
+            <h3 className="cs-side-title">ملفات العرض</h3>
+            <ol className="show-playlist" aria-label="ملفات العرض">
+              {show.items.map((item) => {
+                const Icon = kindIcon[item.kind];
+                const first = steps.findIndex((step) => step.item === item.id);
+                const playing = current?.item === item.id;
+                const isNext = !playing && nextStep?.item === item.id;
+                return (
+                  <li key={item.id} className={playing ? 'playing' : ''}>
+                    <div className="show-playlist-row">
+                      {thumbOf(steps[first]) ? (
+                        <img className="show-jump-thumb" src={thumbOf(steps[first])} alt="" />
+                      ) : (
+                        <span className="show-playlist-icon">
+                          <Icon size={18} />
+                        </span>
                       )}
+                      <span className="show-playlist-text">
+                        <bdi>{item.name}</bdi>
+                        <small>
+                          {playing
+                            ? show.phase === 'paused'
+                              ? 'التالي بعد الانتظار'
+                              : 'يُعرض الآن'
+                            : isNext
+                              ? 'التالي'
+                              : kindName[item.kind] +
+                                (item.kind === 'deck' ? ' · ' + item.parts + ' شريحة' : '')}
+                        </small>
+                      </span>
+                      <button
+                        className="button primary show-play-now"
+                        aria-label={'تشغيل الآن: ' + item.name}
+                        disabled={pending || (playing && show.phase === 'live')}
+                        onClick={() => act(() => send({ op: 'play', id: item.id }))}
+                      >
+                        <Play size={16} />
+                      </button>
                     </div>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+                    <ItemRules item={item} pending={pending} act={act} send={send} />
+                    {item.kind === 'deck' && playing && (
+                      <div className="show-slides" aria-label={'شرائح ' + item.name}>
+                        {steps.map((step, index) =>
+                          step.item === item.id ? (
+                            <button
+                              key={index}
+                              aria-label={`${index + 1} الشريحة ${step.part + 1} من ${item.name}`}
+                              aria-current={index === show.step ? 'step' : undefined}
+                              onClick={() => act(() => send({ op: 'goto', index }))}
+                            >
+                              {thumbOf(step) ? <img src={thumbOf(step)} alt="" /> : null}
+                              <em>{step.part + 1}</em>
+                            </button>
+                          ) : null,
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         </div>
       ) : (
-        <>
-          <div className="show-background">
-            <b>خلفية شاشة الانتظار</b>
-            <div className="show-background-options" role="radiogroup" aria-label="خلفية الانتظار">
+        <div className="cs-prep-grid">
+          <div className="cs-prep-files">
+            <h3 className="cs-side-title">ملفات العرض</h3>
+            <div className="show-add">
+              <input
+                ref={picker}
+                type="file"
+                hidden
+                multiple
+                accept="video/mp4,video/x-m4v,video/webm,.mp4,.m4v,.webm,image/*,.pptx"
+                onChange={(e) => {
+                  void addFiles(e.target.files);
+                  e.target.value = '';
+                }}
+              />
               <button
-                type="button"
-                role="radio"
-                aria-checked={!background}
-                disabled={!online || pending}
-                onClick={() => act(() => send({ op: 'background', item: null }))}
+                className="button primary show-add-phone"
+                disabled={!online || !!preparing}
+                onClick={() => picker.current?.click()}
               >
-                <span className="show-bg-swatch school" />
-                حركة شعار المدرسة
+                <Smartphone size={20} />
+                إرسال ملفات من الجوال
               </button>
               <button
-                type="button"
-                role="radio"
-                aria-checked={wallpaper}
+                className="button white show-add-break"
                 disabled={!online || pending}
                 onClick={() =>
                   act(() =>
                     send({
-                      op: 'background',
-                      item: { id: 'wallpaper', name: 'wallpaper', kind: 'wallpaper' },
+                      op: 'add',
+                      item: {
+                        id: crypto.randomUUID(),
+                        kind: 'break',
+                        name: 'شاشة الانتظار',
+                        source: 'phone',
+                      },
                     }),
                   )
                 }
               >
-                <span className="show-bg-swatch wallpaper" />
-                خلفية الحصص المتحركة
+                <CirclePause size={18} />
+                إضافة فاصل · شاشة الانتظار
               </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={!!background && !wallpaper}
-                disabled={!online || pending}
-                onClick={() => bgPicker.current?.click()}
-              >
-                <span className="show-bg-swatch photo">
-                  <ImageIcon size={18} />
-                </span>
-                {background && !wallpaper ? 'تغيير الخلفية' : 'صورة أو GIF أو فيديو'}
-              </button>
+              <small>فيديو MP4، صور، أو PowerPoint (يتحول إلى شرائح على جوالك).</small>
+              {preparing && <p className="show-preparing">{preparing}</p>}
+              <div className="show-link">
+                <Link2 size={18} />
+                <input
+                  dir="ltr"
+                  value={link}
+                  placeholder="رابط Google Drive أو https://"
+                  aria-label="رابط ملف"
+                  disabled={!online}
+                  onChange={(e) => setLink(e.target.value)}
+                />
+                <select
+                  aria-label="نوع الرابط"
+                  value={linkKind}
+                  onChange={(e) => setLinkKind(e.target.value as 'video' | 'image')}
+                >
+                  <option value="video">فيديو</option>
+                  <option value="image">صورة</option>
+                </select>
+                <button
+                  className="button white"
+                  disabled={!online || pending || !link.trim()}
+                  onClick={() => void addLink()}
+                >
+                  إضافة
+                </button>
+              </div>
             </div>
-            {wallpaper && (
-              <small className="show-item-state ok">
-                خلفية الحصص المتحركة بألوان لوحة الشاشة (تُغيّر من «الألوان» في التصميم) ✓
-              </small>
-            )}
-            {background && !wallpaper && (
-              <small className={'show-item-state ' + (backgroundReady ? 'ok' : 'busy')}>
-                <bdi>{background.name}</bdi> ·{' '}
-                {backgroundReady
-                  ? 'على التلفزيون ✓'
-                  : sending[background.id]
-                    ? 'إرسال ' +
-                      Math.floor(
-                        (sending[background.id].sent / Math.max(1, sending[background.id].total)) *
-                          100,
-                      ) +
-                      '٪'
-                    : 'بانتظار الإرسال'}
-              </small>
-            )}
-            <input
-              ref={bgPicker}
-              type="file"
-              hidden
-              accept="image/*,video/mp4,video/x-m4v,video/webm,.mp4,.m4v,.webm"
-              aria-label="ملف الخلفية"
-              onChange={(e) => {
-                void chooseBackground(e.target.files?.[0]);
-                e.target.value = '';
-              }}
-            />
+            {prepItems()}
           </div>
-          {musicPanel}
-          <label className="show-title">
-            عنوان العرض (يظهر على شاشة الانتظار)
-            <input
-              key={show?.title}
-              defaultValue={show?.title || ''}
-              maxLength={80}
-              placeholder="مثال: حفل التخرج ١٤٤٨"
-              disabled={!online}
-              onBlur={(e) =>
-                e.target.value !== (show?.title || '') &&
-                void act(() => send({ op: 'title', title: e.target.value }))
-              }
-            />
-          </label>
-          <div className="show-add">
-            <input
-              ref={picker}
-              type="file"
-              hidden
-              multiple
-              accept="video/mp4,video/x-m4v,video/webm,.mp4,.m4v,.webm,image/*,.pptx"
-              onChange={(e) => {
-                void addFiles(e.target.files);
-                e.target.value = '';
-              }}
-            />
-            <button
-              className="button primary show-add-phone"
-              disabled={!online || !!preparing}
-              onClick={() => picker.current?.click()}
-            >
-              <Smartphone size={20} />
-              إرسال ملفات من الجوال
-            </button>
-            <button
-              className="button white show-add-break"
-              disabled={!online || pending}
-              onClick={() =>
-                act(() =>
-                  send({
-                    op: 'add',
-                    item: {
-                      id: crypto.randomUUID(),
-                      kind: 'break',
-                      name: 'شاشة الانتظار',
-                      source: 'phone',
-                    },
-                  }),
-                )
-              }
-            >
-              <CirclePause size={18} />
-              إضافة فاصل · شاشة الانتظار
-            </button>
-            <small>فيديو MP4، صور، أو PowerPoint (يتحول إلى شرائح على جوالك).</small>
-            {preparing && <p className="show-preparing">{preparing}</p>}
-            <div className="show-link">
-              <Link2 size={18} />
+          <div className="cs-prep-standby">
+            <h3 className="cs-side-title">شاشة الانتظار</h3>
+            <div className="show-background">
+              <b>خلفية شاشة الانتظار</b>
+              <div
+                className="show-background-options"
+                role="radiogroup"
+                aria-label="خلفية الانتظار"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!background}
+                  disabled={!online || pending}
+                  onClick={() => act(() => send({ op: 'background', item: null }))}
+                >
+                  <span className="show-bg-swatch school" />
+                  حركة شعار المدرسة
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={wallpaper}
+                  disabled={!online || pending}
+                  onClick={() =>
+                    act(() =>
+                      send({
+                        op: 'background',
+                        item: { id: 'wallpaper', name: 'wallpaper', kind: 'wallpaper' },
+                      }),
+                    )
+                  }
+                >
+                  <span className="show-bg-swatch wallpaper" />
+                  خلفية الحصص المتحركة
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!!background && !wallpaper}
+                  disabled={!online || pending}
+                  onClick={() => bgPicker.current?.click()}
+                >
+                  <span className="show-bg-swatch photo">
+                    <ImageIcon size={18} />
+                  </span>
+                  {background && !wallpaper ? 'تغيير الخلفية' : 'صورة أو GIF أو فيديو'}
+                </button>
+              </div>
+              {wallpaper && (
+                <small className="show-item-state ok">
+                  خلفية الحصص المتحركة بألوان لوحة الشاشة (تُغيّر من «الألوان» في التصميم) ✓
+                </small>
+              )}
+              {background && !wallpaper && (
+                <small className={'show-item-state ' + (backgroundReady ? 'ok' : 'busy')}>
+                  <bdi>{background.name}</bdi> ·{' '}
+                  {backgroundReady
+                    ? 'على التلفزيون ✓'
+                    : sending[background.id]
+                      ? 'إرسال ' +
+                        Math.floor(
+                          (sending[background.id].sent /
+                            Math.max(1, sending[background.id].total)) *
+                            100,
+                        ) +
+                        '٪'
+                      : 'بانتظار الإرسال'}
+                </small>
+              )}
               <input
-                dir="ltr"
-                value={link}
-                placeholder="رابط Google Drive أو https://"
-                aria-label="رابط ملف"
-                disabled={!online}
-                onChange={(e) => setLink(e.target.value)}
+                ref={bgPicker}
+                type="file"
+                hidden
+                accept="image/*,video/mp4,video/x-m4v,video/webm,.mp4,.m4v,.webm"
+                aria-label="ملف الخلفية"
+                onChange={(e) => {
+                  void chooseBackground(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
               />
-              <select
-                aria-label="نوع الرابط"
-                value={linkKind}
-                onChange={(e) => setLinkKind(e.target.value as 'video' | 'image')}
-              >
-                <option value="video">فيديو</option>
-                <option value="image">صورة</option>
-              </select>
-              <button
-                className="button white"
-                disabled={!online || pending || !link.trim()}
-                onClick={() => void addLink()}
-              >
-                إضافة
-              </button>
             </div>
+            {musicPanel}
+            <label className="show-title">
+              عنوان العرض (يظهر على شاشة الانتظار)
+              <input
+                key={show?.title}
+                defaultValue={show?.title || ''}
+                maxLength={80}
+                placeholder="مثال: حفل التخرج ١٤٤٨"
+                disabled={!online}
+                onBlur={(e) =>
+                  e.target.value !== (show?.title || '') &&
+                  void act(() => send({ op: 'title', title: e.target.value }))
+                }
+              />
+            </label>
           </div>
-          <ol className="show-items">
-            {states.map(([item, state], index) => {
-              const Icon = kindIcon[item.kind];
-              return (
-                <li key={item.id} className={'tone-' + state.tone}>
-                  <span className="show-item-icon">
-                    {thumbs[item.id]?.[0] ? (
-                      <img src={thumbs[item.id][0]} alt="" />
-                    ) : (
-                      <Icon size={20} />
-                    )}
-                  </span>
-                  <span className="show-item-text">
-                    <b>
-                      {index + 1}. <bdi>{item.name}</bdi>
-                    </b>
-                    <small>
-                      {kindName[item.kind]}
-                      {item.kind === 'deck' ? ' · ' + item.parts + ' شريحة' : ''}
-                      {item.size ? ' · ' + mb(item.size) : ''}
-                    </small>
-                    <small className="show-item-state">
-                      {state.tone === 'error' && <TriangleAlert size={14} />}
-                      {state.text}
-                      {state.tone === 'busy' && state.fraction < 1
-                        ? ' ' + Math.floor(state.fraction * 100) + '٪'
-                        : ''}
-                    </small>
-                    {state.tone === 'busy' && (
-                      <progress className="show-item-bar" value={state.fraction} max={1} />
-                    )}
-                    {state.detail && <small className="show-item-detail">{state.detail}</small>}
-                    <ItemRules item={item} pending={pending} act={act} send={send} />
-                  </span>
-                  <span className="show-item-actions">
-                    {state.tone === 'error' && files.current.has(item.id) && (
-                      <button aria-label="إعادة الإرسال" onClick={() => void transmit(item)}>
-                        <RotateCcw size={18} />
-                      </button>
-                    )}
-                    <button
-                      aria-label={'تحريك ' + item.name + ' للأعلى'}
-                      disabled={pending || index === 0}
-                      onClick={() => act(() => send({ op: 'move', id: item.id, by: -1 }))}
-                    >
-                      <ArrowUp size={18} />
-                    </button>
-                    <button
-                      aria-label={'تحريك ' + item.name + ' للأسفل'}
-                      disabled={pending || index === states.length - 1}
-                      onClick={() => act(() => send({ op: 'move', id: item.id, by: 1 }))}
-                    >
-                      <ArrowDown size={18} />
-                    </button>
-                    <button
-                      aria-label={'حذف ' + item.name}
-                      disabled={pending}
-                      onClick={() => act(() => send({ op: 'remove', id: item.id }))}
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-          {settingsPanel}
-          <button
-            className="button primary show-start"
-            disabled={!online || pending || !readiness?.complete}
-            onClick={() => act(() => send({ op: 'start' }))}
-          >
-            <Play size={22} />
-            {readiness?.complete
-              ? 'ابدأ العرض'
-              : readiness?.total
-                ? 'ينتظر اكتمال التجهيز على التلفزيون… ' + Math.floor(overall * 100) + '٪'
-                : 'أضف ملفًا لتبدأ'}
-          </button>
-        </>
+        </div>
       )}
     </section>
   );
+  function prepItems() {
+    return (
+      <>
+        <ol className="show-items">
+          {states.map(([item, state], index) => {
+            const Icon = kindIcon[item.kind];
+            return (
+              <li key={item.id} className={'tone-' + state.tone}>
+                <span className="show-item-icon">
+                  {thumbs[item.id]?.[0] ? (
+                    <img src={thumbs[item.id][0]} alt="" />
+                  ) : (
+                    <Icon size={20} />
+                  )}
+                </span>
+                <span className="show-item-text">
+                  <b>
+                    {index + 1}. <bdi>{item.name}</bdi>
+                  </b>
+                  <small>
+                    {kindName[item.kind]}
+                    {item.kind === 'deck' ? ' · ' + item.parts + ' شريحة' : ''}
+                    {item.size ? ' · ' + mb(item.size) : ''}
+                  </small>
+                  <small className="show-item-state">
+                    {state.tone === 'error' && <TriangleAlert size={14} />}
+                    {state.text}
+                    {state.tone === 'busy' && state.fraction < 1
+                      ? ' ' + Math.floor(state.fraction * 100) + '٪'
+                      : ''}
+                  </small>
+                  {state.tone === 'busy' && (
+                    <progress className="show-item-bar" value={state.fraction} max={1} />
+                  )}
+                  {state.detail && <small className="show-item-detail">{state.detail}</small>}
+                  <ItemRules item={item} pending={pending} act={act} send={send} />
+                </span>
+                <span className="show-item-actions">
+                  {state.tone === 'error' && files.current.has(item.id) && (
+                    <button aria-label="إعادة الإرسال" onClick={() => void transmit(item)}>
+                      <RotateCcw size={18} />
+                    </button>
+                  )}
+                  <button
+                    aria-label={'تحريك ' + item.name + ' للأعلى'}
+                    disabled={pending || index === 0}
+                    onClick={() => act(() => send({ op: 'move', id: item.id, by: -1 }))}
+                  >
+                    <ArrowUp size={18} />
+                  </button>
+                  <button
+                    aria-label={'تحريك ' + item.name + ' للأسفل'}
+                    disabled={pending || index === states.length - 1}
+                    onClick={() => act(() => send({ op: 'move', id: item.id, by: 1 }))}
+                  >
+                    <ArrowDown size={18} />
+                  </button>
+                  <button
+                    aria-label={'حذف ' + item.name}
+                    disabled={pending}
+                    onClick={() => act(() => send({ op: 'remove', id: item.id }))}
+                  >
+                    <Trash2 size={18} />
+                  </button>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        {settingsPanel}
+        <button
+          className="button primary show-start"
+          disabled={!online || pending || !readiness?.complete}
+          onClick={() => act(() => send({ op: 'start' }))}
+        >
+          <Play size={22} />
+          {readiness?.complete
+            ? 'ابدأ العرض'
+            : readiness?.total
+              ? 'ينتظر اكتمال التجهيز على التلفزيون… ' + Math.floor(overall * 100) + '٪'
+              : 'أضف ملفًا لتبدأ'}
+        </button>
+      </>
+    );
+  }
 }
 
 const clock = (seconds: number) => {

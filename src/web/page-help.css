@@ -164,10 +164,13 @@
   background: var(--ds-surface-3);
   color: var(--ds-text);
 }
-.ds-help-intro {
+.ds-root .ds-help .ds-help-intro {
   color: var(--ds-muted);
   font-size: 15px;
   line-height: 1.85;
+}
+.ds-root .ds-help :is(p.ds-practice-note, p.ds-practice-feedback) {
+  line-height: 1.75;
 }
 .ds-help-steps {
   display: grid;

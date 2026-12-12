@@ -126,7 +126,8 @@ try {
     await page.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
     await page.waitForURL(base + '/admin');
     const nav = page.getByRole('navigation', { name: 'التنقل الرئيسي' });
-    await page.getByRole('heading', { level: 1, name: 'محتوى يستحق العرض.' }).waitFor();
+    // Control-space rebuild: the workspace header is the workspace name (no hero tagline).
+    await page.getByRole('heading', { level: 1, name: 'اليوم' }).waitFor();
     assert.equal(await page.getByRole('navigation', { name: 'التنقل الرئيسي' }).count(), 1);
     assert.deepEqual(
       await nav.getByRole('button').allInnerTexts(),
@@ -155,7 +156,7 @@ try {
       if (light.length) problems.push(`${width}px ${name}: light surfaces ${light.join(' | ')}`);
       // Legacy `nav button { width: 100% }` once pushed sibling tabs out of the bar.
       const hiddenTabs = await page.evaluate(() =>
-        [...document.querySelectorAll('.ds-subnav')].flatMap((bar) => {
+        [...document.querySelectorAll('.cs-canvas-switch, .cs-inspector-index')].flatMap((bar) => {
           const outer = bar.getBoundingClientRect();
           return [...bar.querySelectorAll('button')]
             .filter((b) => {
@@ -188,7 +189,8 @@ try {
     await page.getByRole('region', { name: 'التحكم عن بعد بالشاشة' }).waitFor();
     await check('screen');
     await go('التصميم');
-    const design = page.getByRole('navigation', { name: 'التصميم' });
+    // One Design workspace: the canvas switch replaces the old Design sub-navigation.
+    const design = page.getByRole('group', { name: 'لوحة التصميم' });
     await check('design-modes');
     await design.getByRole('button', { name: 'تصميم اليومي' }).click();
     await check('design-template');
@@ -219,16 +221,17 @@ try {
     await page.mouse.move(0, 0);
     await go('المزيد');
     await check('more');
+    // More is grouped by task; upcoming and history are two sections of one page (no filter).
     for (const [item, name] of [
-      ['الجدولة وسجل النشر', 'schedule'],
+      ['المواعيد القادمة', 'schedule'],
       ['المساعد الذكي', 'assistant'],
-      ['الأجهزة والإعدادات', 'settings'],
+      ['الشاشات وهوية المدرسة', 'settings'],
     ]) {
       await go('المزيد');
       await page.getByRole('button', { name: new RegExp(item) }).click();
       await check(name);
       if (name === 'schedule') {
-        await page.getByRole('combobox', { name: 'عرض سجلات النشر' }).selectOption('السجل');
+        await page.getByRole('heading', { name: 'المحتوى القادم' }).waitFor();
         await page.getByRole('heading', { name: 'التحديثات السابقة' }).waitFor();
         await check('history');
       }
