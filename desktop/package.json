@@ -2,14 +2,16 @@
   "name": "ezaati-player",
   "productName": "Ezaati Player",
   "version": "1.0.0",
-  "description": "Kiosk player for the Ezaati school TV screen (Windows and Mac)",
+  "description": "Kiosk player for the Ezaati school TV screen (Windows, Mac and Linux)",
   "main": "main.cjs",
+  "homepage": "https://ezaati.com",
   "private": true,
   "scripts": {
     "start": "electron .",
     "test": "node --test test/downloader.test.cjs",
     "dist": "electron-builder --win nsis portable --x64",
-    "dist:mac": "electron-builder --mac dmg zip --universal"
+    "dist:mac": "electron-builder --mac dmg zip --universal",
+    "dist:linux": "electron-builder --linux deb AppImage --x64"
   },
   "devDependencies": {
     "electron": "33.2.1",
@@ -52,6 +54,16 @@
       "category": "public.app-category.education",
       "identity": null,
       "artifactName": "EzaatiPlayer-mac-${version}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "deb",
+        "AppImage"
+      ],
+      "executableName": "ezaati-player",
+      "maintainer": "Ezaati <noreply@ezaati.com>",
+      "category": "Education",
+      "artifactName": "EzaatiPlayer-linux-${version}-${arch}.${ext}"
     },
     "dmg": {
       "title": "Ezaati Player"

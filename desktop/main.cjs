@@ -1,4 +1,4 @@
-// Ezaati Player: full-screen kiosk (Windows and Mac) for the school TV page, with media saved to disk.
+// Ezaati Player: full-screen kiosk (Windows, Mac and Linux) for the school TV page, with media saved to disk.
 const {
   app,
   BrowserWindow,
@@ -37,6 +37,25 @@ function readConfig() {
 function writeConfig(next) {
   fs.mkdirSync(path.dirname(configFile()), { recursive: true });
   fs.writeFileSync(configFile(), JSON.stringify(next, null, 1));
+}
+
+// Electron has no login-item support on Linux; GNOME reads ~/.config/autostart instead.
+function enableLinuxAutostart() {
+  try {
+    const dir = path.join(app.getPath('appData'), 'autostart');
+    // An AppImage runs from a temporary mount, so start the .AppImage file itself.
+    const target = (process.env.APPIMAGE || process.execPath)
+      .replace(/(["`$\\])/g, '\\$1')
+      .replace(/\\/g, '\\\\')
+      .replace(/%/g, '%%');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'ezaati-player.desktop'),
+      `[Desktop Entry]\nType=Application\nName=Ezaati Player\nExec="${target}"\nTerminal=false\n`,
+    );
+  } catch (error) {
+    console.error('Autostart could not be enabled:', error.message);
+  }
 }
 
 let win = null;
@@ -190,8 +209,9 @@ app.whenReady().then(() => {
   config = readConfig();
   downloader = createDownloader({ dir: path.join(app.getPath('userData'), 'media') });
   protocol.handle(SCHEME, serveMedia);
-  // Start with Windows and keep the screen awake.
-  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: true, path: process.execPath });
+  // Start at login and keep the screen awake.
+  if (app.isPackaged && process.platform === 'linux') enableLinuxAutostart();
+  else if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: true, path: process.execPath });
   powerSaveBlocker.start('prevent-display-sleep');
   // The TV page only needs full screen; camera, microphone, location etc. are refused.
   session.defaultSession.setPermissionRequestHandler((_wc, permission, done, details) => {
