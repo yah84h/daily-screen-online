@@ -1,18 +1,19 @@
 /*
- * Public homepage (/) — editorial broadcast studio. Ink surfaces separated by hairlines; no CSS
- * gradients, no glass, no noise. Atmosphere is exactly two things: thin SVG signal rings behind
- * the hero and one soft blurred stage light behind the studio screen. A tiny warm tally marks
- * "on air"; everything else uses the existing blue accent. Motion is opt-in: content is visible
- * by default and only hidden once the page script arms `.home-motion` (never with reduced motion
- * or without IntersectionObserver). Reveals run once; nothing hijacks scrolling.
+ * Public homepage (/) — layout v2: an editorial "running order". The page reads like a broadcast
+ * rundown: a large statement, a timecode ruler with the day's slots, the studio (control room),
+ * then the day itself as timed rows, a closing statement and the credits.
+ * Matte ink surfaces separated by hairlines. No CSS gradients, no glass, no blur, no glow; depth
+ * comes from surface steps and rules only. A tiny warm tally marks "on air"; everything else uses
+ * the existing blue accent. Motion is opt-in: content is visible by default and only hidden once
+ * the page script arms `.home-motion` (never with reduced motion or without IntersectionObserver).
  */
 .home {
-  --home-ink: #06080d;
-  --home-ink-2: #090d14;
-  --home-panel: #0e131b;
-  --home-panel-2: #141a24;
-  --home-hair: #1b222d;
-  --home-hair-strong: #2a3342;
+  --home-ink: #07090d;
+  --home-ink-2: #0a0d13;
+  --home-panel: #0f131a;
+  --home-panel-2: #151a23;
+  --home-hair: #1c222c;
+  --home-hair-strong: #2b3341;
   --home-air: #0d1626;
   --home-onair: #ff7a4a;
   --home-gutter: max(20px, calc((100% - 1160px) / 2));
@@ -20,13 +21,9 @@
   background: var(--home-ink);
   overflow-x: clip;
 }
-.home > :is(header, main, footer) {
-  position: relative;
-  z-index: 1;
-}
 html:has(.home),
 body:has(.home) {
-  background: #06080d;
+  background: #07090d;
 }
 .home main {
   max-width: none;
@@ -40,15 +37,18 @@ body:has(.home) {
   box-shadow: none;
 }
 
-/* ---------- Header: compact lockup, section links, one strong action ---------- */
+/* ---------- Header: lockup, section links, one strong action ---------- */
 .home .pub-header,
 .home .pub-footer {
   max-width: 1200px;
 }
-.home-header {
+.home .home-header {
   position: relative;
   z-index: 3;
-  padding-block: 14px;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--home-hair);
 }
 .home-nav {
   display: none;
@@ -99,7 +99,6 @@ body:has(.home) {
   height: 8px;
   border-radius: 50%;
   background: var(--home-onair);
-  box-shadow: 0 0 0 4px rgb(255 122 74 / 0.16);
 }
 .home-stamp {
   display: flex;
@@ -129,15 +128,15 @@ body:has(.home) {
   height: 1px;
   background: var(--home-hair-strong);
 }
+.home-sec-head h2 {
+  font-size: clamp(27px, 5.2vw, 42px);
+  font-weight: 800;
+  line-height: 1.35;
+}
 .home-sec-head {
   display: grid;
   gap: 14px;
   max-width: 780px;
-}
-.home-sec-head h2 {
-  font-size: clamp(27px, 5.4vw, 46px);
-  font-weight: 800;
-  line-height: 1.35;
 }
 .home-sec-head > p:not(.home-stamp) {
   max-width: 60ch;
@@ -161,40 +160,15 @@ body:has(.home) {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Hero: editorial statement over broadcast signal rings ---------- */
+/* ---------- Hero: statement, then the day's running order on a timecode ruler ---------- */
 .home-hero {
-  position: relative;
-  isolation: isolate;
   display: grid;
   gap: 22px;
-  padding: 36px var(--home-gutter) 64px;
-}
-/* Rings centre near the studio TV (approximate per layout); solid sections below cover them. */
-.home-signal {
-  --cx: 12%;
-  --cy: 700px;
-  position: absolute;
-  z-index: 0;
-  left: calc(var(--cx) - 1400px);
-  top: calc(var(--cy) - 1400px);
-  width: 2800px;
-  height: 2800px;
-  fill: none;
-  stroke: #8db2ff;
-  stroke-width: 1;
-  pointer-events: none;
-}
-.home-signal * {
-  vector-effect: non-scaling-stroke;
-}
-.home-signal-pulse {
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
+  padding: 40px var(--home-gutter) 40px;
 }
 .home-hero h1 {
-  margin-top: 18px;
-  font-size: clamp(38px, 10.6vw, 86px);
+  margin-top: 16px;
+  font-size: clamp(38px, 10.6vw, 80px);
   /* Display Arabic: tighter than body, but dots and descenders of stacked lines must not touch. */
   line-height: 1.3;
   font-weight: 800;
@@ -203,8 +177,11 @@ body:has(.home) {
 .home-hero h1 span {
   display: block;
 }
+.home-hero h1 span + span {
+  color: var(--ds-accent-strong);
+}
 .home-lead {
-  max-width: 40ch;
+  max-width: 42ch;
   color: #b4bdca;
   font-size: clamp(16px, 2.2vw, 18px);
   line-height: 1.85;
@@ -213,7 +190,7 @@ body:has(.home) {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 26px;
+  margin-top: 24px;
 }
 .home-actions .ds-btn {
   min-height: 52px;
@@ -228,43 +205,88 @@ body:has(.home) {
   background: var(--home-panel-2);
 }
 .home-note {
-  margin-top: 18px;
+  margin-top: 16px;
   max-width: 46ch;
   color: var(--ds-faint);
   font-size: 13px;
 }
-
-/* ---------- Studio: mock editor → explicit publish → depicted TV ---------- */
-.home-studio-sec {
-  position: relative;
-  isolation: isolate;
-  padding: 8px var(--home-gutter) 96px;
+.home-runorder {
+  display: grid;
+  gap: 0;
+  margin-top: 12px;
 }
-.home-stage-light {
-  position: absolute;
-  z-index: -1;
-  bottom: 6%;
-  inset-inline-end: 6%;
-  width: min(720px, 84%);
-  height: 46%;
-  border-radius: 50%;
-  background: rgb(84 128 222 / 0.2);
-  filter: blur(90px);
+.home-signal {
+  display: block;
+  width: 100%;
+  height: 28px;
+  fill: none;
+  stroke: #8db2ff;
+  stroke-width: 1;
   pointer-events: none;
+}
+.home-signal * {
+  vector-effect: non-scaling-stroke;
+}
+.home-signal-head {
+  stroke: var(--home-onair);
+  stroke-width: 2;
+}
+.home-runorder ol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-runorder li {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 0 14px;
+  border-top: 1px solid var(--home-hair-strong);
+}
+.home-runorder li.is-next {
+  border-top-color: var(--home-onair);
+}
+.home-runorder-time {
+  color: var(--ds-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.home-runorder-time b {
+  color: var(--ds-text);
+  font-size: 17px;
+  font-weight: 800;
+}
+.home-runorder-what {
+  font-size: 15px;
+  font-weight: 700;
+}
+.home-runorder small {
+  color: var(--ds-faint);
+  font-size: 12.5px;
+}
+
+/* ---------- Studio: control room — console (right) → wire → program monitor (left) ---------- */
+.home-studio-sec {
+  padding: 56px var(--home-gutter) 96px;
+  border-top: 1px solid var(--home-hair);
+  background: var(--home-ink-2);
 }
 .home-studio {
   display: grid;
-  margin-top: 32px;
+  margin-top: 28px;
 }
 .home-console {
   display: grid;
   gap: 16px;
   min-width: 0;
   padding: 16px;
-  border-radius: 20px;
+  border-radius: 18px;
   border: 1px solid var(--home-hair-strong);
   background: var(--home-panel);
-  box-shadow: 0 40px 80px -40px rgb(0 0 0 / 0.9);
 }
 .home-console-bar {
   display: flex;
@@ -303,7 +325,7 @@ body:has(.home) {
 .home-preset {
   min-height: 44px;
   padding: 0 18px;
-  border-radius: 999px;
+  border-radius: var(--ds-radius-sm);
   border: 1px solid var(--home-hair-strong);
   background: var(--home-panel-2);
   color: var(--ds-text);
@@ -377,6 +399,8 @@ body:has(.home) {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--home-hair);
 }
 .home-console-buttons {
   display: flex;
@@ -425,7 +449,7 @@ body:has(.home) {
   position: relative;
   display: flex;
   justify-content: center;
-  height: 40px;
+  height: 36px;
 }
 .home-wire-line {
   width: 0;
@@ -458,7 +482,7 @@ body:has(.home) {
 }
 .home-log {
   display: grid;
-  gap: 2px;
+  gap: 0;
   margin: 4px 0 0;
   padding: 0;
   list-style: none;
@@ -494,7 +518,6 @@ body:has(.home) {
   border-radius: 14px;
   border: 1px solid var(--home-hair-strong);
   background: #030407;
-  box-shadow: 0 50px 90px -50px rgb(0 0 0 / 0.95);
 }
 .home-tv-screen {
   font-family: 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
@@ -532,11 +555,9 @@ body:has(.home) {
   height: 1.6cqi;
   border-radius: 50%;
   background: var(--home-onair);
-  box-shadow: 0 0 0 0.7cqi rgb(255 122 74 / 0.18);
 }
 .home-tally.paused::before {
   background: var(--ds-warn);
-  box-shadow: 0 0 0 0.7cqi rgb(231 178 90 / 0.18);
 }
 .home-tv-stage {
   display: grid;
@@ -608,7 +629,7 @@ body:has(.home) {
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgb(6 8 13 / 0.74);
+  background: rgb(7 9 13 / 0.78);
   color: #f3f6fa;
 }
 .home-tv-paused svg {
@@ -617,7 +638,7 @@ body:has(.home) {
   padding: 3.4cqi;
   border-radius: 50%;
   border: 1px solid rgb(243 246 250 / 0.4);
-  background: rgb(6 8 13 / 0.6);
+  background: #07090d;
 }
 
 /* ---------- Phone depiction (product UI, chrome font) ---------- */
@@ -627,7 +648,6 @@ body:has(.home) {
   border-radius: 22px;
   border: 1px solid var(--home-hair-strong);
   background: var(--home-panel);
-  box-shadow: 0 40px 70px -30px rgb(0 0 0 / 0.95);
 }
 .home-phone-bar {
   display: flex;
@@ -702,7 +722,8 @@ body:has(.home) {
   color: var(--ds-on-accent);
 }
 .home-chip-btn.is-on {
-  box-shadow: 0 0 0 3px #6c9bf540;
+  outline: 2px solid #6c9bf566;
+  outline-offset: 2px;
 }
 .home-phone .home-chip-btn {
   min-height: 11cqi;
@@ -711,42 +732,46 @@ body:has(.home) {
   font-size: 4.4cqi;
 }
 
-/* ---------- The day: three chapters, three compositions ---------- */
+/* ---------- The day: a running order of timed rows ---------- */
 .home-day {
-  padding: 96px var(--home-gutter) 48px;
+  padding: 96px var(--home-gutter) 40px;
   border-top: 1px solid var(--home-hair);
-  background: var(--home-ink-2);
 }
 .home-chapters {
   display: grid;
-  gap: 104px;
-  margin: 64px 0 0;
+  margin: 56px 0 0;
   padding: 0;
   list-style: none;
 }
 .home-chapter {
   display: grid;
-  gap: 32px;
-  align-items: center;
+  gap: 20px;
   min-width: 0;
+  padding: 32px 0 72px;
+  border-top: 1px solid var(--home-hair-strong);
+}
+.home-chapter-time b {
+  font-size: 34px;
 }
 .home-chapter h3 {
-  margin-top: 14px;
   font-size: clamp(23px, 3.4vw, 34px);
   font-weight: 800;
   line-height: 1.4;
 }
+.home-chapter-copy {
+  min-width: 0;
+}
 .home-chapter-text {
   margin-top: 12px;
-  max-width: 46ch;
+  max-width: 48ch;
   color: var(--ds-muted);
   font-size: 16.5px;
   line-height: 1.9;
 }
 .home-facts {
   display: grid;
-  margin: 22px 0 0;
-  max-width: 46ch;
+  margin: 20px 0 0;
+  max-width: 48ch;
 }
 .home-facts div {
   display: grid;
@@ -766,6 +791,7 @@ body:has(.home) {
 .home-chapter-art {
   container-type: inline-size;
   min-width: 0;
+  margin-top: 12px;
 }
 .home-art {
   position: relative;
@@ -821,20 +847,20 @@ body:has(.home) {
     padding-bottom: 14cqi;
   }
   .home-art-control .home-tv {
-    width: 80%;
+    width: 78%;
     margin-inline-start: auto; /* RTL: the TV sits left, the remote overlaps on the right */
   }
   .home-remote {
     position: absolute;
     inset-inline-start: 0;
     bottom: 0;
-    width: 40%;
+    width: 38%;
     margin: 0;
   }
   .home-link-path {
     display: block;
     position: absolute;
-    right: 33%;
+    right: 31%;
     bottom: 26%;
     width: 13%;
     fill: none;
@@ -862,7 +888,6 @@ body:has(.home) {
   border: 10px solid #030407;
   outline: 1px solid var(--home-hair-strong);
   background: #0f1c33;
-  box-shadow: 0 60px 100px -50px rgb(0 0 0 / 0.95);
 }
 .home-slide {
   display: grid;
@@ -905,7 +930,6 @@ body:has(.home) {
   border-radius: 16px;
   border: 1px solid var(--home-hair-strong);
   background: var(--home-panel);
-  box-shadow: 0 40px 70px -35px rgb(0 0 0 / 0.95);
 }
 .home-files {
   display: grid;
@@ -979,7 +1003,7 @@ body:has(.home) {
 }
 .home-thumbs li.is-current {
   border-color: var(--ds-accent);
-  box-shadow: 0 0 0 2px #6c9bf540;
+  outline: 1px solid var(--ds-accent);
 }
 .home-thumbs li.is-current span {
   color: var(--ds-accent-strong);
@@ -995,21 +1019,21 @@ body:has(.home) {
     padding-bottom: 4cqi;
   }
   .home-stage-screen {
-    width: 70%;
-    margin: 0 auto;
+    width: 68%;
+    margin: 0 auto 0 0; /* RTL: the theatre screen sits left, the files list on the right */
   }
   .home-files {
     position: absolute;
     z-index: 2;
-    top: 7cqi;
+    top: 6cqi;
     inset-inline-start: 0;
     width: 29%;
   }
   .home-presenter {
     position: relative;
     z-index: 3;
-    width: 62%;
-    margin: -5cqi 6% 0 auto; /* RTL: docked under the screen, offset toward the left */
+    width: 60%;
+    margin: -5cqi auto 0 4%; /* docked under the theatre screen, on the left */
   }
   .home-thumbs li {
     font-size: 10.5px;
@@ -1023,7 +1047,7 @@ body:has(.home) {
   }
 }
 
-/* Scheduling: a rundown sheet for next week, with the publish log layered behind it. */
+/* Scheduling: a rundown sheet for next week, with the publish log beside it. */
 .home-art-rundown {
   display: grid;
   gap: 14px;
@@ -1101,6 +1125,7 @@ body:has(.home) {
   display: grid;
   gap: 8px;
   justify-items: start;
+  align-content: start;
   padding: 14px 16px;
   background: var(--home-panel-2);
 }
@@ -1116,23 +1141,12 @@ body:has(.home) {
   min-width: 3em;
   color: var(--ds-faint);
 }
-@container (min-width: 560px) {
+@container (min-width: 620px) {
   .home-art-rundown {
-    display: block;
-    padding-top: 150px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: start;
   }
-  .home-history {
-    position: absolute;
-    top: 0;
-    inset-inline-end: 0;
-    width: 48%;
-    padding-bottom: 60px;
-  }
-  .home-rundown {
-    position: relative;
-    z-index: 1;
-    width: 84%;
-  }
+  /* RTL: the history (first in source) sits right, the week sheet takes the wider left. */
   .home-rundown li {
     grid-template-columns: 5em 4.4em minmax(0, 1fr) auto;
     grid-template-areas: 'day at what state';
@@ -1142,22 +1156,28 @@ body:has(.home) {
 /* ---------- Closing statement ---------- */
 .home-close {
   display: grid;
-  justify-items: center;
-  gap: 18px;
-  padding: 112px var(--home-gutter) 104px;
+  gap: 20px;
+  padding: 96px var(--home-gutter) 88px;
   border-top: 1px solid var(--home-hair);
-  text-align: center;
+}
+.home-close h2 {
+  font-size: clamp(30px, 6.4vw, 58px);
+  font-weight: 800;
+  line-height: 1.35;
 }
 .home-close h2 span {
   display: block;
 }
-.home-close h2 {
-  font-size: clamp(30px, 6.4vw, 60px);
-  font-weight: 800;
-  line-height: 1.35;
+.home-close h2 span + span {
+  color: var(--ds-accent-strong);
+}
+.home-close-aside {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
 }
 .home-close p {
-  max-width: 52ch;
+  max-width: 48ch;
   color: var(--ds-muted);
   font-size: clamp(16px, 2vw, 17.5px);
   line-height: 1.9;
@@ -1165,8 +1185,9 @@ body:has(.home) {
 .home-close-link {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
   min-height: 44px;
-  padding: 0 6px;
+  padding: 0 2px;
   color: var(--ds-accent-strong);
   font-weight: 700;
   text-underline-offset: 6px;
@@ -1175,14 +1196,13 @@ body:has(.home) {
 /* ---------- Makers (placeholder: names only), set like closing credits ---------- */
 .home-makers {
   display: grid;
-  justify-items: center;
-  padding: 64px var(--home-gutter) 80px;
+  gap: 16px;
+  padding: 48px var(--home-gutter) 64px;
   border-top: 1px solid var(--home-hair);
-  text-align: center;
 }
 .home-makers h2 {
   color: var(--ds-muted);
-  font-size: clamp(17px, 2.4vw, 19px);
+  font-size: clamp(16px, 2.2vw, 18px);
   font-weight: 700;
   /* Fully vocalised wordmark in the heading: room for harakat above and below. */
   line-height: 1.7;
@@ -1190,25 +1210,24 @@ body:has(.home) {
 .home-makers-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  width: min(100%, 460px);
-  margin: 18px 0 0;
+  width: min(100%, 520px);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 .home-maker {
   display: flex;
   align-items: center;
-  justify-content: center;
-  min-height: 84px;
-  padding: 16px;
-  border-radius: var(--ds-radius);
-  border: 1px solid var(--home-hair-strong);
-  background: var(--home-panel);
-  font-size: 22px;
+  min-height: 72px;
+  padding: 12px 0;
+  border-top: 1px solid var(--home-hair-strong);
+  font-size: 24px;
   font-weight: 800;
   overflow-wrap: anywhere;
-  text-align: center;
+}
+.home-maker + .home-maker {
+  padding-inline-start: 20px;
+  border-inline-start: 1px solid var(--home-hair);
 }
 .home-footer {
   align-items: center;
@@ -1231,33 +1250,55 @@ body:has(.home) {
   .home-console {
     padding: 20px 22px;
   }
+  .home-runorder ol {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0 24px;
+  }
 }
 @media (min-width: 1000px) {
   .home-hero {
     grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: 32px;
     align-items: end;
-    padding-top: 88px;
-    padding-bottom: 72px;
+    padding-top: 56px;
+    padding-bottom: 40px;
   }
   .home-hero-copy {
-    grid-column: 1 / span 8;
+    grid-column: 1 / span 7;
   }
   .home-hero-aside {
-    grid-column: 9 / span 4;
-    padding-bottom: 12px;
+    grid-column: 8 / span 5;
+    padding-bottom: 10px;
   }
-  .home-hero h1 {
-    font-size: clamp(56px, 6.2vw, 86px);
+  .home-runorder {
+    grid-column: 1 / -1;
+    margin-top: 24px;
   }
-  .home-signal {
-    --cx: max(30%, calc(50% - 260px));
-    --cy: 1010px;
+  .home-studio-sec {
+    padding-top: 48px;
+  }
+  .home-studio-head {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: 48px;
+    max-width: none;
+    align-items: end;
+  }
+  .home-studio-head h2 {
+    grid-column: 1;
+    font-size: clamp(30px, 2.9vw, 38px);
+  }
+  .home-studio-head > .home-stamp {
+    grid-column: 1;
+  }
+  .home-studio-head > p:not(.home-stamp) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: end;
   }
   .home-studio {
     grid-template-columns: minmax(0, 5fr) 64px minmax(0, 7fr);
     align-items: center;
-    margin-top: 44px;
+    margin-top: 32px;
   }
   .home-wire {
     height: 40px;
@@ -1276,49 +1317,63 @@ body:has(.home) {
     margin: -3.5px 0 0;
   }
   .home-day {
-    padding-top: 128px;
+    padding-top: 120px;
   }
   .home-chapters {
-    gap: 152px;
-    margin-top: 88px;
+    margin-top: 72px;
   }
-  .home-ch-control {
-    grid-template-columns: minmax(0, 4.2fr) minmax(0, 7.8fr);
-    gap: 56px;
+  /* Each row: a sticky timecode column, then copy (title | text and facts), then the art. */
+  .home-chapter {
+    grid-template-columns: 180px minmax(0, 1fr);
+    column-gap: 48px;
+    row-gap: 40px;
+    padding: 40px 0 104px;
   }
-  .home-ch-stage .home-chapter-copy {
+  .home-chapter-time {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    position: sticky;
+    top: 24px;
+    align-self: start;
+    display: grid;
+    gap: 6px;
+  }
+  .home-chapter-time b {
+    font-size: 44px;
+  }
+  .home-chapter-time span {
+    margin: 0;
+  }
+  .home-chapter-copy {
+    grid-column: 2;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 64px;
-    align-items: end;
+    column-gap: 56px;
+    align-items: start;
   }
-  .home-ch-stage .home-chapter-copy > :is(.home-stamp, h3) {
+  .home-chapter-copy > h3 {
     grid-column: 1;
-  }
-  .home-ch-stage .home-chapter-copy > :is(.home-chapter-text, .home-facts) {
-    grid-column: 2;
-  }
-  .home-ch-stage .home-chapter-copy > .home-chapter-text {
     grid-row: 1 / span 2;
-    align-self: end;
   }
-  .home-ch-stage .home-chapter-art {
-    margin-top: 24px;
-  }
-  .home-ch-rundown {
-    grid-template-columns: minmax(0, 7.4fr) minmax(0, 4.6fr);
-    gap: 64px;
-  }
-  .home-ch-rundown .home-chapter-art {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .home-ch-rundown .home-chapter-copy {
+  .home-chapter-copy > .home-chapter-text {
     grid-column: 2;
-    grid-row: 1;
+    margin-top: 0;
+  }
+  .home-chapter-copy > .home-facts {
+    grid-column: 2;
+  }
+  .home-chapter-art {
+    grid-column: 2;
+    margin-top: 0;
+  }
+  .home-ch-control .home-chapter-art {
+    max-width: 860px;
   }
   .home-close {
-    padding-block: 160px 150px;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: 48px;
+    align-items: end;
+    padding-block: 140px 128px;
   }
 }
 
@@ -1332,9 +1387,6 @@ body:has(.home) {
   .home-motion [data-reveal]:not(.is-in) {
     opacity: 0;
     transform: translateY(24px);
-  }
-  .home-signal-pulse {
-    animation: home-ring 6s cubic-bezier(0.2, 0.6, 0.3, 1) 0.8s 3;
   }
   .home-tv-out {
     animation: home-msg-out 0.38s var(--ds-ease) both;
@@ -1364,16 +1416,6 @@ body:has(.home) {
 @media (prefers-reduced-motion: no-preference) and (min-width: 1000px) {
   .home-wire-pulse {
     animation-name: home-wire-h;
-  }
-}
-@keyframes home-ring {
-  from {
-    opacity: 0.45;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(4.8);
   }
 }
 @keyframes home-msg-out {
@@ -1430,7 +1472,7 @@ body:has(.home) {
   }
   100% {
     opacity: 0;
-    transform: translateY(33px);
+    transform: translateY(29px);
   }
 }
 @keyframes home-wire-h {

@@ -291,14 +291,46 @@ function SchoolIdentityFields({ title }: { title: string }) {
   );
 }
 
+/** The settings dialog: the same three parts as the «الشاشات والإعدادات» workspace. */
 export function SettingsModal() {
-  const { data, run, busy, template, selectScreen, notify } = useAdmin();
+  return (
+    <>
+      <SchoolIdentityFields title="إعدادات المدرسة" />
+      <ScreensManager />
+      <StorageCleanup />
+    </>
+  );
+}
+
+/**
+ * «الشاشات والإعدادات» workspace (admin): the screens manager is the main column; school identity
+ * and storage sit beside it. Same controls, confirmations and API calls as the dialog.
+ */
+export function SettingsWorkspace() {
+  return (
+    <div className="cs-settings-layout">
+      <section className="cs-settings-panel cs-settings-screens" aria-label="الشاشات">
+        <ScreensManager />
+      </section>
+      <div className="cs-settings-side">
+        <section className="cs-settings-panel" aria-label="هوية المدرسة">
+          <SchoolIdentityFields title="هوية المدرسة" />
+        </section>
+        <section className="cs-settings-panel" aria-label="التخزين">
+          <StorageCleanup />
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function ScreensManager() {
+  const { data, run, busy, template, selectScreen } = useAdmin();
   const [newScreen, setNewScreen] = useState('');
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   return (
     <>
-      <SchoolIdentityFields title="إعدادات المدرسة" />
-      <h2 style={{ marginTop: 28 }}>الشاشات</h2>
+      <h2 className="cs-settings-title">الشاشات</h2>
       <p>لكل شاشة محتواها وقالبها وأجهزتها. تُربط أجهزة التلفزيون بالشاشة المطلوبة عند الربط.</p>
       <div className="screen-list">
         {data?.screens.map((s, index) => (
@@ -357,12 +389,13 @@ export function SettingsModal() {
           </div>
         ))}
       </div>
-      <div className="list-row" style={{ borderBottom: 0 }}>
+      <div className="list-row cs-screen-add" style={{ borderBottom: 0 }}>
         <input
+          aria-label="اسم شاشة جديدة"
           placeholder="اسم شاشة جديدة (مثال: شاشة المعلمين)"
           value={newScreen}
           onChange={(e) => setNewScreen(e.target.value)}
-          style={{ flex: 1, padding: '9px 10px', border: '1px solid #d6e0d8', borderRadius: 8 }}
+          style={{ flex: 1 }}
         />
         <button
           className="button white"
@@ -379,8 +412,15 @@ export function SettingsModal() {
           <Plus size={15} /> إضافة
         </button>
       </div>
+    </>
+  );
+}
 
-      <h2 style={{ marginTop: 28 }}>التخزين</h2>
+function StorageCleanup() {
+  const { run, busy, notify } = useAdmin();
+  return (
+    <>
+      <h2 className="cs-settings-title">التخزين</h2>
       <p>يحذف الصور المرفوعة التي لم تعد مستخدمة في أي منشور أو موضوع أو قالب.</p>
       <button
         className="button white"

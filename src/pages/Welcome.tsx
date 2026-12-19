@@ -24,27 +24,41 @@ const TODAY = {
 };
 
 /**
- * Broadcast signal rings radiating from the studio's screen, behind the hero and the studio.
- * Decorative SVG strokes only; the next section's solid band ends them.
+ * Broadcast timecode ruler under the hero: hairline ticks, a longer tick each "hour", and one
+ * accent playhead at the studio's slot. Decorative SVG strokes only (no gradient, no blur).
  */
 function SignalField() {
-  const rings = [170, 270, 380, 500, 630, 770, 920, 1080, 1250];
+  const ticks = Array.from({ length: 121 }, (_, i) => i * 10);
   return (
-    <svg className="home-signal" viewBox="0 0 2800 2800" aria-hidden="true" focusable="false">
-      {rings.map((r, i) => (
-        <circle
-          key={r}
-          cx="1400"
-          cy="1400"
-          r={r}
-          opacity={+(0.3 - i * 0.028).toFixed(3)}
-          strokeDasharray={i % 2 ? '1 9' : undefined}
+    <svg
+      className="home-signal"
+      viewBox="0 0 1200 28"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {ticks.map((x) => (
+        <line
+          key={x}
+          x1={x}
+          x2={x}
+          y1={x % 120 === 0 ? 4 : x % 60 === 0 ? 12 : 18}
+          y2="28"
+          opacity={x % 120 === 0 ? 0.55 : 0.28}
         />
       ))}
-      <circle className="home-signal-pulse" cx="1400" cy="1400" r="170" />
+      <line className="home-signal-head" x1="1104" x2="1104" y1="0" y2="28" />
     </svg>
   );
 }
+
+/** The day's running order, previewing the page: one slot per moment the story follows. */
+const RUN_ORDER = [
+  { time: '٦:٥٥', period: 'ص', place: 'قبل الطابور', what: 'رسالة الصباح' },
+  { time: '٧:١٥', period: 'ص', place: 'الطابور الصباحي', what: 'التحكم بالشاشة' },
+  { time: '٩:٣٠', period: 'ص', place: 'المسرح المدرسي', what: 'العرض التقديمي' },
+  { time: '١٢:٤٠', period: 'م', place: 'بعد الحصة الخامسة', what: 'جدولة الأسبوع' },
+];
 
 function Chip({ children, primary, on }: { children: ReactNode; primary?: boolean; on?: boolean }) {
   return (
@@ -297,7 +311,6 @@ export default function Welcome() {
 
   return (
     <div className="ds-root home" dir="rtl" lang="ar" ref={rootRef}>
-      <SignalField />
       <header className="pub-header home-header">
         <Link className="pub-brand" to="/">
           <span className="pub-brand-mark" aria-hidden="true">
@@ -359,6 +372,20 @@ export default function Welcome() {
               نسخة تجريبية، والدخول حاليًا لحسابات الطاقم المصرّح لها في المدارس المشاركة.
             </p>
           </div>
+          <div className="home-runorder">
+            <SignalField />
+            <ol aria-label="برنامج اليوم في هذه الصفحة">
+              {RUN_ORDER.map((slot, i) => (
+                <li key={slot.time} className={i === 0 ? 'is-next' : undefined}>
+                  <span className="home-runorder-time">
+                    <b>{slot.time}</b> {slot.period}
+                  </span>
+                  <span className="home-runorder-what">{slot.what}</span>
+                  <small>{slot.place}</small>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
 
         <section
@@ -368,8 +395,7 @@ export default function Welcome() {
           tabIndex={-1}
           ref={studioRef}
         >
-          <span className="home-stage-light" aria-hidden="true" />
-          <header className="home-sec-head">
+          <header className="home-sec-head home-studio-head">
             <p className="home-stamp">
               <b>٦:٥٥</b> ص <span>قبل الطابور</span>
             </p>
@@ -399,10 +425,10 @@ export default function Welcome() {
           <ol className="home-chapters">
             {chapters.map((c) => (
               <li key={c.id} className={'home-chapter home-ch-' + c.id} data-reveal>
+                <p className="home-stamp home-chapter-time">
+                  <b>{c.time}</b> {c.period} <span>{c.place}</span>
+                </p>
                 <div className="home-chapter-copy">
-                  <p className="home-stamp">
-                    <b>{c.time}</b> {c.period} <span>{c.place}</span>
-                  </p>
                   <h3 id={'ch-' + c.id}>{c.title}</h3>
                   <p className="home-chapter-text">{c.text}</p>
                   <dl className="home-facts">
@@ -424,13 +450,16 @@ export default function Welcome() {
           <h2 id="close-title">
             <span>على الشاشة،</span> <span>فقط ما تقرّره أنت.</span>
           </h2>
-          <p>
-            المسودة تبقى مسودة حتى تضغط «نشر على الشاشة»، والمجدول يُنشر في يومه فقط. وما يُعرض الآن
-            تراه وتتحكم به من جوالك.
-          </p>
-          <a className="home-close-link" href="#studio" onClick={jump(studioRef)}>
-            عُد إلى الاستوديو
-          </a>
+          <div className="home-close-aside">
+            <p>
+              المسودة تبقى مسودة حتى تضغط «نشر على الشاشة»، والمجدول يُنشر في يومه فقط. وما يُعرض
+              الآن تراه وتتحكم به من جوالك.
+            </p>
+            <a className="home-close-link" href="#studio" onClick={jump(studioRef)}>
+              عُد إلى الاستوديو
+              <ArrowLeft size={16} aria-hidden="true" />
+            </a>
+          </div>
         </section>
 
         {/* Placeholder: names only, on purpose. No roles or bios until the makers write them. */}

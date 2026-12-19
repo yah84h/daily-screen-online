@@ -17,7 +17,7 @@ import { WORDMARK } from '@/lib/brand';
 import { AdminProvider, useAdmin, type Tab } from './store';
 import { navigation, workspaceHeads } from './navigation';
 import { HomeTab } from './HomeTab';
-import { Modals, SettingsModal } from './Modals';
+import { Modals, SettingsWorkspace } from './Modals';
 import { GuidedTour } from './GuidedTour';
 import { PageHelp } from './PageHelp';
 import { TargetBar } from './shell/TargetBar';
@@ -97,8 +97,10 @@ function revealWhenReady(id: string) {
 }
 
 /**
- * The signed-in control space ("Operate"): a navigation rail (bottom bar on phones), the selected
- * screen as a persistent target bar, a one-line workspace header, then the workspace itself.
+ * The signed-in control space, layout v2: one top command strip (brand and account, the
+ * navigation, then the operated screen's identity with the published thumbnail at the physical
+ * left edge). On phones the strip scrolls away and the navigation is the one fixed bottom row.
+ * Below it: a compact workspace header, then the workspace itself.
  */
 function Studio() {
   const { data, loadError, tab, setTab, setModal, toast, fileInput, reload } = useAdmin();
@@ -189,23 +191,72 @@ function Studio() {
   const [title, purpose] = workspaceHeads[current];
   const inMore = group?.label === 'المزيد' && current !== 'المزيد';
   const isDesign = designTabs.includes(current);
+  const accountMenu = (
+    <details className="ds-account" ref={account}>
+      <summary aria-label="الحساب" data-tour="account">
+        <span className="ds-avatar" aria-hidden="true">
+          {staff?.username?.slice(0, 1) || 'م'}
+        </span>
+        <span className="ds-account-name">{staff?.username || 'حساب المدرسة'}</span>
+      </summary>
+      <div className="ds-account-menu">
+        <b>{staff?.username || 'حساب المدرسة'}</b>
+        {permissions.admin && (
+          <button
+            onClick={() => {
+              account.current?.removeAttribute('open');
+              setModal('school-identity');
+            }}
+          >
+            <School size={16} aria-hidden="true" />
+            تعديل هوية المدرسة
+          </button>
+        )}
+        {permissions.admin && (
+          <a href="/users">
+            <Users size={16} aria-hidden="true" />
+            الحسابات والصلاحيات
+          </a>
+        )}
+        <a href="/password">
+          <KeyRound size={16} aria-hidden="true" />
+          تغيير كلمة المرور
+        </a>
+        <a href="/install">
+          <Smartphone size={16} aria-hidden="true" />
+          الإضافة إلى الشاشة الرئيسية
+        </a>
+        <button type="button" onClick={openTour}>
+          <Compass size={16} aria-hidden="true" />
+          الجولة التعريفية
+        </button>
+        <button onClick={() => void signOut()}>
+          <LogOut size={16} aria-hidden="true" />
+          تسجيل الخروج
+        </button>
+      </div>
+    </details>
+  );
   return (
     <div className="ds-root ds-app cs-app" dir="rtl">
       <a className="ds-skip" href="#studio-content">
         انتقل إلى المحتوى
       </a>
       {fileInput}
-      <aside className="ds-rail">
-        <a className="ds-brand" href="/admin">
-          <span className="ds-brand-mark" aria-hidden="true">
-            <Monitor size={20} />
-          </span>
-          <span className="ds-brand-text">
-            <span className="ds-wordmark">{WORDMARK}</span>
-            <small>{data?.school.name || 'مساحة المدرسة'}</small>
-          </span>
-        </a>
-        <nav className="ds-nav" aria-label="التنقل الرئيسي">
+      <header className="ds-rail cs-strip">
+        <div className="cs-strip-who">
+          <a className="ds-brand" href="/admin">
+            <span className="ds-brand-mark" aria-hidden="true">
+              <Monitor size={20} />
+            </span>
+            <span className="ds-brand-text">
+              <span className="ds-wordmark">{WORDMARK}</span>
+              <small>{data?.school.name || 'مساحة المدرسة'}</small>
+            </span>
+          </a>
+          {accountMenu}
+        </div>
+        <nav className="ds-nav cs-strip-nav" aria-label="التنقل الرئيسي">
           {navigation
             .filter((item) => !('admin' in item && item.admin) || permissions.admin)
             .map((item) => {
@@ -234,51 +285,9 @@ function Studio() {
               );
             })}
         </nav>
-        <details className="ds-account" ref={account}>
-          <summary aria-label="الحساب" data-tour="account">
-            <span className="ds-avatar" aria-hidden="true">
-              {staff?.username?.slice(0, 1) || 'م'}
-            </span>
-            <span className="ds-account-name">{staff?.username || 'حساب المدرسة'}</span>
-          </summary>
-          <div className="ds-account-menu">
-            <b>{staff?.username || 'حساب المدرسة'}</b>
-            {permissions.admin && (
-              <button
-                onClick={() => {
-                  account.current?.removeAttribute('open');
-                  setModal('school-identity');
-                }}
-              >
-                <School size={16} aria-hidden="true" />
-                تعديل هوية المدرسة
-              </button>
-            )}
-            {permissions.admin && (
-              <a href="/users">
-                <Users size={16} aria-hidden="true" />
-                الحسابات والصلاحيات
-              </a>
-            )}
-            <a href="/password">
-              <KeyRound size={16} aria-hidden="true" />
-              تغيير كلمة المرور
-            </a>
-            <a href="/install">
-              <Smartphone size={16} aria-hidden="true" />
-              الإضافة إلى الشاشة الرئيسية
-            </a>
-            <button type="button" onClick={openTour}>
-              <Compass size={16} aria-hidden="true" />
-              الجولة التعريفية
-            </button>
-            <button onClick={() => void signOut()}>
-              <LogOut size={16} aria-hidden="true" />
-              تسجيل الخروج
-            </button>
-          </div>
-        </details>
-      </aside>
+        {/* The operated screen: picker, live status, last publish, published thumbnail (left). */}
+        <TargetBar onStatus={() => navigate('التحكم')} />
+      </header>
       <main className="ds-main cs-main" id="studio-content">
         {!online && (
           <div className="ds-notice">
@@ -294,8 +303,7 @@ function Studio() {
             </button>
           </div>
         )}
-        <TargetBar onStatus={() => navigate('التحكم')} />
-        <header className="cs-head">
+        <header className="cs-head" data-workspace-head={isDesign ? 'design' : current}>
           {inMore && (
             <button type="button" className="ds-back" onClick={() => navigate('المزيد')}>
               <ChevronRight size={18} aria-hidden="true" />
@@ -303,18 +311,18 @@ function Studio() {
             </button>
           )}
           <div className="cs-head-text">
+            {current === 'الرئيسية' && staff?.username && (
+              <p className="cs-greeting">
+                أهلًا، <bdi>{staff.username}</bdi>
+              </p>
+            )}
             <h1 ref={heading} tabIndex={-1}>
               {title}
             </h1>
-            <p>{purpose}</p>
+            <p className="cs-head-purpose">{purpose}</p>
           </div>
           <PageHelp tab={current} onTour={openTour} />
         </header>
-        {current === 'الرئيسية' && staff?.username && (
-          <p className="cs-greeting">
-            أهلًا، <bdi>{staff.username}</bdi>
-          </p>
-        )}
         {current === 'الرئيسية' && invite && (
           <TourInvite onTour={openTour} onDecline={declineTour} />
         )}
@@ -339,11 +347,7 @@ function Studio() {
               {current === 'التحكم' && <RemoteMediaPanel />}
               {permissions.admin && isDesign && <DesignWorkspace />}
               {(current === 'الجدولة' || current === 'السجل') && <PublishingTab />}
-              {permissions.admin && current === 'الشاشات' && (
-                <section className="studio-settings cs-settings">
-                  <SettingsModal />
-                </section>
-              )}
+              {permissions.admin && current === 'الشاشات' && <SettingsWorkspace />}
             </div>
           </Suspense>
         )}
