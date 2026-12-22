@@ -1,0 +1,8 @@
+[workspace]
+resolver = "2"
+members = ["core", "app"]
+default-members = ["core"]
+
+[profile.release]
+strip = true
+lto = "thin"

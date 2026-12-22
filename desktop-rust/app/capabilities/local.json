@@ -1,0 +1,6 @@
+{
+  "identifier": "local",
+  "description": "The built-in waiting and settings page. The TV website gets its own list in main.rs.",
+  "windows": ["main"],
+  "permissions": ["allow-beat", "allow-get-settings", "allow-save-settings", "allow-retry"]
+}
