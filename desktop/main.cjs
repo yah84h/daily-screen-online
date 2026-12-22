@@ -13,6 +13,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { Readable } = require('node:stream');
 const { createDownloader } = require('./downloader.cjs');
+const { createWatchdog, TICK_MS } = require('./watchdog.cjs');
 
 const DEFAULT_URL = 'https://ezaati.com/tv';
 const SCHEME = 'ezaati-media';
@@ -75,6 +76,15 @@ let win = null;
 let config = null;
 let downloader = null;
 let retryTimer = null;
+const watchdog = createWatchdog({
+  onSilent() {
+    log('Page froze: no sign of life for a minute, reloading');
+    if (!win || win.isDestroyed()) return;
+    // A frozen page ignores a normal reload; ending its process makes the screen load again.
+    if (win.webContents.isCrashed()) loadScreen();
+    else win.webContents.forcefullyCrashRenderer();
+  },
+});
 
 function allowedOrigin() {
   try {
@@ -86,6 +96,7 @@ function allowedOrigin() {
 
 function showOffline(reason) {
   if (!win || win.isDestroyed()) return;
+  watchdog.pause();
   void win.loadFile(path.join(__dirname, 'offline.html'), {
     query: { reason: String(reason || ''), url: config.url },
   });
@@ -96,6 +107,7 @@ function showOffline(reason) {
 function loadScreen() {
   clearTimeout(retryTimer);
   if (!win || win.isDestroyed()) return;
+  watchdog.expect();
   win.loadURL(config.url).catch((error) => showOffline(error.code || error.message));
 }
 
@@ -188,6 +200,9 @@ function senderAllowed(event) {
   }
 }
 
+ipcMain.on('screen:beat', (event) => {
+  if (senderAllowed(event)) watchdog.beat();
+});
 ipcMain.handle('media:prepare', async (event, { url, base, kind, id }) => {
   if (!senderAllowed(event)) throw Error('NOT_ALLOWED');
   const entry = await downloader.prepare(url, {
@@ -250,11 +265,13 @@ app.whenReady().then(() => {
     done(trusted && ['fullscreen', 'persistent-storage'].includes(permission));
   });
   createWindow();
+  setInterval(() => watchdog.tick(), TICK_MS);
   // Ctrl+Shift+Q quit · Ctrl+Shift+R reload · Ctrl+Shift+S settings · F11 full screen.
   globalShortcut.register('CommandOrControl+Shift+Q', () => app.quit());
   globalShortcut.register('CommandOrControl+Shift+R', () => loadScreen());
   globalShortcut.register('CommandOrControl+Shift+S', () => {
     clearTimeout(retryTimer);
+    watchdog.pause();
     void win?.loadFile(path.join(__dirname, 'offline.html'), { query: { settings: '1' } });
   });
   globalShortcut.register('F11', () => {

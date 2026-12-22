@@ -11,6 +11,9 @@ if (location.protocol === 'file:') {
     retry: () => ipcRenderer.invoke('screen:retry'),
   });
 } else if (location.origin === origin) {
+  // Proof of life for the freeze detection in main.cjs.
+  ipcRenderer.send('screen:beat');
+  setInterval(() => ipcRenderer.send('screen:beat'), 5000);
   const listeners = new Map();
   ipcRenderer.on('media:progress', (_e, { id, loaded, total }) => listeners.get(id)?.(loaded, total));
   let next = 0;

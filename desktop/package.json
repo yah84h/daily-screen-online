@@ -8,7 +8,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/downloader.test.cjs",
+    "test": "node --test test/downloader.test.cjs test/watchdog.test.cjs",
     "dist": "electron-builder --win nsis portable --x64",
     "dist:mac": "electron-builder --mac dmg zip --universal",
     "dist:linux": "electron-builder --linux deb --x64 --arm64",
@@ -26,6 +26,7 @@
       "main.cjs",
       "preload.cjs",
       "downloader.cjs",
+      "watchdog.cjs",
       "offline.html",
       "package.json"
     ],

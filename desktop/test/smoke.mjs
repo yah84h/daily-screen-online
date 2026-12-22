@@ -1,5 +1,6 @@
 // Starts a built player against a small test site: node smoke.mjs <player data folder> <player> [args]
 // The page must see the bridge, save a video to disk, play it from there and seek in it.
+// Then it freezes on purpose, and the player has to notice and open it again by itself.
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -9,7 +10,10 @@ const video = readFileSync(new URL('../../tests/fixtures/drive-test.webm', impor
 let downloads = 0;
 let finish;
 const result = new Promise((resolve) => (finish = resolve));
-const page = `<!doctype html><title>smoke</title><video muted></video><script type="module">
+let visits = 0;
+let reopened;
+const recovery = new Promise((resolve) => (reopened = resolve));
+const page = () => `<!doctype html><title>smoke</title><video muted></video><script type="module">
 const wait = (target, name) => new Promise((ok, no) => {
   target.addEventListener(name, ok, { once: true });
   target.addEventListener('error', () => no(Error(name + ' failed: ' + target.error?.message)), { once: true });
@@ -35,9 +39,13 @@ try {
   if (!refused) throw Error('a missing file was accepted');
 } catch (error) { result = String(error); }
 await fetch('/result', { method: 'POST', body: result });
+if (${visits} === 1 && result === 'ok') for (;;);
 </script>`;
 const server = createServer((req, res) => {
-  if (req.url === '/tv') return res.setHeader('content-type', 'text/html').end(page);
+  if (req.url === '/tv') {
+    if (++visits > 1) reopened('ok');
+    return res.setHeader('content-type', 'text/html').end(page());
+  }
   if (req.url === '/sample.webm') {
     downloads++;
     return res.setHeader('content-type', 'video/webm').end(video);
@@ -57,11 +65,19 @@ if (existsSync(config) && !process.env.CI) throw Error('Refusing to replace ' + 
 writeFileSync(config, JSON.stringify({ url, kiosk: false }));
 const player = spawn(command, args.map((a) => a.replace('{url}', url)), { stdio: 'inherit' });
 player.on('error', (error) => finish(String(error)));
-player.on('exit', (code) => finish('the player closed by itself: ' + code));
+player.on('exit', (code) => {
+  finish('the player closed by itself: ' + code);
+  reopened('the player closed instead of reloading: ' + code);
+});
 const timer = setTimeout(() => finish('no answer from the player within 90 seconds'), 90000);
 let outcome = await result;
 clearTimeout(timer);
 if (outcome === 'ok' && downloads !== 1) outcome = `downloaded ${downloads} times instead of once`;
+if (outcome === 'ok') {
+  const limit = setTimeout(() => reopened('the frozen page was not reopened within 150 seconds'), 150000);
+  outcome = await recovery;
+  clearTimeout(limit);
+}
 const log = join(folder, 'player.log');
 console.log('Result:', outcome, existsSync(log) ? '\n' + readFileSync(log, 'utf8') : '');
 player.kill();
