@@ -701,11 +701,10 @@ server.listen(port, host, () => {
     const url = `http://${advertisedIP}:${port}/admin`;
     const command =
       process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
-    const child = spawn(
-      command,
-      process.platform === 'win32' ? ['/c', 'start', '', url] : [url],
-      { stdio: 'ignore', detached: true },
-    );
+    const child = spawn(command, process.platform === 'win32' ? ['/c', 'start', '', url] : [url], {
+      stdio: 'ignore',
+      detached: true,
+    });
     child.on('error', () => {});
     child.unref();
   }

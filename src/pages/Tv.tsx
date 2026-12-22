@@ -1,4 +1,5 @@
 import { PeerVideoReceiver } from '@/components/PeerVideoReceiver';
+import '@/web/tv-chrome.css';
 import { reloadDisplay } from '@/lib/reloadDisplay';
 import { RemoteMediaReceiver } from '@/components/RemoteMediaReceiver';
 import { clearShowCache } from '@/lib/assetCache';
