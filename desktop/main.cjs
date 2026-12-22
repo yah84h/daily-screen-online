@@ -39,6 +39,19 @@ function writeConfig(next) {
   fs.writeFileSync(configFile(), JSON.stringify(next, null, 1));
 }
 
+/** Keeps the last problems on disk (userData/player.log), so a TV can be checked afterwards. */
+function log(message) {
+  try {
+    const file = path.join(app.getPath('userData'), 'player.log');
+    if (fs.existsSync(file) && fs.statSync(file).size > 1024 * 1024)
+      fs.renameSync(file, file.replace(/\.log$/, '.old.log'));
+    const line = String(message).replace(/[\r\n]+/g, ' ').slice(0, 2000);
+    fs.appendFileSync(file, new Date().toISOString() + ' ' + line + '\n');
+  } catch {
+    /* A full disk must not take the screen down. */
+  }
+}
+
 // Electron has no login-item support on Linux; GNOME reads ~/.config/autostart instead.
 function enableLinuxAutostart() {
   try {
@@ -106,10 +119,22 @@ function createWindow() {
   win.once('ready-to-show', () => win.show());
   // Recover by itself: network errors, renderer crashes and hangs all reload the screen.
   win.webContents.on('did-fail-load', (_e, code, description, url, isMainFrame) => {
-    if (isMainFrame && code !== -3 && !url.startsWith('file:')) showOffline(description);
+    if (isMainFrame && code !== -3 && !url.startsWith('file:')) {
+      log(`Page failed to load: ${description} (${code})`);
+      showOffline(description);
+    }
   });
-  win.webContents.on('render-process-gone', () => setTimeout(loadScreen, 2000));
-  win.on('unresponsive', () => setTimeout(() => win?.webContents.reload(), 10000));
+  win.webContents.on('render-process-gone', (_e, details) => {
+    log(`Page process gone: ${details.reason} (${details.exitCode})`);
+    setTimeout(loadScreen, 2000);
+  });
+  win.on('unresponsive', () => {
+    log('Page is not responding');
+    setTimeout(() => win?.webContents.reload(), 10000);
+  });
+  win.webContents.on('console-message', (_e, level, message, line, source) => {
+    if (level === 3) log(`Page error: ${message} @ ${source}:${line}`);
+  });
   // Links that open new windows go to the normal browser, never over the TV.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) void shell.openExternal(url);
@@ -205,8 +230,13 @@ app.on('second-instance', () => {
   }
 });
 
+app.on('child-process-gone', (_e, details) =>
+  log(`${details.type} process gone: ${details.reason} (${details.exitCode})`),
+);
+
 app.whenReady().then(() => {
   config = readConfig();
+  log('Started ' + app.getVersion());
   downloader = createDownloader({ dir: path.join(app.getPath('userData'), 'media') });
   protocol.handle(SCHEME, serveMedia);
   // Start at login and keep the screen awake.

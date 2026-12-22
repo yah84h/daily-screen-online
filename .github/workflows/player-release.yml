@@ -1,5 +1,5 @@
 name: Ezaati Player release
-# Builds the Windows player on a real Windows machine and publishes a GitHub release.
+# Builds the Windows player and the Linux packages, and publishes them in a GitHub release.
 # Run it from the Actions tab (Run workflow) or push a tag like player-v1.0.0.
 on:
   workflow_dispatch:
@@ -37,3 +37,22 @@ jobs:
               --title "Ezaati Player $VERSION (Windows)" \
               --notes-file ../RELEASE_NOTES.md
           fi
+
+  linux:
+    needs: windows
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y libarchive-tools
+      - run: npm run dist:linux -- --publish never && npm run dist:arch -- --publish never
+      - name: Add the Linux packages to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "player-v$(node -p "require('./package.json').version")" release/*.deb release/*.pacman --clobber
