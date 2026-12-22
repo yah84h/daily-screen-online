@@ -12,11 +12,21 @@ const emit = () => listeners.forEach((fn) => fn());
 
 function unlock() {
   for (const el of blocked) {
+    // A removed element can still make sound, with nothing on screen to stop it.
+    if (!el.isConnected) continue;
     el.muted = false;
     void el.play().catch(() => {});
   }
   blocked.clear();
   emit();
+}
+
+/**
+ * play() also rejects when the element is paused or removed before it starts. Only a real
+ * autoplay block on an element still on screen may be answered by playing it again.
+ */
+export function autoplayBlocked(el: HTMLMediaElement, error: unknown) {
+  return el.isConnected && (error as DOMException | undefined)?.name === 'NotAllowedError';
 }
 
 /** Mark a media element as muted only because the browser blocked sound. */

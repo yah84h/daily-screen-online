@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -12,7 +13,7 @@ import { initialContent, type Content } from '@/lib/types';
 import '@/show.css';
 import { GraduationCap } from 'lucide-react';
 import { useShowHost, type ShowPlayback } from '@/lib/show';
-import { soundBlocked, soundReleased } from '@/lib/sound';
+import { autoplayBlocked, soundBlocked, soundReleased } from '@/lib/sound';
 import { useTransitionClips } from '@/lib/transitions';
 import { TransitionOverlay, type TransitionPhase } from './TransitionOverlay';
 import { endRule, partKey, showReadiness, showSteps } from '../../local-test/show-state.mjs';
@@ -384,7 +385,9 @@ function ShowMusic({
     const target = on ? volume : 0;
     if (on && el.paused) {
       el.volume = 0;
-      el.play().catch(() => soundBlocked(el));
+      el.play().catch((error) => {
+        if (autoplayBlocked(el, error)) soundBlocked(el);
+      });
     }
     // A short fade so it never cuts in or out abruptly.
     const start = el.volume;
@@ -399,7 +402,15 @@ function ShowMusic({
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
   }, [on, volume, src]);
-  useEffect(() => () => soundReleased(audio.current!), []);
+  // Layout cleanup runs while the element is still known, before it leaves the page.
+  useLayoutEffect(() => {
+    const el = audio.current;
+    if (!el) return;
+    return () => {
+      el.pause();
+      soundReleased(el);
+    };
+  }, [src]);
   if (!src) return null;
   return <audio ref={audio} className="show-music" src={src} loop preload="auto" />;
 }
@@ -417,7 +428,7 @@ function savedVolume() {
   }
 }
 
-function ShowVideo({
+export function ShowVideo({
   src,
   command,
   onReport,
@@ -440,6 +451,15 @@ function ShowVideo({
   const finished = useRef(false);
   const video = useRef<HTMLVideoElement>(null);
   const [mountedAt] = useState(Date.now());
+  // Leaving the screen always stops the video for good.
+  useLayoutEffect(() => {
+    const el = video.current;
+    if (!el) return;
+    return () => {
+      el.pause();
+      soundReleased(el);
+    };
+  }, []);
   useEffect(() => {
     const el = video.current;
     if (!frozen || !el) return;
@@ -448,7 +468,8 @@ function ShowVideo({
   }, [frozen]);
   // Kiosk launches allow sound; if a browser blocks it, play silently rather than not at all.
   const start = (element: HTMLVideoElement) =>
-    element.play().catch(() => {
+    element.play().catch((error) => {
+      if (!autoplayBlocked(element, error)) return;
       soundBlocked(element);
       void element.play().catch(() => {});
     });

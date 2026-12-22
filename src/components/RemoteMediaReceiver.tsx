@@ -55,7 +55,10 @@ export function RemoteMediaReceiver({ screen, token }: { screen: string; token: 
       } else if (command.action === 'play' || command.action === 'pause') {
         document.querySelectorAll<HTMLMediaElement>('.tv video,.tv audio').forEach((media) => {
           if (command.action === 'pause') media.pause();
-          else setTimeout(() => void media.play().catch(() => {}), 0);
+          else
+            setTimeout(() => {
+              if (media.isConnected) void media.play().catch(() => {});
+            }, 0);
         });
       } else
         window.dispatchEvent(
