@@ -8,10 +8,12 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/downloader.test.cjs",
+    "test": "node --test test/downloader.test.cjs test/watchdog.test.cjs",
     "dist": "electron-builder --win nsis portable --x64",
     "dist:mac": "electron-builder --mac dmg zip --universal",
-    "dist:linux": "electron-builder --linux deb AppImage --x64"
+    "dist:linux": "electron-builder --linux deb --x64 --arm64",
+    "dist:arch": "electron-builder --linux pacman --x64 --arm64",
+    "dist:appimage": "electron-builder --linux AppImage --x64 --arm64"
   },
   "devDependencies": {
     "electron": "33.2.1",
@@ -24,6 +26,7 @@
       "main.cjs",
       "preload.cjs",
       "downloader.cjs",
+      "watchdog.cjs",
       "offline.html",
       "package.json"
     ],
@@ -64,6 +67,19 @@
       "maintainer": "Ezaati <noreply@ezaati.com>",
       "category": "Education",
       "artifactName": "EzaatiPlayer-linux-${version}-${arch}.${ext}"
+    },
+    "pacman": {
+      "depends": [
+        "gtk3",
+        "nss",
+        "alsa-lib",
+        "libnotify",
+        "libxss",
+        "libxtst",
+        "libsecret",
+        "xdg-utils",
+        "at-spi2-core"
+      ]
     },
     "dmg": {
       "title": "Ezaati Player"

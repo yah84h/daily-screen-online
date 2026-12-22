@@ -12,4 +12,9 @@ Slides become still images, as on Windows. Fonts that are not installed are subs
 
 ## TV player
 
-On a Linux machine: `cd desktop && npm ci && npm run dist:linux`, then `sudo apt install ./release/EzaatiPlayer-linux-*.deb`. Prefer the `.deb`; the AppImage also needs FUSE 2. The player adds itself to GNOME autostart on first run.
+On a Linux machine: `cd desktop && npm ci && npm run dist:linux`. This makes two packages in `desktop/release/`:
+
+- `...-amd64.deb` for normal Intel/AMD PCs
+- `...-arm64.deb` for ARM computers
+
+Install the right one with `sudo apt install ./EzaatiPlayer-linux-1.0.0-amd64.deb`. The player adds itself to GNOME autostart on first run. For other distributions, `npm run dist:appimage` makes an AppImage, which needs FUSE 2.

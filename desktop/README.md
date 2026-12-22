@@ -1,10 +1,10 @@
-# Ezaati Player (Windows)
+# Ezaati Player (Windows, Mac and Linux)
 
 Full-screen kiosk player for `https://ezaati.com/tv`.
 
 - **Install:** run `Ezaati Player Setup 1.0.0.exe` (or the portable `.exe`, which needs no install). Because the installer isn't signed, Windows SmartScreen warns on first run: click *More info → Run anyway*.
 - Starts with Windows, stays full-screen, and keeps the screen awake.
-- Reloads by itself after crashes and hangs. When offline, it shows a waiting screen and retries every 15 seconds.
+- Reloads by itself after crashes, and when the page freezes for a minute. When offline, it shows a waiting screen and retries every 15 seconds.
 - Saves TV media (Google Drive videos, playlist media, background audio) to disk once and plays it from there. There's no browser size limit and no 4 MB proxy chunks. Files live in `%APPDATA%\Ezaati Player\media`.
 
 | Key | Action |
@@ -14,7 +14,13 @@ Full-screen kiosk player for `https://ezaati.com/tv`.
 | F11 | Toggle full screen |
 | Ctrl+Shift+Q | Quit |
 
+Problems are written to `player.log` in the player's data folder (`%APPDATA%\Ezaati Player`, or `~/.config/Ezaati Player` on Linux).
+
 Build (from macOS or Windows): `cd desktop && npm install && npm run dist` → `desktop/release/`.
+
+Build for Arch Linux: `npm run dist:arch` makes `x64` and `aarch64` packages. Install with `sudo pacman -U ./EzaatiPlayer-linux-1.0.0-aarch64.pacman`.
+
+Build for Debian and Ubuntu: `npm run dist:linux` makes an `amd64` `.deb` for normal PCs and an `arm64` one for ARM computers. Install with `sudo apt install ./EzaatiPlayer-linux-1.0.0-amd64.deb`.
 
 ## Download retention
 

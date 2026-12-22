@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-beat"
+description = "Enables the beat command without any pre-configured scope."
+commands.allow = ["beat"]
+
+[[permission]]
+identifier = "deny-beat"
+description = "Denies the beat command without any pre-configured scope."
+commands.deny = ["beat"]

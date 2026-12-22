@@ -13,6 +13,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { Readable } = require('node:stream');
 const { createDownloader } = require('./downloader.cjs');
+const { createWatchdog, TICK_MS } = require('./watchdog.cjs');
 
 const DEFAULT_URL = 'https://ezaati.com/tv';
 const SCHEME = 'ezaati-media';
@@ -39,6 +40,19 @@ function writeConfig(next) {
   fs.writeFileSync(configFile(), JSON.stringify(next, null, 1));
 }
 
+/** Keeps the last problems on disk (userData/player.log), so a TV can be checked afterwards. */
+function log(message) {
+  try {
+    const file = path.join(app.getPath('userData'), 'player.log');
+    if (fs.existsSync(file) && fs.statSync(file).size > 1024 * 1024)
+      fs.renameSync(file, file.replace(/\.log$/, '.old.log'));
+    const line = String(message).replace(/[\r\n]+/g, ' ').slice(0, 2000);
+    fs.appendFileSync(file, new Date().toISOString() + ' ' + line + '\n');
+  } catch {
+    /* A full disk must not take the screen down. */
+  }
+}
+
 // Electron has no login-item support on Linux; GNOME reads ~/.config/autostart instead.
 function enableLinuxAutostart() {
   try {
@@ -62,6 +76,26 @@ let win = null;
 let config = null;
 let downloader = null;
 let retryTimer = null;
+const watchdog = createWatchdog({
+  onSilent(times) {
+    if (!win || win.isDestroyed()) return;
+    if (times > 1) {
+      log('The screen did not come back, restarting the player');
+      app.relaunch();
+      app.exit(0);
+      return;
+    }
+    log('Page froze: no sign of life for a minute, reloading');
+    // A frozen page ignores reload() and forcefullyCrashRenderer(). Ending its process works,
+    // and render-process-gone then opens the screen again.
+    try {
+      process.kill(win.webContents.getOSProcessId(), 'SIGKILL');
+    } catch (error) {
+      log('Could not end the frozen page: ' + error.message);
+      loadScreen();
+    }
+  },
+});
 
 function allowedOrigin() {
   try {
@@ -73,6 +107,7 @@ function allowedOrigin() {
 
 function showOffline(reason) {
   if (!win || win.isDestroyed()) return;
+  watchdog.pause();
   void win.loadFile(path.join(__dirname, 'offline.html'), {
     query: { reason: String(reason || ''), url: config.url },
   });
@@ -83,6 +118,7 @@ function showOffline(reason) {
 function loadScreen() {
   clearTimeout(retryTimer);
   if (!win || win.isDestroyed()) return;
+  watchdog.expect();
   win.loadURL(config.url).catch((error) => showOffline(error.code || error.message));
 }
 
@@ -106,10 +142,22 @@ function createWindow() {
   win.once('ready-to-show', () => win.show());
   // Recover by itself: network errors, renderer crashes and hangs all reload the screen.
   win.webContents.on('did-fail-load', (_e, code, description, url, isMainFrame) => {
-    if (isMainFrame && code !== -3 && !url.startsWith('file:')) showOffline(description);
+    if (isMainFrame && code !== -3 && !url.startsWith('file:')) {
+      log(`Page failed to load: ${description} (${code})`);
+      showOffline(description);
+    }
   });
-  win.webContents.on('render-process-gone', () => setTimeout(loadScreen, 2000));
-  win.on('unresponsive', () => setTimeout(() => win?.webContents.reload(), 10000));
+  win.webContents.on('render-process-gone', (_e, details) => {
+    log(`Page process gone: ${details.reason} (${details.exitCode})`);
+    setTimeout(loadScreen, 2000);
+  });
+  win.on('unresponsive', () => {
+    log('Page is not responding');
+    setTimeout(() => win?.webContents.reload(), 10000);
+  });
+  win.webContents.on('console-message', (_e, level, message, line, source) => {
+    if (level === 3) log(`Page error: ${message} @ ${source}:${line}`);
+  });
   // Links that open new windows go to the normal browser, never over the TV.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) void shell.openExternal(url);
@@ -163,6 +211,9 @@ function senderAllowed(event) {
   }
 }
 
+ipcMain.on('screen:beat', (event) => {
+  if (senderAllowed(event)) watchdog.beat();
+});
 ipcMain.handle('media:prepare', async (event, { url, base, kind, id }) => {
   if (!senderAllowed(event)) throw Error('NOT_ALLOWED');
   const entry = await downloader.prepare(url, {
@@ -205,8 +256,13 @@ app.on('second-instance', () => {
   }
 });
 
+app.on('child-process-gone', (_e, details) =>
+  log(`${details.type} process gone: ${details.reason} (${details.exitCode})`),
+);
+
 app.whenReady().then(() => {
   config = readConfig();
+  log('Started ' + app.getVersion());
   downloader = createDownloader({ dir: path.join(app.getPath('userData'), 'media') });
   protocol.handle(SCHEME, serveMedia);
   // Start at login and keep the screen awake.
@@ -220,11 +276,13 @@ app.whenReady().then(() => {
     done(trusted && ['fullscreen', 'persistent-storage'].includes(permission));
   });
   createWindow();
+  setInterval(() => watchdog.tick(), TICK_MS);
   // Ctrl+Shift+Q quit · Ctrl+Shift+R reload · Ctrl+Shift+S settings · F11 full screen.
   globalShortcut.register('CommandOrControl+Shift+Q', () => app.quit());
   globalShortcut.register('CommandOrControl+Shift+R', () => loadScreen());
   globalShortcut.register('CommandOrControl+Shift+S', () => {
     clearTimeout(retryTimer);
+    watchdog.pause();
     void win?.loadFile(path.join(__dirname, 'offline.html'), { query: { settings: '1' } });
   });
   globalShortcut.register('F11', () => {

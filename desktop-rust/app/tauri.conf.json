@@ -1,0 +1,18 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Ezaati Player Rust",
+  "version": "1.0.0",
+  "identifier": "com.ezaati.player.rust",
+  "build": { "frontendDist": "ui" },
+  "app": { "windows": [], "security": { "capabilities": ["local"] } },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "category": "Education",
+    "icon": ["icons/icon.png", "icons/icon.ico"],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": { "installMode": "currentUser" }
+    }
+  }
+}

@@ -1,7 +1,7 @@
-import { soundBlocked } from '@/lib/sound';
+import { autoplayBlocked, soundBlocked, soundReleased } from '@/lib/sound';
 import { useDevicePlayback } from '@/lib/devicePlayback';
 import { useCacheTask } from '@/lib/cacheStatus';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 export function MediaVideo({
   src,
   sound,
@@ -24,6 +24,15 @@ export function MediaVideo({
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   useCacheTask(waiting ? { label: 'تجهيز أول ١٠ ثوانٍ من الفيديو', loaded: 0, total: 0 } : null);
+  // Leaving the screen always stops the video for good.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    return () => {
+      el.pause();
+      soundReleased(el);
+    };
+  }, []);
   useEffect(() => {
     if (ref.current) ref.current.volume = device.volume;
   }, [device.volume]);
@@ -41,8 +50,8 @@ export function MediaVideo({
       if (started || !active || device.paused) return;
       started = true;
       setWaiting(false);
-      v.play().catch(async () => {
-        if (!active) return;
+      v.play().catch(async (error) => {
+        if (!active || !autoplayBlocked(v, error)) return;
         if (sound) soundBlocked(v);
         else v.muted = true;
         setAction(true);
