@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ChevronLeft, CircleHelp, Compass } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
+import { SIMPLE_PATH } from '@/lib/simpleMode';
 import { useAdmin, type Tab } from '../store';
 import { moreGroups, type MoreItem } from '../navigation';
 
@@ -37,7 +38,7 @@ export function MoreHub({
     return (
       <li key={item.key}>
         {item.href ? (
-          item.href === '/news' ? (
+          item.href === '/news' || item.href === SIMPLE_PATH ? (
             <Link to={item.href}>{body}</Link>
           ) : (
             <a href={item.href}>{body}</a>

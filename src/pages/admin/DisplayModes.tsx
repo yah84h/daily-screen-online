@@ -207,7 +207,7 @@ export function DisplayModes() {
 }
 
 /** Styled, accessible replacement for window.confirm when leaving a live presentation. */
-function LeavePresentationConfirm({
+export function LeavePresentationConfirm({
   target,
   legacy,
   onCancel,

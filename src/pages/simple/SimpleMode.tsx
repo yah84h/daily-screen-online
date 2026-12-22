@@ -1,0 +1,459 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Check,
+  ChevronDown,
+  Clock,
+  Image as ImageIcon,
+  ImagePlus,
+  LayoutGrid,
+  LogOut,
+  Pencil,
+  PanelsTopLeft,
+  Presentation,
+  Send,
+  Type,
+  WifiOff,
+} from 'lucide-react';
+import { DailyMedia } from '@/components/DailyMedia';
+import { Screen } from '@/components/Screen';
+import * as api from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { uploadMedia } from '@/lib/media';
+import { rememberSimple } from '@/lib/simpleMode';
+import { withDisplayMode } from '@/lib/slideshow';
+import { LeavePresentationConfirm, isPresentationMode, modeName } from '../admin/DisplayModes';
+import { Modals } from '../admin/Modals';
+import { onlineCount } from '../admin/shell/TargetBar';
+import { useAdmin } from '../admin/store';
+import { useReadyToPublish } from '../admin/studio/PublishBar';
+import './simple.css';
+
+const ACCEPT =
+  'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/x-m4v,video/webm,.mp4,.m4v,.webm,.gif';
+
+/** The only three views offered here. Everything else belongs to the full control space. */
+const views = [
+  ['daily', 'صورة ونص', PanelsTopLeft],
+  ['media', 'صورة فقط', ImageIcon],
+  ['loop', 'الساعة والحصص', Clock],
+] as const;
+type View = (typeof views)[number][0];
+const isView = (mode: string): mode is View => views.some(([id]) => id === mode);
+
+/**
+ * «الوضع البسيط»: one page for everyday use. Change the photo, the name or the view, see it in
+ * the preview, press publish. It edits the same draft as the full control space (one shared
+ * store), so moving between the two keeps unsaved work. Nothing reaches the TV before «نشر».
+ */
+export default function SimpleMode() {
+  const {
+    data,
+    loadError,
+    reload,
+    selectScreen,
+    setModal,
+    content,
+    edit,
+    template,
+    setTemplate,
+    dirty,
+    templateDirty,
+    busy,
+    toast,
+    run,
+    publishScreen,
+    fileInput,
+  } = useAdmin();
+  const { permissions, staff, signOut } = useAuth();
+  const navigate = useNavigate();
+  const ready = useReadyToPublish();
+  const picker = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [confirming, setConfirming] = useState('');
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
+  const [online, setOnline] = useState(navigator.onLine);
+  const staffId = staff?.id;
+
+  useEffect(() => rememberSimple(staffId, true), [staffId]);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+  const cancelConfirm = useCallback(() => setConfirming(''), []);
+
+  const mode = template.displayMode || 'daily';
+  const applied = data?.screen.template.displayMode || 'daily';
+  const editable = isView(mode);
+  const changed = dirty || templateDirty;
+  const connected = onlineCount(data?.devices) > 0;
+  const paired = !!data?.devices.length;
+
+  const playlist = content.videoPlaylist?.enabled ? content.videoPlaylist.items : [];
+  const full = mode === 'media';
+  const first = playlist.length ? playlist[0] : null;
+  const photo = full ? first?.url || content.fullMedia || '' : content.image;
+  const photoType = full ? first?.type || content.fullType : content.imageType;
+
+  const openFullMode = () => {
+    rememberSimple(staffId, false);
+    navigate('/admin');
+  };
+
+  /** One photo for every view, so changing the view never brings back an older photo. */
+  const upload = async (file: File) => {
+    setUploading(true);
+    await run(async () => {
+      const url = await uploadMedia(file);
+      const type =
+        file.type.startsWith('video/') || /\.(mp4|m4v|webm)$/i.test(file.name) ? 'video' : 'image';
+      edit('image', url);
+      edit('imageType', type);
+      edit('imageCrop', undefined);
+      edit('fullMedia', url);
+      edit('fullType', type);
+      edit('fullCrop', undefined);
+      if (content.videoPlaylist?.enabled)
+        edit('videoPlaylist', { ...content.videoPlaylist, enabled: false });
+    }, 'الصورة جاهزة. اضغط «نشر على الشاشة» لتظهر.');
+    setUploading(false);
+  };
+
+  const chooseView = (view: View) => {
+    if (view === mode) return;
+    if (view === 'media' && !content.fullMedia && !playlist.length && content.image) {
+      edit('fullMedia', content.image);
+      edit('fullType', content.imageType || 'image');
+      edit('fullCrop', content.imageCrop);
+    }
+    setTemplate((t) => withDisplayMode(t, view));
+  };
+
+  const publish = () => {
+    // Publishing over a live presentation stops it: always ask, for this exact screen.
+    if (data && isPresentationMode(applied) && mode !== applied) setConfirming(data.screen.id);
+    else void publishScreen();
+  };
+  const publishConfirmed = () => {
+    const screenId = confirming;
+    setConfirming('');
+    if (data?.screen.id === screenId) void publishScreen();
+  };
+
+  const saveName = async () => {
+    if (!renaming?.name.trim()) return;
+    const saved = await run(async () => {
+      await api.renameScreen(renaming.id, renaming.name);
+      return true;
+    }, 'تم تغيير اسم الشاشة.');
+    if (saved) setRenaming(null);
+  };
+
+  const status = !data?.current
+    ? ['', 'لم يُنشر شيء بعد']
+    : changed
+      ? ['pending', 'تغييرات لم تُنشر']
+      : ['done', 'منشور'];
+  const textHint =
+    mode === 'media'
+      ? 'لا يظهر النص مع «صورة فقط».'
+      : mode === 'loop' && !template.loopExtras?.topic
+        ? 'لا يظهر النص مع «الساعة والحصص» على هذه الشاشة.'
+        : '';
+
+  return (
+    <div className="ds-root ds-app sm-app" dir="rtl">
+      {fileInput}
+      <input
+        ref={picker}
+        hidden
+        type="file"
+        aria-label="ملف الصورة"
+        accept={ACCEPT}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) void upload(file);
+        }}
+      />
+      <main className="sm-main">
+        <header className="sm-head">
+          <div className="sm-head-name">
+            <small>{data?.school.name || 'شاشة المدرسة'}</small>
+            {renaming ? (
+              <form
+                className="sm-rename"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void saveName();
+                }}
+              >
+                <input
+                  autoFocus
+                  aria-label="اسم الشاشة"
+                  maxLength={80}
+                  value={renaming.name}
+                  onChange={(event) => setRenaming({ ...renaming, name: event.target.value })}
+                  onKeyDown={(event) => event.key === 'Escape' && setRenaming(null)}
+                />
+                <button
+                  type="submit"
+                  className="sm-round dark"
+                  aria-label="حفظ اسم الشاشة"
+                  disabled={busy || !renaming.name.trim()}
+                >
+                  <Check size={20} />
+                </button>
+              </form>
+            ) : (
+              <div className="sm-title">
+                <h1>{data?.screen.name || 'شاشتك'}</h1>
+                {data && data.screens.length > 1 && (
+                  <label className="sm-switch">
+                    <ChevronDown size={20} aria-hidden="true" />
+                    <select
+                      aria-label="اختيار الشاشة"
+                      value={data.screen.id}
+                      disabled={busy}
+                      onChange={(event) => selectScreen(event.target.value)}
+                    >
+                      {data.screens.map((screen) => (
+                        <option key={screen.id} value={screen.id}>
+                          {screen.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {data && permissions.admin && (
+                  <button
+                    type="button"
+                    className="sm-round"
+                    aria-label="تغيير اسم الشاشة"
+                    onClick={() => setRenaming({ id: data.screen.id, name: data.screen.name })}
+                  >
+                    <Pencil size={17} />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+          {data &&
+            (!paired && permissions.admin ? (
+              <button type="button" className="sm-pill action" onClick={() => setModal('pair')}>
+                ربط تلفزيون
+              </button>
+            ) : (
+              <span className={'sm-pill' + (connected ? ' done' : '')}>
+                <i aria-hidden="true" />
+                {connected ? 'متصلة' : paired ? 'غير متصلة' : 'غير مربوطة'}
+              </span>
+            ))}
+        </header>
+
+        {!online && (
+          <p className="sm-alert">
+            <WifiOff size={18} aria-hidden="true" />
+            لا يوجد اتصال بالإنترنت. لن يصل التغيير إلى الشاشة الآن.
+          </p>
+        )}
+        {loadError && (
+          <div className="sm-alert" role="alert">
+            <span>{loadError}</span>
+            <button type="button" className="sm-pill action" onClick={() => void reload()}>
+              إعادة المحاولة
+            </button>
+          </div>
+        )}
+
+        {!data ? (
+          !loadError && (
+            <p className="sm-card sm-loading" role="status">
+              جارٍ التحميل…
+            </p>
+          )
+        ) : (
+          <div className="sm-grid">
+            <section className="sm-card sm-hero" aria-labelledby="sm-preview">
+              <div className="sm-card-head">
+                <h2 id="sm-preview">معاينة</h2>
+                <span className={'sm-pill ' + status[0]} role="status">
+                  {status[0] === 'done' && <Check size={15} aria-hidden="true" />}
+                  {status[1]}
+                </span>
+              </div>
+              {isPresentationMode(mode) ? (
+                <div className="sm-busy-screen">
+                  <Presentation size={30} aria-hidden="true" />
+                  <b>الشاشة تعرض عرضًا تقديميًا الآن</b>
+                </div>
+              ) : (
+                <div className="sm-preview">
+                  <Screen content={content} template={template} school={data.school} />
+                </div>
+              )}
+              {!editable && (
+                <p className="sm-hint">
+                  الشاشة على «{modeName(mode)}».{' '}
+                  {permissions.admin
+                    ? 'اختر شكلًا آخر لتغيير الصورة والنص، أو افتح الوضع الكامل لإدارته.'
+                    : 'يغيّره مسؤول الحساب.'}
+                </p>
+              )}
+              {editable && (
+                <div className="sm-dock">
+                  <button
+                    type="button"
+                    className="sm-publish"
+                    disabled={busy || !ready}
+                    onClick={publish}
+                  >
+                    <Send size={19} aria-hidden="true" />
+                    {uploading ? 'جارٍ رفع الصورة…' : busy ? 'لحظة…' : 'نشر على الشاشة'}
+                  </button>
+                  {!ready && (
+                    <p className="sm-hint">
+                      {full ? 'اختر صورة أولًا.' : 'اكتب الاسم أولًا لتتمكن من النشر.'}
+                    </p>
+                  )}
+                </div>
+              )}
+            </section>
+
+            <div className="sm-stack">
+              {editable && (
+                <>
+                  <section className="sm-card" aria-labelledby="sm-photo">
+                    <div className="sm-card-head">
+                      <h2 id="sm-photo">
+                        <ImageIcon size={19} aria-hidden="true" />
+                        الصورة
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      className="sm-photo"
+                      disabled={busy}
+                      onClick={() => picker.current?.click()}
+                    >
+                      <span className="sm-photo-thumb" aria-hidden="true">
+                        {photo && photoType !== 'audio' ? (
+                          <DailyMedia src={photo} type={photoType} large={false} />
+                        ) : (
+                          <ImagePlus size={26} />
+                        )}
+                      </span>
+                      <span>
+                        <b>{uploading ? 'جارٍ الرفع…' : photo ? 'تغيير الصورة' : 'اختيار صورة'}</b>
+                        <small>صورة أو فيديو من جهازك</small>
+                      </span>
+                    </button>
+                  </section>
+
+                  <section className="sm-card" aria-labelledby="sm-text">
+                    <div className="sm-card-head">
+                      <h2 id="sm-text">
+                        <Type size={19} aria-hidden="true" />
+                        الاسم والرسالة
+                      </h2>
+                    </div>
+                    <label className="sm-field">
+                      الاسم
+                      <input
+                        maxLength={100}
+                        value={content.title}
+                        disabled={busy}
+                        placeholder="مثال: يوم المعلم"
+                        onChange={(event) => edit('title', event.target.value)}
+                      />
+                    </label>
+                    {content.showSubtitle && (
+                      <label className="sm-field">
+                        سطر تحت الاسم
+                        <input
+                          maxLength={160}
+                          value={content.subtitle}
+                          disabled={busy}
+                          placeholder="اختياري"
+                          onChange={(event) => edit('subtitle', event.target.value)}
+                        />
+                      </label>
+                    )}
+                    <label className="sm-field">
+                      الرسالة
+                      <textarea
+                        rows={3}
+                        maxLength={700}
+                        value={content.body}
+                        disabled={busy}
+                        placeholder="جملة قصيرة تُقرأ من بعيد"
+                        onChange={(event) => edit('body', event.target.value)}
+                      />
+                    </label>
+                    {textHint && <p className="sm-hint">{textHint}</p>}
+                  </section>
+                </>
+              )}
+
+              {permissions.admin && (
+                <section className="sm-card" aria-labelledby="sm-view">
+                  <div className="sm-card-head">
+                    <h2 id="sm-view">
+                      <LayoutGrid size={19} aria-hidden="true" />
+                      شكل الشاشة
+                    </h2>
+                  </div>
+                  <div className="sm-views" role="group" aria-labelledby="sm-view">
+                    {views.map(([id, name, Icon]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={mode === id}
+                        disabled={busy}
+                        onClick={() => chooseView(id)}
+                      >
+                        <Icon size={26} aria-hidden="true" />
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          </div>
+        )}
+
+        <footer className="sm-foot">
+          <button type="button" onClick={openFullMode}>
+            <LayoutGrid size={17} aria-hidden="true" />
+            الوضع الكامل
+          </button>
+          <button type="button" onClick={() => void signOut()}>
+            <LogOut size={17} aria-hidden="true" />
+            تسجيل الخروج
+          </button>
+        </footer>
+      </main>
+      {toast && (
+        <div className="studio-toast" role="status">
+          <Check size={18} aria-hidden="true" />
+          {toast}
+        </div>
+      )}
+      {confirming && (
+        <LeavePresentationConfirm
+          target={modeName(mode)}
+          legacy={applied === 'presentation'}
+          onCancel={cancelConfirm}
+          onProceed={publishConfirmed}
+        />
+      )}
+      <Modals />
+    </div>
+  );
+}

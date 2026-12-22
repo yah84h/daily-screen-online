@@ -1,9 +1,10 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import {
   Check,
   ChevronRight,
   Compass,
+  Feather,
   KeyRound,
   Smartphone,
   LogOut,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { WORDMARK } from '@/lib/brand';
+import { SIMPLE_PATH, prefersSimple } from '@/lib/simpleMode';
 import { AdminProvider, useAdmin, type Tab } from './store';
 import { navigation, workspaceHeads } from './navigation';
 import { HomeTab } from './HomeTab';
@@ -40,6 +42,8 @@ const DesignWorkspace = named(() => import('./DesignWorkspace'), 'DesignWorkspac
 const RemoteMediaPanel = named(() => import('./RemoteMediaPanel'), 'RemoteMediaPanel');
 const PresentationsTab = named(() => import('./PresentationsTab'), 'PresentationsTab');
 
+const SimpleMode = lazy(() => import('../simple/SimpleMode'));
+
 const designTabs: Tab[] = ['طريقة العرض', 'القوالب', 'خلفية الحصص', 'المناسبات'];
 
 function LoadingStudio() {
@@ -54,7 +58,8 @@ function LoadingStudio() {
 }
 
 export default function Admin() {
-  const { session, loading, permissions, error, refresh } = useAuth();
+  const { session, loading, permissions, staff, error, refresh } = useAuth();
+  const simple = useLocation().pathname === SIMPLE_PATH;
   if (loading)
     return (
       <div className="ds-root ds-app" dir="rtl">
@@ -78,7 +83,16 @@ export default function Admin() {
     );
   return (
     <AdminProvider>
-      <Studio />
+      {simple ? (
+        <Suspense fallback={<div className="loading-page" />}>
+          <SimpleMode />
+        </Suspense>
+      ) : prefersSimple(staff?.id) ? (
+        // This user chose the simple mode on this device; its «الوضع الكامل» button clears it.
+        <Navigate to={SIMPLE_PATH} replace />
+      ) : (
+        <Studio />
+      )}
     </AdminProvider>
   );
 }
@@ -260,6 +274,10 @@ function Studio() {
                 الحسابات والصلاحيات
               </a>
             )}
+            <Link to={SIMPLE_PATH}>
+              <Feather size={16} aria-hidden="true" />
+              الوضع البسيط
+            </Link>
             <a href="/password">
               <KeyRound size={16} aria-hidden="true" />
               تغيير كلمة المرور

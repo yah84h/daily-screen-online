@@ -54,7 +54,11 @@ createRoot(document.getElementById('root')!).render(
         <Suspense fallback={<div className="loading-page" />}>
           <Routes>
             <Route path="/" element={web(<Welcome />)} />
-            <Route path="/admin" element={web(<Admin />)} />
+            {/* One shared layout route: moving between the two modes keeps the unsaved draft. */}
+            <Route element={web(<Admin />)}>
+              <Route path="/admin" element={null} />
+              <Route path="/simple" element={null} />
+            </Route>
             <Route path="/password" element={web(<Password />)} />
             <Route path="/users" element={web(<Users />)} />
             <Route path="/news" element={web(<News />)} />

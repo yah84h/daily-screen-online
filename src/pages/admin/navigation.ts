@@ -1,6 +1,7 @@
 import {
   Bot,
   CalendarDays,
+  Feather,
   History,
   House,
   LayoutGrid,
@@ -101,6 +102,13 @@ export const moreGroups: { title: string; items: MoreItem[] }[] = [
         title: 'الشاشات وهوية المدرسة',
         hint: 'إضافة الشاشات وتسميتها، الشعار والتخزين',
         admin: true,
+      },
+      {
+        key: 'simple',
+        href: '/simple',
+        icon: Feather,
+        title: 'الوضع البسيط',
+        hint: 'صفحة واحدة سهلة: الصورة والاسم وشكل الشاشة فقط',
       },
       {
         key: 'users',
