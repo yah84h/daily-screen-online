@@ -4,6 +4,7 @@ const TICK_MS = 5000;
 
 function createWatchdog({ onSilent, now = Date.now }) {
   let last = 0; // 0 = not watching (waiting page or settings)
+  let silences = 0; // in a row, without a sign of life in between
   let ticked = now();
   return {
     /** The TV page is being opened; it has to report in within the limit. */
@@ -11,10 +12,13 @@ function createWatchdog({ onSilent, now = Date.now }) {
       last = now();
     },
     beat() {
-      if (last) last = now();
+      if (!last) return;
+      last = now();
+      silences = 0;
     },
     pause() {
       last = 0;
+      silences = 0;
     },
     tick() {
       const time = now();
@@ -23,7 +27,7 @@ function createWatchdog({ onSilent, now = Date.now }) {
       ticked = time;
       if (!last || time - last <= SILENCE_MS) return;
       last = time;
-      onSilent();
+      onSilent(++silences);
     },
   };
 }

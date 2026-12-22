@@ -77,12 +77,23 @@ let config = null;
 let downloader = null;
 let retryTimer = null;
 const watchdog = createWatchdog({
-  onSilent() {
-    log('Page froze: no sign of life for a minute, reloading');
+  onSilent(times) {
     if (!win || win.isDestroyed()) return;
-    // A frozen page ignores a normal reload; ending its process makes the screen load again.
-    if (win.webContents.isCrashed()) loadScreen();
-    else win.webContents.forcefullyCrashRenderer();
+    if (times > 1) {
+      log('The screen did not come back, restarting the player');
+      app.relaunch();
+      app.exit(0);
+      return;
+    }
+    log('Page froze: no sign of life for a minute, reloading');
+    // A frozen page ignores reload() and forcefullyCrashRenderer(). Ending its process works,
+    // and render-process-gone then opens the screen again.
+    try {
+      process.kill(win.webContents.getOSProcessId(), 'SIGKILL');
+    } catch (error) {
+      log('Could not end the frozen page: ' + error.message);
+      loadScreen();
+    }
   },
 });
 
