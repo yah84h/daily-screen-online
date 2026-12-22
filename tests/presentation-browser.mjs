@@ -40,9 +40,12 @@ try {
   await phone.getByRole('button', { name: 'تسجيل الدخول', exact: true }).click();
   await phone.waitForURL('**/admin');
   const nav = phone.getByRole('navigation', { name: 'التنقل الرئيسي' });
-  await nav.getByRole('button', { name: 'التصميم', exact: true }).click();
-  await phone.getByRole('radio', { name: /ملف PowerPoint/ }).click();
-  await nav.getByRole('button', { name: 'اليوم', exact: true }).click();
+  // Presentations have their own destination; choosing the kind there only changes the draft.
+  await nav.getByRole('button', { name: 'العروض', exact: true }).click();
+  await phone
+    .getByRole('radiogroup', { name: 'طريقة العرض التقديمي' })
+    .getByRole('radio', { name: /ملف PowerPoint/ })
+    .click();
   const chooser = phone.waitForEvent('filechooser');
   await phone.getByRole('button', { name: 'رفع ملف PowerPoint', exact: true }).click();
   await (await chooser).setFiles(resolve('tests/fixtures/presentation-test.pptx'));
@@ -153,15 +156,12 @@ try {
   wav.writeUInt32LE(400000, 40);
   const audioFile = join(folder, 'tone.wav');
   await writeFile(audioFile, wav);
-  await phone
-    .getByRole('navigation', { name: 'تحرير المحتوى' })
-    .getByRole('button', { name: 'صوت الخلفية' })
-    .click();
+  await phone.locator('summary').filter({ hasText: 'صوت الخلفية' }).click();
   const audioChooser = phone.waitForEvent('filechooser');
-  await phone.getByRole('button', { name: 'رفع ملف صوت', exact: true }).click();
+  await phone.getByRole('button', { name: 'رفع ملف صوت من الجوال', exact: true }).click();
   await (await audioChooser).setFiles(audioFile);
   await phone
-    .getByText('الصوت جاهز. انشره ثم شغّله من إعدادات جهاز العرض.', { exact: true })
+    .getByText('الصوت جاهز. انشر المحتوى ليعمل على التلفزيون تلقائيًا.', { exact: true })
     .waitFor();
   await phone.getByRole('button', { name: 'نشر على الشاشة', exact: true }).click();
   await tv.locator('audio[data-background-audio]').waitFor({ state: 'attached' });

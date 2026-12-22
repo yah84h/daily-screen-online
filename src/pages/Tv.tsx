@@ -6,6 +6,7 @@ import { BackgroundAudio } from '@/components/BackgroundAudio';
 import DisplayControls from '@/components/DisplayControls';
 import { useEffect, useRef, useState } from 'react';
 import { Monitor } from 'lucide-react';
+import { WORDMARK } from '@/lib/brand';
 import { PreparedDisplay } from '@/components/PreparedDisplay';
 import { CacheStatusLine } from '@/components/CacheStatusLine';
 import { fetchTv, requestPairing, screenChannel } from '@/lib/api';
@@ -219,7 +220,7 @@ export default function Tv() {
       ) : (
         <div className="tv-pairing">
           <Monitor size={56} />
-          <h1>الشاشة اليومية</h1>
+          <h1>{WORDMARK}</h1>
           {state?.status === 'pending' ? (
             <>
               <p>افتح لوحة الإدارة من هاتفك، ثم «إعداد الشاشة»، وأدخل هذا الرمز:</p>
@@ -263,7 +264,9 @@ export default function Tv() {
       <DisplayControls />
       {settings && (
         <div className="tv-settings">
-          <b>{online ? 'متصلة' : 'غير متصلة · تُعرض آخر شاشة محفوظة'}</b>
+          <b className={online ? 'online' : 'offline'}>
+            {online ? 'متصلة' : 'غير متصلة · تُعرض آخر شاشة محفوظة'}
+          </b>
           {blackout && (
             <button
               onClick={() => {
@@ -280,6 +283,8 @@ export default function Tv() {
           <button onClick={() => void reloadDisplay()}>تحديث الموقع وإعادة تحميل الشاشة</button>
           <button
             onClick={() => {
+              if (!confirm('مسح ملفات الوسائط المحفوظة على هذا الجهاز؟ ستحتاج إلى تنزيلها مجددًا.'))
+                return;
               void clearShowCache()
                 .then(() => location.reload())
                 .catch(() => alert('تعذر مسح ذاكرة الوسائط.'));

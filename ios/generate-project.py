@@ -49,7 +49,7 @@ for config in ['Debug','Release']:
         'CODE_SIGN_STYLE': 'Automatic',
         'CURRENT_PROJECT_VERSION': '4' if local else '2',
         'GENERATE_INFOPLIST_FILE': 'YES',
-        'INFOPLIST_KEY_CFBundleDisplayName': 'الشاشة المحلية' if local else 'الشاشة اليومية',
+        'INFOPLIST_KEY_CFBundleDisplayName': 'الشاشة المحلية' if local else 'إذاعتي',
         'INFOPLIST_KEY_LSApplicationCategoryType': 'public.app-category.education',
         'INFOPLIST_KEY_UIApplicationSceneManifest_Generation': 'YES',
         'INFOPLIST_KEY_UILaunchScreen_Generation': 'YES',

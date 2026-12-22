@@ -1,11 +1,12 @@
-import { DeviceHealthPanel } from '@/components/DeviceHealthPanel';
 import { MonitorLink } from './MonitorLink';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Copy, Monitor, Plus, Trash2, Upload, X, Eraser, Check } from 'lucide-react';
+import { ArrowUpRight, Monitor, Plus, Trash2, Upload, X, Eraser, Check } from 'lucide-react';
 import { Screen } from '@/components/Screen';
 import * as api from '@/lib/api';
 import { riyadhToday, type Content } from '@/lib/types';
 import { useAdmin } from './store';
+import { PublishedScreenPreview } from './studio/PublishedScreenPreview';
+import { DeviceManager } from './studio/DeviceManager';
 
 const optionalRows: [keyof Content, string][] = [
   ['showSubtitle', 'العنوان الفرعي'],
@@ -54,11 +55,13 @@ export function Modals() {
   }, [modal, setModal]);
   const titles = {
     preview: 'معاينة الشاشة',
+    'published-preview': 'معاينة المحتوى المنشور',
     pair: 'ربط جهاز',
     schedule: 'جدولة المحتوى',
     optional: 'العناصر الإضافية',
     settings: 'الإعدادات',
     setup: 'إعداد الشاشة',
+    'school-identity': 'هوية المدرسة',
   };
   if (!modal) return null;
   return (
@@ -68,18 +71,20 @@ export function Modals() {
         role="dialog"
         aria-modal="true"
         aria-label={titles[modal]}
-        className={'modal ' + (modal === 'preview' ? 'wide' : '')}
+        className={'modal ' + (modal === 'preview' || modal === 'published-preview' ? 'wide' : '')}
         onClick={(e) => e.stopPropagation()}
       >
         <button className="modal-close icon-button" aria-label="إغلاق" onClick={() => setModal('')}>
           <X size={20} />
         </button>
         {modal === 'preview' && <Preview />}
+        {modal === 'published-preview' && <PublishedScreenPreview />}
         {modal === 'pair' && <Pair />}
         {modal === 'schedule' && <ScheduleModal />}
         {modal === 'optional' && <Optional />}
         {modal === 'settings' && <SettingsModal />}
         {modal === 'setup' && <Setup />}
+        {modal === 'school-identity' && <SchoolIdentityModal />}
       </div>
     </div>
   );
@@ -244,15 +249,17 @@ function Optional() {
   );
 }
 
-export function SettingsModal() {
-  const { data, chooseImage, run, busy, template, selectScreen, notify } = useAdmin();
+export function SchoolIdentityModal() {
+  return <SchoolIdentityFields title="تعديل هوية المدرسة" />;
+}
+
+function SchoolIdentityFields({ title }: { title: string }) {
+  const { data, chooseImage, run, busy } = useAdmin();
   const [name, setName] = useState(data?.school.name || '');
   const [tagline, setTagline] = useState(data?.school.tagline || '');
-  const [newScreen, setNewScreen] = useState('');
-  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   return (
     <>
-      <h2>إعدادات المدرسة</h2>
+      <h2>{title}</h2>
       <label>
         اسم المدرسة
         <input maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
@@ -280,6 +287,17 @@ export function SettingsModal() {
       >
         حفظ
       </button>
+    </>
+  );
+}
+
+export function SettingsModal() {
+  const { data, run, busy, template, selectScreen, notify } = useAdmin();
+  const [newScreen, setNewScreen] = useState('');
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
+  return (
+    <>
+      <SchoolIdentityFields title="إعدادات المدرسة" />
       <h2 style={{ marginTop: 28 }}>الشاشات</h2>
       <p>لكل شاشة محتواها وقالبها وأجهزتها. تُربط أجهزة التلفزيون بالشاشة المطلوبة عند الربط.</p>
       <div className="screen-list">
@@ -386,79 +404,19 @@ export function SettingsModal() {
 }
 
 function Setup() {
-  const { data, setModal, run, notify } = useAdmin();
-  const tvURL = location.origin + '/tv';
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(tvURL);
-      notify('تم نسخ رابط التلفزيون');
-    } catch {
-      notify('حدّد الرابط وانسخه يدويًا');
-    }
-  };
+  const { setModal } = useAdmin();
   return (
     <>
       <h2>إعداد التلفزيون</h2>
-      <div className="admin-link-card">
-        <b>رابط صفحة التلفزيون</b>
-        <input
-          aria-label="رابط التلفزيون"
-          dir="ltr"
-          readOnly
-          value={tvURL}
-          onFocus={(e) => e.target.select()}
-        />
-        <button className="button white" onClick={copy}>
-          <Copy size={16} />
-          نسخ الرابط
-        </button>
-      </div>
       <ol>
-        <li>افتح الرابط أعلاه في متصفح التلفزيون (أو جهاز متصل به) واضغط F11 لملء الشاشة.</li>
+        <li>افتح رابط صفحة التلفزيون في متصفحه (أو جهاز متصل به) واضغط F11 لملء الشاشة.</li>
         <li>سيظهر رمز من ستة أرقام. اضغط «ربط تلفزيون» وأدخله.</li>
         <li>اترك الصفحة مفتوحة، وانشر التحديثات من هاتفك من أي مكان.</li>
       </ol>
-      <p>اضغط S على لوحة مفاتيح التلفزيون (أو انقر نقرًا مزدوجًا) لعرض حالة الاتصال.</p>
       <button className="button primary" onClick={() => setModal('pair')}>
         <Monitor size={16} /> ربط تلفزيون
       </button>
-      {!!data?.devices.length && (
-        <div className="device-list">
-          <b>الأجهزة المربوطة</b>
-          {data.devices.map((d) => {
-            const online =
-              d.last_seen_at && Date.now() - new Date(d.last_seen_at).getTime() < 90_000;
-            return (
-              <div className="list-row" key={d.token}>
-                <span>
-                  <b>{d.label || 'تلفزيون'}</b>
-                  <small>
-                    {online
-                      ? 'متصل الآن'
-                      : d.last_seen_at
-                        ? 'آخر ظهور: ' +
-                          new Date(d.last_seen_at).toLocaleString('ar-SA-u-ca-gregory', {
-                            timeZone: 'Asia/Riyadh',
-                          })
-                        : 'لم يتصل بعد'}
-                  </small>
-                </span>
-                <button
-                  className="icon-button"
-                  aria-label="إلغاء الربط"
-                  onClick={() =>
-                    confirm('إلغاء ربط هذا الجهاز؟') &&
-                    run(() => api.unpairDevice(d.token), 'تم إلغاء الربط.')
-                  }
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {data && <DeviceHealthPanel screenId={data.screen.id} devices={data.devices} />}
+      <DeviceManager pairButton={false} />
     </>
   );
 }

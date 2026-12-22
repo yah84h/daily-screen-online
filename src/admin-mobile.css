@@ -1,4 +1,38 @@
 /* Soft & friendly, phone-first admin shell. Loaded after admin-studio.css and overrides it. */
+.admin-studio .studio-mobile-tv-preview,
+.admin-studio .studio-mobile-draft-preview {
+  display: none;
+}
+
+.studio-editor-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.studio-editor-body > * + * {
+  margin-block-start: 20px;
+}
+
+.studio-audio-section > summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 10px;
+}
+
+.studio-audio-section > summary svg {
+  vertical-align: middle;
+  margin-inline: 4px;
+}
+
+.studio-publishing-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block-end: 12px;
+}
+
 .admin-studio {
   --studio-ink: #2b2d42;
   --studio-muted: #7a7d93;
@@ -319,15 +353,15 @@
   margin-bottom: 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--studio-mint);
-  color: var(--studio-mint-ink);
+  background: var(--studio-accent-soft);
+  color: var(--studio-accent-ink);
 }
 .admin-studio .studio-mode-strip > button {
   min-height: 40px;
   padding: 0 16px;
   border-radius: 999px;
   background: #fff;
-  color: var(--studio-mint-ink);
+  color: var(--studio-accent-ink);
   font-weight: 700;
 }
 .admin-studio .studio-compose-grid {
@@ -572,6 +606,7 @@
   }
   .admin-studio .studio-screen-selector {
     flex: 1 1 auto;
+    min-width: 0;
   }
   .admin-studio .studio-last-publish,
   .admin-studio .studio-screen-actions {
@@ -582,6 +617,35 @@
     padding: 0 12px;
     font-size: 12px;
   }
+  .admin-studio .studio-screenbar:has(.studio-mobile-tv-preview) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px;
+  }
+  .studio-screenbar:has(.studio-mobile-tv-preview) .studio-connection {
+    grid-column: 1;
+    justify-self: start;
+    margin: 0;
+  }
+  .admin-studio .studio-mobile-tv-preview {
+    display: inline-flex;
+    gap: 4px;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 72px;
+    min-height: 44px;
+  }
+  .admin-studio .studio-mobile-draft-preview {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .admin-studio .studio-screenbar-control {
+    flex-wrap: wrap;
+  }
+  .admin-studio .studio-screenbar-control .studio-screen-actions {
+    display: flex;
+  }
   .admin-studio .studio-subnav > button {
     padding: 0 14px;
   }
@@ -590,7 +654,7 @@
     order: 0;
   }
   .admin-studio .studio-preview {
-    order: 1;
+    display: none;
   }
   .admin-studio .studio-mode-strip small {
     display: none;
@@ -602,8 +666,21 @@
     min-height: 52px;
   }
   /* Keep sticky publish bars above the tab bar. */
-  .admin-studio :is(.studio-publish-bar, .mode-save) {
+  .admin-studio .studio-publish-bar {
     bottom: calc(var(--studio-nav-h) + env(safe-area-inset-bottom) + 8px) !important;
+  }
+  /* Mode save sits in flow after the mode list, clear of the tab bar. */
+  .admin-studio .mode-save {
+    position: static !important;
+    bottom: auto !important;
+    margin-bottom: calc(var(--studio-nav-h) + env(safe-area-inset-bottom) + 24px);
+    animation: mode-save-in 180ms ease-out both;
+  }
+  .admin-studio .mode-save > button {
+    transition: transform 120ms ease;
+  }
+  .admin-studio .mode-save > button:active {
+    transform: scale(0.97);
   }
   .admin-studio .studio-toast {
     bottom: calc(var(--studio-nav-h) + env(safe-area-inset-bottom) + 16px);
@@ -612,8 +689,16 @@
 
 @media (prefers-reduced-motion: reduce) {
   .admin-studio .studio-navigation > button,
-  .admin-studio .studio-nav-icon {
+  .admin-studio .studio-nav-icon,
+  .admin-studio .mode-save,
+  .admin-studio .mode-save > button {
     transition: none;
+    animation: none;
+  }
+}
+@keyframes mode-save-in {
+  from {
+    opacity: 0;
   }
 }
 
@@ -689,7 +774,7 @@
 .admin-studio .mode-save {
   border: 0;
   border-radius: var(--studio-radius);
-  background: var(--studio-mint);
+  background: var(--studio-accent-soft);
 }
 .admin-studio .display-step {
   display: inline-block;

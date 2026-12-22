@@ -88,20 +88,17 @@ try {
   await admin.waitForURL('**/admin');
   await admin.getByRole('navigation').getByRole('button', { name: 'التصميم', exact: true }).click();
   await admin.getByRole('radio', { name: /خلفية الحصص/ }).click();
-  await admin.getByRole('button', { name: 'تطبيق على الشاشة', exact: true }).click();
   await tv.locator('.screen-loop').waitFor();
   await tv.waitForFunction(() =>
     document.querySelector('.loop-center-media video')?.src.startsWith('blob:'),
   );
   await admin.getByRole('radio', { name: /المحتوى اليومي/ }).click();
-  await admin.getByRole('button', { name: 'تطبيق على الشاشة', exact: true }).click();
   await tv.waitForFunction(() =>
     document.querySelector('.screen-image video')?.src.startsWith('blob:'),
   );
   await admin.getByRole('navigation').getByRole('button', { name: 'الشاشة', exact: true }).click();
 
   await admin.getByRole('navigation').getByRole('button', { name: 'اليوم', exact: true }).click();
-  await admin.getByRole('button', { name: 'الصور والفيديو', exact: true }).click();
   await admin
     .getByLabel('رابط وسائط الشاشة اليومية', { exact: true })
     .fill('https://fixture.invalid/poster.gif');
@@ -112,7 +109,6 @@ try {
   );
   await admin.getByRole('navigation').getByRole('button', { name: 'التصميم', exact: true }).click();
   await admin.getByRole('radio', { name: /صورة \/ فيديو فقط/ }).click();
-  await admin.getByRole('button', { name: 'تطبيق على الشاشة', exact: true }).click();
   await admin.getByRole('navigation').getByRole('button', { name: 'اليوم', exact: true }).click();
   let driveRequests = 0;
   await context.route('**/api/drive-video?**', (route) => {

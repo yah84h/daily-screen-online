@@ -38,15 +38,20 @@ export function applyAssistantSchedule(db, input, user, commit) {
     throw Error('تغيرت الجدولة منذ تجهيز الاقتراح. اطلب اقتراحًا جديدًا قبل الحفظ.');
   const originalPosts = structuredClone(db.posts),
     originalRequests = structuredClone(db.assistant_requests || []);
-  const base =
-    screen.draft ||
-    db.posts
-      .filter((post) => post.screen_id === screen.id && post.publish_at <= today())
-      .sort(
-        (a, b) =>
-          b.publish_at.localeCompare(a.publish_at) || b.created_at.localeCompare(a.created_at),
-      )[0]?.content ||
-    {};
+  // Runtime playback state belongs to the post it was recorded on; copying it into a
+  // future day freezes a stale revision/command that remote players would ignore or replay.
+  const {
+    mediaPlayback: _media,
+    presentationPlayback: _presentation,
+    ...base
+  } = screen.draft ||
+  db.posts
+    .filter((post) => post.screen_id === screen.id && post.publish_at <= today())
+    .sort(
+      (a, b) =>
+        b.publish_at.localeCompare(a.publish_at) || b.created_at.localeCompare(a.created_at),
+    )[0]?.content ||
+  {};
   try {
     for (const entry of schedule) {
       const matches = db.posts.filter(

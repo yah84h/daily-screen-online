@@ -1,224 +1,205 @@
-import { useState } from 'react';
-import {
-  Check,
-  FileText,
-  Image,
-  Maximize2,
-  Monitor,
-  Music2,
-  Palette,
-  Save,
-  Send,
-} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ChevronDown, Maximize2, Music2, Palette, Presentation } from 'lucide-react';
 import { Screen } from '@/components/Screen';
 import { useAuth } from '@/lib/auth';
-import { mediaSlideshowOf } from '@/lib/slideshow';
-import * as api from '@/lib/api';
 import { useAdmin } from './store';
 import { DailyContentFields } from './studio/DailyContentFields';
 import { DailyMediaFields } from './studio/DailyMediaFields';
 import { BackgroundAudioEditor } from './BackgroundAudioEditor';
-import { PresentationEditor } from './PresentationEditor';
-import { MediaOnlyEditor } from './DisplayModes';
-import { ShowEditor } from './ShowEditor';
+import { MediaOnlyEditor, ModeChooserWidget, isPresentationMode, modeName } from './DisplayModes';
+import { PublishBar } from './studio/PublishBar';
+import { MainPhotoPicker } from './studio/MainPhotoPicker';
 
-const modeNames = {
-  daily: 'الشاشة اليومية',
-  loop: 'الخلفية والساعة',
-  media: 'صورة أو فيديو',
-  slideshow: 'شرائح الصور',
-  presentation: 'PowerPoint',
-  show: 'وضع التقديم',
-};
-
+/**
+ * Today: compose the selected screen's draft, then publish it. One document instead of tabs:
+ * the mode line (what the screen shows; admins change it with the usual confirmation before
+ * leaving a live presentation), «موضوع اليوم», «الصور والوسائط» and background audio, all writing
+ * the same draft in the store. The draft column shows the draft preview and the only publish
+ * controls. Nothing here sends a live screen command: playback and volume live in «الشاشة».
+ */
 export function HomeTab() {
   const { permissions } = useAuth();
-  const {
-    data,
-    content,
-    template,
-    dirty,
-    templateDirty,
-    busy,
-    setModal,
-    setTab,
-    publishScreen,
-    run,
-  } = useAdmin();
-  const [tool, setTool] = useState('text');
+  const { data, content, template, dirty, templateDirty, busy, setModal, setTab } = useAdmin();
   const mode = template.displayMode || 'daily';
+  const applied = data?.screen.template.displayMode || 'daily';
+  const presenting = isPresentationMode(mode);
   const daily = mode === 'daily' || mode === 'loop';
-  const tools = [
-    { id: 'text', label: daily ? 'النص' : 'المحتوى', icon: FileText },
-    ...(daily ? [{ id: 'media', label: 'الصور والفيديو', icon: Image }] : []),
-    { id: 'audio', label: 'صوت الخلفية', icon: Music2 },
-  ];
-  const selected = tools.some((item) => item.id === tool) ? tool : 'text';
-  const ready =
-    mode === 'presentation'
-      ? !!content.presentation?.slides.length
-      : mode === 'slideshow'
-        ? !!mediaSlideshowOf(template).images.length
-        : mode === 'media'
-          ? !!(
-              content.fullMedia ||
-              (content.videoPlaylist?.enabled && content.videoPlaylist.items.length)
-            )
-          : !!content.title.trim();
-  if (mode === 'show')
-    return (
-      <div className="studio-composer">
-        <div className="studio-mode-strip">
-          <span>
-            <Monitor size={18} />
-            <b>{modeNames[mode]}</b>
-            <small>نوع العرض الحالي</small>
-          </span>
-          {permissions.admin && (
-            <button onClick={() => setTab('طريقة العرض')}>تغيير نوع العرض</button>
-          )}
-        </div>
-        <ShowEditor />
+  const mediaFirst = mode === 'media' || mode === 'slideshow';
+  const screenId = data?.screen.id;
+  // During a live presentation the draft stays closed until the user explicitly opens it.
+  const [draftOpen, setDraftOpen] = useState(false);
+  const [modeOpen, setModeOpen] = useState(false);
+  const seenScreen = useRef(screenId);
+  useEffect(() => {
+    if (seenScreen.current === screenId) return;
+    seenScreen.current = screenId;
+    setDraftOpen(false);
+    setModeOpen(false);
+  }, [screenId]);
+  useEffect(() => {
+    if (!presenting) setDraftOpen(false);
+  }, [presenting]);
+  const changed = dirty || templateDirty;
+  const editing = !presenting || draftOpen;
+
+  const topic = (
+    <section className="cs-compose-section" aria-labelledby="cs-topic-title" key="topic">
+      <div className="cs-section-head">
+        <h2 id="cs-topic-title">موضوع اليوم</h2>
+        <span className="ds-draft-tag">مسودة</span>
       </div>
-    );
+      {mediaFirst && (
+        <p className="ds-widget-note" role="note">
+          «{modeName(mode)}» يعرض الوسائط بملء الشاشة، فلن يظهر الموضوع حتى تغيّر نوع العرض.
+        </p>
+      )}
+      <DailyContentFields />
+    </section>
+  );
+  const media = (
+    <section className="cs-compose-section" aria-labelledby="cs-media-title" key="media">
+      <div className="cs-section-head">
+        <h2 id="cs-media-title">الصور والوسائط</h2>
+        <span className="ds-draft-tag">مسودة</span>
+      </div>
+      <MainPhotoPicker />
+      {daily || presenting ? <DailyMediaFields /> : <MediaOnlyEditor />}
+    </section>
+  );
+
   return (
-    <div className="studio-composer">
-      <div className="studio-mode-strip">
-        <span>
-          <Monitor size={18} />
-          <b>{modeNames[mode]}</b>
-          <small>نوع العرض الحالي</small>
-        </span>
-        {permissions.admin && (
-          <button onClick={() => setTab('طريقة العرض')}>تغيير نوع العرض</button>
-        )}
-      </div>
-      <div className="studio-compose-grid">
-        <section className="studio-editor" aria-label="تحرير محتوى الشاشة">
-          <div className="studio-panel-heading">
-            <div>
-              <h2>جهّز محتواك</h2>
-              <p>التغييرات تظهر في المعاينة مباشرة.</p>
-            </div>
-            <span className={'studio-draft-tag' + (dirty || templateDirty ? ' changed' : '')}>
-              {dirty || templateDirty ? 'تعديلات غير منشورة' : 'جاهز للتعديل'}
-            </span>
-          </div>
-          <nav className="studio-editor-nav" aria-label="تحرير المحتوى">
-            {tools.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                aria-current={selected === id ? 'page' : undefined}
-                onClick={() => setTool(id)}
-              >
-                <Icon size={17} />
-                {label}
-              </button>
-            ))}
-          </nav>
-          <fieldset disabled={!data || busy} className="studio-editor-body" key={selected}>
-            {selected === 'text' && daily && <DailyContentFields />}
-            {selected === 'text' && mode === 'presentation' && <PresentationEditor />}
-            {selected === 'text' && (mode === 'media' || mode === 'slideshow') && (
-              <MediaOnlyEditor />
-            )}
-            {selected === 'media' && <DailyMediaFields />}
-            {selected === 'audio' && (
-              <section aria-label="صوت الخلفية">
-                <BackgroundAudioEditor />
-              </section>
-            )}
-          </fieldset>
-        </section>
-        <section className="studio-preview" aria-label="معاينة المحتوى">
-          <div className="studio-panel-heading">
-            <div>
-              <h2>هكذا ستظهر شاشتك</h2>
-              <p>{data?.screen.name}</p>
-            </div>
+    <div className={'cs-today' + (presenting ? ' presenting' : '')}>
+      <section className="cs-mode-line" aria-label="وضع الشاشة">
+        <div className="cs-mode-line-text">
+          <span className="cs-mode-line-label">على الشاشة الآن</span>
+          <b>«{modeName(applied)}»</b>
+        </div>
+        {permissions.admin ? (
+          <div className="cs-mode-line-actions">
             <button
-              className="icon-button"
-              aria-label="تكبير المعاينة"
-              onClick={() => setModal('preview')}
+              type="button"
+              className="button white"
+              aria-expanded={modeOpen}
+              aria-controls="cs-mode-chooser"
+              onClick={() => setModeOpen((open) => !open)}
             >
-              <Maximize2 size={18} />
+              تغيير نوع العرض
+              <ChevronDown size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="تعديل التصميم"
+              title="تعديل التصميم"
+              onClick={() => setTab(mode === 'loop' ? 'خلفية الحصص' : 'القوالب')}
+            >
+              <Palette size={18} />
             </button>
           </div>
-          <div className="studio-display-frame">
-            <div className="studio-display-caption">
-              <span>
-                <i />
-                معاينة المحتوى
-              </span>
-              <span>16:9 · 4K</span>
-            </div>
-            <div className="preview-card">
-              <Screen
-                content={content}
-                template={template}
-                school={data?.school}
-                presentationContext={
-                  mode === 'presentation' && data ? { screenId: data.screen.id } : undefined
-                }
-              />
-            </div>
-            <div className="studio-display-base">
-              <span>
-                <Monitor size={15} />
-                {modeNames[mode]}
-              </span>
-              <span>معاينة صامتة</span>
-            </div>
+        ) : (
+          <small className="cs-mode-line-hint">يغيّره مسؤول الحساب.</small>
+        )}
+        {permissions.admin && modeOpen && (
+          <div className="cs-mode-line-chooser" id="cs-mode-chooser">
+            <ModeChooserWidget />
           </div>
-          <div className="studio-preview-actions">
-            {permissions.admin && (
-              <button
-                className="button white"
-                onClick={() => setTab(mode === 'loop' ? 'خلفية الحصص' : 'القوالب')}
-              >
-                <Palette size={17} />
-                تعديل التصميم
+        )}
+      </section>
+
+      {presenting && (
+        <div
+          className="ds-widget-choice cs-present-notice"
+          role="group"
+          aria-labelledby="today-choice"
+        >
+          <span className="ds-choice-icon" aria-hidden="true">
+            <Presentation size={22} />
+          </span>
+          <div>
+            <b id="today-choice">الشاشة تعرض عرضًا تقديميًا الآن</b>
+            <p>
+              أدِر العرض وصوره وفيديوهاته من «العروض». ويمكنك تجهيز موضوع اليوم وصورته كمسودة دون
+              إيقاف العرض.
+            </p>
+          </div>
+          <div className="ds-widget-choice-actions">
+            <button type="button" className="button primary" onClick={() => setTab('العروض')}>
+              فتح العروض
+              <ArrowLeft size={17} aria-hidden="true" />
+            </button>
+            {!draftOpen && (
+              <button type="button" className="button white" onClick={() => setDraftOpen(true)}>
+                تحرير المسودة
               </button>
             )}
           </div>
-          <div className="studio-preview-note">
-            <Check size={17} />
-            <p>راجع المعاينة ثم انشر. لن تتغير شاشة العرض أثناء تعديلك للمسودة.</p>
-          </div>
-        </section>
-      </div>
-      <div className="studio-publish-bar">
-        <div className="studio-publish-status">
-          <span className="studio-publish-icon">
-            <Monitor size={20} />
-          </span>
-          <div>
-            <b>{data?.screen.name || 'شاشتك'}</b>
-            <small>
-              {dirty || templateDirty ? 'التعديلات جاهزة للإرسال' : 'المحتوى الحالي في المعاينة'}
-            </small>
+        </div>
+      )}
+
+      {editing && (
+        <div className="cs-today-grid">
+          <section className="cs-compose studio-editor" aria-label="تحرير محتوى الشاشة">
+            <div className="cs-compose-head">
+              <span className={'studio-draft-tag' + (changed ? ' changed' : '')}>
+                {changed ? 'تعديلات غير منشورة' : 'لا تعديلات جديدة'}
+              </span>
+              {!presenting && (
+                <button
+                  type="button"
+                  className="button white studio-mobile-draft-preview"
+                  aria-label="معاينة المسودة"
+                  onClick={() => setModal('preview')}
+                >
+                  <Maximize2 size={17} aria-hidden="true" />
+                  معاينة
+                </button>
+              )}
+              {presenting && (
+                <p className="ds-widget-note" role="note">
+                  مسودة فقط: يبقى العرض التقديمي على الشاشة. لتظهر هذه المسودة غيّر «نوع العرض» ثم
+                  انشر.
+                </p>
+              )}
+            </div>
+            <fieldset disabled={!data || busy} className="studio-editor-body cs-compose-body">
+              {mediaFirst ? [media, topic] : [topic, media]}
+              {!presenting && (
+                <details className="studio-audio-section cs-compose-section">
+                  <summary>
+                    <Music2 size={17} /> صوت الخلفية <span className="ds-draft-tag">مسودة</span>
+                  </summary>
+                  <section aria-label="صوت الخلفية">
+                    <BackgroundAudioEditor />
+                  </section>
+                </details>
+              )}
+            </fieldset>
+          </section>
+          <div className="cs-draft-column">
+            {!presenting && (
+              <section className="studio-preview cs-draft-preview" aria-label="معاينة المسودة">
+                <div className="cs-section-head">
+                  <h2>معاينة المسودة</h2>
+                  <button
+                    className="icon-button"
+                    aria-label="تكبير المعاينة"
+                    onClick={() => setModal('preview')}
+                  >
+                    <Maximize2 size={18} />
+                  </button>
+                </div>
+                <div className="preview-card">
+                  <Screen content={content} template={template} school={data?.school} />
+                </div>
+                <p className="studio-preview-note">
+                  معاينة صامتة للمسودة على «{data?.screen.name}»، وليست ما يعرضه التلفاز الآن.
+                </p>
+              </section>
+            )}
+            <PublishBar draftOnly={presenting} />
           </div>
         </div>
-        <div className="studio-publish-actions">
-          <button
-            className="button white"
-            disabled={!data || busy}
-            onClick={() => run(() => api.saveDraft(data!.screen.id, content), 'تم حفظ المسودة.')}
-          >
-            <Save size={17} />
-            حفظ المسودة
-          </button>
-          <button
-            className="button primary"
-            disabled={!data || busy || !ready}
-            onClick={publishScreen}
-          >
-            <Send size={18} />
-            {busy ? 'جارٍ الحفظ…' : 'نشر على الشاشة'}
-          </button>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -106,11 +106,9 @@ export function LoopTab() {
           <h2>معاينة خلفية الحصص</h2>
           <span className="edit-tag">{templateDirty ? 'غير محفوظ' : 'محفوظ'} · 4K</span>
         </div>
-        <div className="preview-card">
-          <LoopCanvas />
-        </div>
+        <LoopCanvas />
         <p className="template-tip">
-          المعاينة تعرض الخلفية دائمًا. اختر وضع العرض واحفظه لتطبيقه على التلفزيون.
+          المعاينة تعرض الخلفية دائمًا. اختر «خلفية الحصص» من نوع العرض لتشغيلها على التلفزيون.
         </p>
         <div className="loop-help">
           <Award />

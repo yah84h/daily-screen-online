@@ -1,0 +1,211 @@
+/* Dark matte chrome for the TV player: pairing screen and the double-click settings menu.
+   Only app chrome is styled here. The published school screen (.screen, PreparedDisplay,
+   presentations, shows) and DisplayControls keep their own styles. Tokens are declared locally
+   because the TV root deliberately does not use .ds-root (its resets must not reach on-air content). */
+
+.tv-pairing,
+.tv-settings {
+  --tvc-bg: #0d1015;
+  --tvc-surface: #151920;
+  --tvc-surface-2: #1b2028;
+  --tvc-surface-3: #232933;
+  --tvc-line: #2a313c;
+  --tvc-line-strong: #3a4250;
+  --tvc-text: #e9edf3;
+  --tvc-muted: #9ba5b4;
+  --tvc-accent: #8db2ff;
+  --tvc-accent-soft: #1c2a44;
+  --tvc-danger: #f07b7b;
+  --tvc-danger-soft: #3b1d21;
+  --tvc-ok: #48c08f;
+  font-family: 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  direction: rtl;
+}
+
+/* Pairing: shown on an unpaired TV, read from across a classroom. */
+.tv:has(> .tv-pairing) {
+  background: #0d1015;
+}
+.tv-pairing {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  max-width: 820px;
+  padding: 48px 32px;
+  color: var(--tvc-text);
+  text-align: center;
+}
+.tv-pairing > svg {
+  width: 72px;
+  height: 72px;
+  padding: 16px;
+  border: 1px solid #2c3f63;
+  border-radius: 20px;
+  background: var(--tvc-accent-soft);
+  color: var(--tvc-accent);
+}
+.tv-pairing h1 {
+  margin: 0;
+  color: var(--tvc-text);
+  font-family: inherit;
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 800;
+}
+.tv-pairing p {
+  max-width: 640px;
+  margin: 0;
+  color: var(--tvc-muted);
+  font-size: clamp(18px, 2.2vw, 24px);
+  line-height: 1.7;
+}
+.tv-pairing small {
+  color: var(--tvc-muted);
+  font-size: clamp(14px, 1.5vw, 17px);
+}
+.tv-pairing .pair-code {
+  margin: 8px 0;
+  padding: 18px 40px 18px calc(40px + 0.18em);
+  border: 1px solid var(--tvc-line-strong);
+  border-radius: 20px;
+  background: var(--tvc-surface);
+  color: var(--tvc-text);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: clamp(56px, 9vw, 112px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.18em;
+  line-height: 1.1;
+}
+
+/* Settings menu: double-click / remote menu. Stays above blackout (see style.css). */
+.tv-settings {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  width: min(360px, calc(100vw - 40px));
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--tvc-line-strong);
+  border-radius: 16px;
+  background: var(--tvc-surface);
+  box-shadow: 0 16px 48px #000a;
+  color: var(--tvc-text);
+  font-size: 15px;
+}
+.tv-settings > b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+  color: var(--tvc-text);
+  font-size: 16px;
+  font-weight: 700;
+}
+.tv-settings > b::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tvc-ok);
+}
+.tv-settings > b.offline::before {
+  background: #e7b25a;
+}
+.tv-settings > span {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--tvc-line);
+  color: var(--tvc-muted);
+  font-size: 14px;
+}
+.tv-settings button {
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid var(--tvc-line-strong);
+  border-radius: 10px;
+  background: var(--tvc-surface-2);
+  color: var(--tvc-text);
+  font: 600 15px/1.4 inherit;
+  font-family: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+.tv-settings button:hover {
+  background: var(--tvc-surface-3);
+}
+.tv-settings button:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px var(--tvc-bg),
+    0 0 0 5px var(--tvc-accent);
+}
+.tv-settings button.danger {
+  border-color: #5a2a30;
+  background: var(--tvc-danger-soft);
+  color: var(--tvc-danger);
+}
+.tv-settings button.danger.armed {
+  border-color: var(--tvc-danger);
+  background: var(--tvc-danger);
+  color: #1a0a0c;
+}
+.tv-settings button:last-child {
+  background: none;
+  border-color: var(--tvc-line);
+  color: var(--tvc-muted);
+  text-align: center;
+}
+.tv-settings small {
+  max-width: none;
+  color: var(--tvc-danger);
+  line-height: 1.6;
+}
+
+/* Fullscreen button and media-cache progress: transient app overlays on the TV. Positions,
+   idle fading and z-order come from reference-ui.css / presentation.css and are unchanged. */
+.tv .display-controls > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #3a4250;
+  border-radius: 12px;
+  background: #151920f2;
+  color: #e9edf3;
+  box-shadow: 0 8px 24px #0008;
+  font-family: 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  font-weight: 600;
+}
+.tv .display-controls > button:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px #0d1015,
+    0 0 0 5px #8db2ff;
+}
+.tv .display-controls > p {
+  border: 1px solid #3a4250;
+  background: #151920;
+  color: #e9edf3;
+  font-size: 13px;
+}
+.tv .cache-status-line {
+  background: #151920e6;
+  border: 1px solid #3a4250;
+  backdrop-filter: none;
+  color: #e9edf3;
+  font-family: 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+}
+.tv .cache-status-line i {
+  background: #8db2ff;
+  box-shadow: none;
+}
+.tv .cache-status-line.failed i {
+  background: #e7b25a;
+}
+.tv .cache-status-line small {
+  color: #9ba5b4;
+}
+.tv .cache-status-line progress {
+  accent-color: #8db2ff;
+}

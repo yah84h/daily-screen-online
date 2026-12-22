@@ -326,6 +326,58 @@ test('weekly broadcast plans validate dates and commit all days with conflict an
   assert.equal(JSON.stringify(db), before);
 });
 
+test('scheduled broadcast days do not copy live playback state from the current post', async () => {
+  const { applyAssistantSchedule, scheduleVersion } =
+    await import('../local-test/assistant-schedule.mjs');
+  const { playbackState } = await import('../local-test/media-control-state.mjs');
+  const day = (offset) =>
+    new Date(Date.now() + offset * 86400000).toLocaleDateString('en-CA', {
+      timeZone: 'Asia/Riyadh',
+    });
+  const live = {
+    revision: 7,
+    paused: true,
+    volume: 0.4,
+    command: { id: '7:1', action: 'pause', at: 1 },
+    reports: {},
+  };
+  const db = {
+    screens: [{ id: 's' }],
+    posts: [
+      {
+        id: 'current',
+        screen_id: 's',
+        publish_at: day(0),
+        created_at: new Date().toISOString(),
+        content: {
+          title: 'Today',
+          image: '/keep.webp',
+          mediaPlayback: live,
+          presentationPlayback: { deck: 'd', slide: 3, black: false, revision: 4 },
+        },
+      },
+    ],
+  };
+  applyAssistantSchedule(
+    db,
+    {
+      screenId: 's',
+      schedule: [{ date: day(2), content: { title: 'Later' } }],
+      scheduleVersion: scheduleVersion(db.posts, 's'),
+      requestId: '42345678-1234-1234-1234-123456789012',
+    },
+    { id: 'u', permissions: { daily: true } },
+    () => {},
+  );
+  const scheduled = db.posts.find((post) => post.publish_at === day(2));
+  assert.equal(scheduled.content.image, '/keep.webp');
+  assert.equal(scheduled.content.mediaPlayback, undefined);
+  assert.equal(scheduled.content.presentationPlayback, undefined);
+  // Remote control on the current day must keep advancing the shared revision.
+  live.revision = 12;
+  assert.equal(playbackState(scheduled.content.mediaPlayback ?? live).revision, 12);
+});
+
 test('website appearance tools allow only known, permission-checked fields', () => {
   assert.deepEqual(
     validateProposal(

@@ -2,7 +2,10 @@ import { Children, isValidElement, useId, useState, type ReactNode } from 'react
 import { SettingsSection } from './SettingsSection';
 
 type Panel = { title: string; description?: string; children: ReactNode };
-/** Visible section navigation: editing tools are never hidden behind expandable trays. */
+/**
+ * Element inspector for the classes background: a visible index of what can be edited (never
+ * hidden behind expandable trays) and the properties of one item at a time.
+ */
 export function SettingsNavigator({ children }: { children: ReactNode }) {
   const panels = Children.toArray(children).filter(
     (child) => isValidElement<Panel>(child) && child.type === SettingsSection,
@@ -11,8 +14,8 @@ export function SettingsNavigator({ children }: { children: ReactNode }) {
   const id = useId();
   const active = Math.min(selected, panels.length - 1);
   return (
-    <div className="settings-navigator">
-      <nav className="editor-section-nav" aria-label="أدوات الخلفية">
+    <div className="settings-navigator cs-inspector">
+      <nav className="editor-section-nav cs-inspector-index" aria-label="أدوات الخلفية">
         {panels.map(
           (panel, index) =>
             isValidElement<Panel>(panel) && (
@@ -23,7 +26,6 @@ export function SettingsNavigator({ children }: { children: ReactNode }) {
                 aria-controls={id}
                 onClick={() => setSelected(index)}
               >
-                <span>{String(index + 1).padStart(2, '0')}</span>
                 {panel.props.title}
               </button>
             ),

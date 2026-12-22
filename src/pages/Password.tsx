@@ -1,3 +1,5 @@
+import '@/web/tokens.css';
+import '@/web/public.css';
 import { useState, type FormEvent } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import { useAuth } from '@/lib/auth';
@@ -10,10 +12,15 @@ export default function Password() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
-  if (loading) return <div className="loading-page">جارٍ التحميل…</div>;
+  if (loading)
+    return (
+      <div className="ds-root pub-loading" role="status">
+        جارٍ التحميل…
+      </div>
+    );
   if (!session) return <Navigate to="/login" replace />;
-  if (done)
-    return <Navigate to={permissions.admin || permissions.daily ? '/admin' : '/news'} replace />;
+  const home = permissions.admin || permissions.daily ? '/admin' : '/news';
+  if (done) return <Navigate to={home} replace />;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -30,58 +37,67 @@ export default function Password() {
     }
   };
   return (
-    <div className="login-page">
-      <form className="login-card" onSubmit={submit}>
-        <h1>تغيير كلمة المرور</h1>
-        <p>غيّر كلمة مرور حسابك من داخل لوحة الإدارة.</p>
-        <label>
-          كلمة المرور الحالية
-          <input
-            aria-label="كلمة المرور الحالية"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={current}
-            onChange={(e) => setCurrent(e.target.value)}
-          />
-        </label>
-        <label>
-          كلمة المرور الجديدة
-          <input
-            aria-label="كلمة المرور الجديدة"
-            type="password"
-            autoComplete="new-password"
-            minLength={8}
-            maxLength={128}
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-        <label>
-          تأكيد كلمة المرور
-          <input
-            aria-label="تأكيد كلمة المرور"
-            type="password"
-            autoComplete="new-password"
-            required
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-          />
-        </label>
-        {error && (
-          <p role="alert" className="login-error">
-            {error}
-          </p>
-        )}
-        <button className="button primary" disabled={busy}>
-          حفظ كلمة المرور
-        </button>
-        <Link to="/admin">العودة</Link>
-        <button type="button" className="text-button" onClick={signOut}>
-          تسجيل الخروج
-        </button>
-      </form>
+    <div className="ds-root pub-auth" dir="rtl" lang="ar">
+      <main>
+        <form className="pub-form" onSubmit={submit} aria-labelledby="password-title">
+          <div>
+            <h1 id="password-title">تغيير كلمة المرور</h1>
+            <p className="pub-form-lead">غيّر كلمة مرور حسابك من داخل لوحة الإدارة.</p>
+          </div>
+          <label className="pub-field">
+            كلمة المرور الحالية
+            <input
+              aria-label="كلمة المرور الحالية"
+              type="password"
+              dir="ltr"
+              autoComplete="current-password"
+              required
+              value={current}
+              onChange={(e) => setCurrent(e.target.value)}
+            />
+          </label>
+          <label className="pub-field">
+            كلمة المرور الجديدة
+            <input
+              aria-label="كلمة المرور الجديدة"
+              type="password"
+              dir="ltr"
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={128}
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+          <label className="pub-field">
+            تأكيد كلمة المرور
+            <input
+              aria-label="تأكيد كلمة المرور"
+              type="password"
+              dir="ltr"
+              autoComplete="new-password"
+              required
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+            />
+          </label>
+          {error && (
+            <p role="alert" className="pub-alert">
+              {error}
+            </p>
+          )}
+          <button className="ds-btn primary block" disabled={busy}>
+            حفظ كلمة المرور
+          </button>
+          <Link className="ds-btn block" to={home}>
+            العودة
+          </Link>
+          <button type="button" className="pub-link-button" onClick={signOut}>
+            تسجيل الخروج
+          </button>
+        </form>
+      </main>
     </div>
   );
 }

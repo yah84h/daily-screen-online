@@ -675,7 +675,7 @@ server.requestTimeout = 0; // Local uploads stream to disk without an app size/t
 const port = Number(process.env.PORT) || 8080,
   host = process.argv.includes('--localhost') ? '127.0.0.1' : '0.0.0.0';
 const addresses = Object.entries(os.networkInterfaces())
-  .filter(([name]) => !/^(lo|docker|br-|veth|utun|tun|tailscale)/.test(name))
+  .filter(([name]) => !/^(lo|docker|br-|virbr|vnet|podman|veth|wg|utun|tun|tailscale)/.test(name))
   .flatMap(([, group]) =>
     (group || []).filter((n) => n.family === 'IPv4' && !n.internal).map((n) => n.address),
   );
@@ -700,16 +700,14 @@ server.listen(port, host, () => {
   if (process.argv.includes('--open')) {
     const url = `http://${advertisedIP}:${port}/admin`;
     const command =
-      process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : null;
-    if (command) {
-      const child = spawn(
-        command,
-        process.platform === 'win32' ? ['/c', 'start', '', url] : [url],
-        { stdio: 'ignore', detached: true },
-      );
-      child.on('error', () => {});
-      child.unref();
-    }
+      process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
+    const child = spawn(
+      command,
+      process.platform === 'win32' ? ['/c', 'start', '', url] : [url],
+      { stdio: 'ignore', detached: true },
+    );
+    child.on('error', () => {});
+    child.unref();
   }
 });
 server.on('error', (error) => {

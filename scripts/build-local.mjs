@@ -16,7 +16,7 @@ for (const name of await fs.readdir(path.join(root, 'local-test'))) {
   if (name === 'adapter.ts' || name.startsWith('.')) continue;
   if (!(await fs.stat(path.join(root, 'local-test', name))).isFile()) continue;
   await fs.copyFile(path.join(root, 'local-test', name), path.join(out, name));
-  if (name.endsWith('.command')) await fs.chmod(path.join(out, name), 0o755);
+  if (/\.(command|sh)$/.test(name)) await fs.chmod(path.join(out, name), 0o755);
 }
 const { config } = await loadConfigFromFile(
   { command: 'build', mode: 'production' },

@@ -55,7 +55,11 @@ export async function mediaControlRequest(
   if (!response.ok) throw Error(payload.error?.message || 'تعذر التحكم بالشاشة.');
   return payload;
 }
-export function useRemoteMedia(screen: string, token = '') {
+/**
+ * Live media state of a screen. `watch: false` only reads: it never asks the TV to start
+ * reporting (Today's volume widget opens without issuing any command).
+ */
+export function useRemoteMedia(screen: string, token = '', { watch: watching = true } = {}) {
   const [state, setState] = useState<RemoteMediaState | null>(null);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
@@ -74,7 +78,7 @@ export function useRemoteMedia(screen: string, token = '') {
       if (loading || !active) return;
       loading = true;
       try {
-        const watch = !token && Date.now() - lastWatch.current > 20000;
+        const watch = watching && !token && Date.now() - lastWatch.current > 20000;
         if (watch) lastWatch.current = Date.now();
         const next = await mediaControlRequest(screen, token, { action: 'state', watch });
         if (active) {
@@ -109,7 +113,7 @@ export function useRemoteMedia(screen: string, token = '') {
       events?.close();
       void channel?.unsubscribe();
     };
-  }, [screen, token]);
+  }, [screen, token, watching]);
   const send = (input: Record<string, unknown>) => {
     writes.current++;
     setPending(true);

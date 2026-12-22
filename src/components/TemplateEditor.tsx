@@ -175,8 +175,9 @@ export default function TemplateEditor({
             : 'اختر تصميمًا جاهزًا أو عدّل العناصر. التحريك اختياري.'}
         </p>
       </section>
-      <section className="card template-properties">
-        <div className="segmented scroll-tabs" role="tablist">
+      <section className="card template-properties cs-inspector">
+        {/* Element inspector: pick what to edit; one panel of properties at a time. */}
+        <nav className="cs-inspector-index" aria-label="عناصر القالب">
           {[
             ['ready', 'توزيع العناصر'],
             ['colors', 'ألوان جاهزة'],
@@ -186,8 +187,8 @@ export default function TemplateEditor({
             ['background', 'الخلفية والمؤثرات'],
           ].map(([key, name]) => (
             <button
-              role="tab"
-              aria-selected={panel === key}
+              type="button"
+              aria-current={panel === key ? 'true' : undefined}
               className={panel === key ? 'active' : ''}
               onClick={() => {
                 setPanel(key);
@@ -198,7 +199,7 @@ export default function TemplateEditor({
               {name}
             </button>
           ))}
-        </div>
+        </nav>
         {panel === 'ready' ? (
           <>
             <SavedLayouts mode="daily" />
@@ -281,30 +282,10 @@ export default function TemplateEditor({
           </>
         ) : panel === 'school' ? (
           <>
-            <h3>هوية المدرسة</h3>
-            <label>
-              اسم المدرسة
-              <input
-                maxLength={120}
-                value={t.schoolName}
-                onChange={(e) => change({ schoolName: e.target.value })}
-              />
-            </label>
-            <label>
-              العبارة التعريفية
-              <input
-                maxLength={160}
-                value={t.schoolTagline}
-                onChange={(e) => change({ schoolTagline: e.target.value })}
-              />
-            </label>
-            <div className="button-row">
-              <button onClick={() => upload('schoolLogo')}>
-                <Upload size={17} />
-                رفع الشعار
-              </button>
-              <button onClick={() => change({ schoolLogo: '' })}>إزالة الشعار</button>
-            </div>
+            <h3>عنصر المدرسة</h3>
+            <p className="hint">
+              الاسم والشعار والعبارة تُعدّل من «تعديل هوية المدرسة» في قائمة الحساب.
+            </p>
             {range('حجم اسم المدرسة', 'schoolScale', 60, 180)}
             {range('عرض هوية المدرسة', 'schoolW', 20, 75)}
           </>

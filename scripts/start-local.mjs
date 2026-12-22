@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 if (Number(process.versions.node.split('.')[0]) < 22) {
   console.error(
-    'Install Node.js 22 or newer, then reopen Start-Windows.bat (Windows) or Start-Mac.command (Mac).',
+    'Install Node.js 22 or newer, then reopen Start-Windows.bat (Windows), Start-Mac.command (Mac) or Start-Linux.sh (Linux).',
   );
   process.exit(1);
 }
@@ -27,7 +27,11 @@ try {
 function openAdmin() {
   if (!process.argv.includes('--no-open')) {
     const child = spawn(
-      process.platform === 'win32' ? 'rundll32.exe' : 'open',
+      process.platform === 'win32'
+        ? 'rundll32.exe'
+        : process.platform === 'darwin'
+          ? 'open'
+          : 'xdg-open',
       process.platform === 'win32'
         ? ['url.dll,FileProtocolHandler', origin + '/admin']
         : [origin + '/admin'],
