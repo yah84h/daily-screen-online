@@ -52,6 +52,9 @@ const EXT = {
   'video/webm': '.webm',
   'video/quicktime': '.mov',
   'audio/mpeg': '.mp3',
+  'audio/mp3': '.mp3',
+  'audio/x-m4a': '.m4a',
+  'audio/x-wav': '.wav',
   'audio/mp4': '.m4a',
   'audio/wav': '.wav',
   'audio/ogg': '.ogg',
@@ -84,6 +87,15 @@ function createDownloader({ dir, fetcher = fetch, limitBytes = 20 * 1024 ** 3 })
   const keyOf = (url, base) => {
     const d = driveTarget(url, base);
     return d ? 'drive:' + d.id : new URL(url, base).href;
+  };
+
+  // A power cut can leave an empty or shortened file behind a valid index entry.
+  const intact = (entry) => {
+    try {
+      return fs.statSync(path.join(dir, entry.file)).size === entry.size;
+    } catch {
+      return false;
+    }
   };
 
   async function download(url, base, kind, onProgress) {
@@ -141,6 +153,13 @@ function createDownloader({ dir, fetcher = fetch, limitBytes = 20 * 1024 ** 3 })
       await fsp.rm(temp, { force: true });
       throw Error('INCOMPLETE_DOWNLOAD');
     }
+    // On the disk for real before it counts as saved.
+    const handle = await fsp.open(temp, 'r+');
+    try {
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
     await fsp.rename(temp, path.join(dir, file));
     onProgress?.(loaded, loaded);
     return { file, size: loaded, type, saved: Date.now() };
@@ -152,7 +171,7 @@ function createDownloader({ dir, fetcher = fetch, limitBytes = 20 * 1024 ** 3 })
     async prepare(url, { base, kind, onProgress } = {}) {
       const key = keyOf(url, base);
       const entry = index[key];
-      if (entry && fs.existsSync(path.join(dir, entry.file))) {
+      if (entry && intact(entry)) {
         onProgress?.(entry.size, entry.size);
         return entry;
       }
@@ -189,7 +208,7 @@ function createDownloader({ dir, fetcher = fetch, limitBytes = 20 * 1024 ** 3 })
     fileFor(name) {
       if (!/^[a-f0-9]{32}\.[a-z0-9]+$/.test(name)) return null;
       const entry = Object.values(index).find((e) => e.file === name);
-      return entry ? { path: path.join(dir, name), ...entry } : null;
+      return entry && intact(entry) ? { path: path.join(dir, name), ...entry } : null;
     },
   };
 }

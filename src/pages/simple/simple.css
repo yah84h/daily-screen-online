@@ -333,7 +333,7 @@ body:has(.sm-app) {
 /* Views */
 .sm-views {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 .sm-views button {
@@ -341,7 +341,7 @@ body:has(.sm-app) {
   align-content: center;
   justify-items: center;
   gap: 8px;
-  min-height: 104px;
+  min-height: 92px;
   padding: 10px 6px;
   border-radius: 22px;
   background: var(--ds-surface-2);
@@ -359,6 +359,140 @@ body:has(.sm-app) {
 }
 .sm-app .sm-views button:focus-visible {
   border-radius: 22px;
+}
+
+/* Clock and classes: what shows, and where */
+.sm-mix {
+  margin-top: 18px;
+}
+.sm-app .sm-mix h3 {
+  margin: 0 0 8px;
+  color: var(--ds-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+.sm-mix h3:not(:first-child) {
+  margin-top: 16px;
+}
+.sm-parts,
+.sm-orders {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.sm-orders[data-count='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sm-parts button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 4px 6px;
+  border-radius: 99px;
+  background: var(--ds-surface-2);
+  color: var(--ds-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+.sm-app .sm-parts button[aria-pressed='true'] {
+  background: var(--ds-accent);
+  color: #fff;
+}
+.sm-app .sm-parts button:focus-visible {
+  border-radius: 99px;
+}
+.sm-orders button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 8px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: var(--ds-surface-2);
+  color: var(--ds-muted);
+}
+.sm-app .sm-orders button[aria-pressed='true'] {
+  border-color: var(--ds-accent);
+  color: var(--ds-text);
+}
+.sm-app .sm-orders button:focus-visible {
+  border-radius: 16px;
+}
+.sm-orders span {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 32px;
+  border-radius: 8px;
+  background: #fff;
+}
+.sm-orders .photo {
+  flex: 1.4;
+  background: #dcdce2;
+}
+
+/* Presenting: the full mode's presenter without its own frame */
+.sm-app .sm-show .show-editor {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* One column: the card is narrow even on a computer. */
+.sm-app .sm-show :is(.show-remote, .cs-prep-grid) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sm-app .sm-show .show-status:is(.ready, .busy) {
+  border-color: transparent;
+}
+.sm-app .sm-show .button.danger {
+  border-color: transparent;
+  background: #fdecec;
+  color: #b3261e;
+}
+.sm-app .sm-show .show-now progress {
+  accent-color: #fff;
+}
+.sm-app .sm-show .show-now progress::-webkit-progress-bar {
+  background: #2a2e36;
+}
+.sm-app .sm-show .show-now progress::-webkit-progress-value {
+  background: #fff;
+}
+
+/* Sound */
+.sm-photo-thumb.sound {
+  width: 56px;
+  height: 56px;
+}
+.sm-photo > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sm-app .sm-volume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 0 8px;
+  color: var(--ds-muted);
+}
+.sm-app .sm-volume input {
+  flex: 1;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--ds-accent);
 }
 
 /* Footer */
@@ -459,5 +593,10 @@ body:has(.sm-app) {
   }
   .sm-app .studio-toast {
     bottom: 28px;
+  }
+}
+@media (max-width: 359px) {
+  .sm-parts svg {
+    display: none;
   }
 }

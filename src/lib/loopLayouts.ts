@@ -1,5 +1,7 @@
 export type LoopRect = { x: number; y: number; w: number; h: number };
 type Layout = {
+  /** Built from the chosen parts (simple mode): 16:9 photo, logos and name on one top row. */
+  mix?: LoopRect['y'];
   showClock?: boolean;
   showBoard?: boolean;
   showPhoto?: boolean;
@@ -137,8 +139,60 @@ export const loopLayouts: Layout[] = [
     board: rect(68, 28),
   },
 ];
+export const loopParts = ['clock', 'photo', 'board'] as const;
+export type LoopPart = (typeof loopParts)[number];
+const MIX = 'mix-';
+/** Card widths in % of the screen by how many parts share it. */
+const mixWidths: Record<LoopPart, number>[] = [
+  { clock: 42, photo: 56, board: 46 },
+  { clock: 34, photo: 46, board: 38 },
+  { clock: 25, photo: 36, board: 27 },
+];
+const mixHeights = [50, 48, 48];
+export const mixLayoutId = (order: LoopPart[]) => MIX + order.join('-');
+
+/** «mix-photo-clock»: exactly these parts, in this order from the left, centred together. */
+function mixLayout(id: string): Layout | undefined {
+  if (!id.startsWith(MIX)) return;
+  const order = id.slice(MIX.length).split('-') as LoopPart[];
+  if (!order.every((key, i) => loopParts.includes(key) && order.indexOf(key) === i)) return;
+  const widths = mixWidths[order.length - 1];
+  const gap = 3;
+  const middle = 53;
+  let x = (100 - order.reduce((sum, key) => sum + widths[key], gap * (order.length - 1))) / 2;
+  const cells = { clock: rect(5, 5), photo: rect(5, 5), board: rect(5, 5) };
+  for (const key of order) {
+    const w = widths[key];
+    // Percent of a 16:9 screen: equal width and height is a 16:9 photo.
+    const h = key === 'photo' ? w : mixHeights[order.length - 1];
+    cells[key] = { x, y: middle - h / 2, w, h };
+    x += w + gap;
+  }
+  return {
+    id,
+    name: '',
+    description: '',
+    mix: middle,
+    showClock: order.includes('clock'),
+    showPhoto: order.includes('photo'),
+    showBoard: order.includes('board'),
+    ...cells,
+  };
+}
+
+/** The visible parts of a layout, in their order from the left. */
+export const layoutOrder = (layout: Layout): LoopPart[] =>
+  loopParts
+    .filter(
+      (key) =>
+        ({ clock: layout.showClock, photo: layout.showPhoto, board: layout.showBoard })[key] !==
+        false,
+    )
+    .sort((a, b) => layout[a].x - layout[b].x);
+
 export function loopLayout(id?: string) {
   return (
+    mixLayout(id || '') ||
     loopLayouts.find((layout) => layout.id === (id || 'classic')) ||
     loopLayouts.find((layout) => layout.id === 'classic')!
   );

@@ -103,13 +103,15 @@ export async function prepareAsset(
   signal: AbortSignal,
   onProgress: (loaded: number, total: number) => void,
   kind?: 'audio',
+  /** Skip a stored copy that turned out not to play (it is never deleted from the player's disk). */
+  skip: { player?: boolean; saved?: boolean } = {},
 ): Promise<{ blob: Blob; persistent: boolean; size: number; localUrl?: string }> {
   // Windows player: saved on disk and streamed from there, without the browser's size limits.
-  const local = await desktopMedia(url, signal, onProgress, kind);
+  const local = skip.player ? null : await desktopMedia(url, signal, onProgress, kind);
   if (local) return { blob: new Blob(), persistent: true, size: local.size, localUrl: local.url };
   let saved: Saved | undefined;
   try {
-    saved = await readStoredAsset(url);
+    if (!skip.saved) saved = await readStoredAsset(url);
   } catch {
     /* Session cache still works without IndexedDB. */
   }

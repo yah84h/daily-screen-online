@@ -882,3 +882,53 @@
 .screen-loop[data-backdrop='html'] {
   background-image: none !important;
 }
+
+/*
+ * Mixed layouts (simple mode): the chosen parts centred together. The photo is always 16:9, on any
+ * TV shape, and the logos and school name share one row near the top with room above them.
+ */
+.screen-loop[data-mix='true']:not([data-custom='true']) .loop-center-slideshow {
+  top: calc(var(--layout-photo-y) + var(--layout-photo-h) / 2);
+  height: auto;
+  max-height: none;
+  aspect-ratio: 16 / 9;
+  transform: translateY(-50%);
+}
+.screen-loop[data-mix='true']:not([data-custom='true']) .loop-clock-panel {
+  justify-content: center;
+}
+.screen-loop[data-mix='true']:not([data-custom='true']) .native-brand-pair {
+  top: 6%;
+  height: 13%;
+}
+.screen-loop[data-mix='true']:not([data-custom='true']) .native-school-name {
+  top: 12.5%;
+  left: 30%;
+  right: 30%;
+  line-height: 1.4;
+  transform: translateY(-50%);
+}
+.screen-loop[data-mix='true']:not([data-custom='true']) :is(.native-logo, .native-custom-logo) {
+  top: 5%;
+  height: 10%;
+}
+.screen-loop[data-mix='true']:not([data-custom='true'])
+  :is(.native-logo, .native-custom-logo)
+  ~ .native-school-name {
+  top: 19%;
+}
+.screen-loop[data-layout='mix-clock'] .animated-clock {
+  font-size: calc(8cqw * var(--clock-text-scale, 1));
+}
+.screen-loop:is(
+    [data-layout='mix-clock-photo'],
+    [data-layout='mix-photo-clock'],
+    [data-layout='mix-clock-board'],
+    [data-layout='mix-board-clock']
+  )
+  .animated-clock {
+  font-size: calc(6.2cqw * var(--clock-text-scale, 1));
+}
+.screen-loop[data-layout='mix-clock'] .loop-date {
+  font-size: calc(1.5cqw * var(--clock-text-scale, 1)) !important;
+}

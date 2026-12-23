@@ -808,14 +808,15 @@
   border-radius: var(--ds-radius);
   background: #05070a;
   border: 1px solid var(--ds-line-strong);
-  color: var(--ds-text);
+  /* Always on black, whatever the page theme. */
+  color: #f4f6fa;
   text-align: center;
 }
 .cs-app .show-now.black {
   background: #000;
 }
 .cs-app .show-now small {
-  color: var(--ds-muted);
+  color: #b3bac6;
 }
 .cs-app .show-now b {
   font-size: 17px;

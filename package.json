@@ -38,7 +38,8 @@
     "test:onboarding-browser": "node tests/onboarding-browser.mjs",
     "test:quick-actions-browser": "node tests/quick-actions-browser.mjs",
     "test:today-widgets-browser": "node tests/today-widgets-browser.mjs",
-    "test:simple-mode-browser": "node tests/simple-mode-browser.mjs"
+    "test:simple-mode-browser": "node tests/simple-mode-browser.mjs",
+    "test:simple-extras-browser": "node tests/simple-extras-browser.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.0",

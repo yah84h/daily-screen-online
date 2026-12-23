@@ -7,7 +7,7 @@ use std::{
     collections::{BTreeMap, HashMap},
     fs,
     io::Write,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicUsize, Ordering},
         Arc, Mutex, MutexGuard,
@@ -122,6 +122,11 @@ fn safe_name(name: &str) -> bool {
     })
 }
 
+/// A power cut can leave an empty or shortened file behind a valid index entry.
+fn intact(path: &Path, entry: &Entry) -> bool {
+    fs::metadata(path).is_ok_and(|file| file.len() == entry.size)
+}
+
 /// Deletes an unfinished download unless it was completed.
 struct Partial(PathBuf, bool);
 impl Drop for Partial {
@@ -192,7 +197,7 @@ impl Library {
 
     fn saved(&self, key: &str) -> Option<Entry> {
         let entry = guard(&self.index).get(key).cloned()?;
-        (safe_name(&entry.file) && self.dir.join(&entry.file).exists()).then_some(entry)
+        (safe_name(&entry.file) && intact(&self.dir.join(&entry.file), &entry)).then_some(entry)
     }
 
     /// Returns the saved entry, downloading it first if needed. Concurrent calls share one download.
@@ -334,7 +339,7 @@ impl Library {
     pub fn file_for(&self, hash: &str) -> Option<(PathBuf, Entry)> {
         let entry = guard(&self.index).values().find(|e| e.hash() == hash).cloned()?;
         let path = self.dir.join(&entry.file);
-        (safe_name(&entry.file) && path.exists()).then_some((path, entry))
+        (safe_name(&entry.file) && intact(&path, &entry)).then_some((path, entry))
     }
 }
 
@@ -400,6 +405,10 @@ mod tests {
         assert_eq!((entry.size, entry.kind.as_str()), (5, "video/webm"));
         let (path, _) = library.file_for(entry.hash()).unwrap();
         assert_eq!(fs::read(path).unwrap(), b"video");
+        fs::write(library.dir.join(&entry.file), b"").unwrap();
+        assert!(library.file_for(entry.hash()).is_none());
+        library.prepare("/a.webm", &base, None, |_, _| {}).await.unwrap();
+        assert_eq!(hits.load(Ordering::SeqCst), 2);
         assert!(library.file_for("../index.json").is_none());
         assert!(library.file_for("index").is_none());
         library.clear().unwrap();

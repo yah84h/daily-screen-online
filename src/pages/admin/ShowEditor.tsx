@@ -41,8 +41,12 @@ const mb = (bytes: number) =>
     ? (bytes / 1024 / 1024 / 1024).toFixed(1) + ' جيجابايت'
     : Math.max(1, Math.round(bytes / 1024 / 1024)) + ' ميجابايت';
 
-/** Presenting mode: prepare everything on the TV first, then present from the phone. */
-export function ShowEditor() {
+/**
+ * Presenting mode: prepare everything on the TV first, then present from the phone.
+ * `simple` keeps only the everyday parts: files, music and the remote (no links, breaks, per-file
+ * rules, playback settings or standby screen design).
+ */
+export function ShowEditor({ simple = false }: { simple?: boolean }) {
   const { data, template, saveDesign, busy, notify } = useAdmin();
   const saved = data?.screen.template;
   const key = template.showKey || '';
@@ -51,7 +55,7 @@ export function ShowEditor() {
   if (!applied)
     return (
       <>
-        <PresentStage step={0} />
+        {!simple && <PresentStage step={0} />}
         <section className="show-editor show-apply">
           <Monitor size={28} />
           <div>
@@ -72,10 +76,18 @@ export function ShowEditor() {
         </section>
       </>
     );
-  return <ShowRemote screen={data.screen.id} showKey={key} />;
+  return <ShowRemote screen={data.screen.id} showKey={key} simple={simple} />;
 }
 
-function ShowRemote({ screen, showKey }: { screen: string; showKey: string }) {
+function ShowRemote({
+  screen,
+  showKey,
+  simple,
+}: {
+  screen: string;
+  showKey: string;
+  simple: boolean;
+}) {
   const { notify } = useAdmin();
   const remote = useShowRemote(screen, showKey);
   const { status, online, readiness, sending, send, sendFiles } = remote;
@@ -438,7 +450,7 @@ function ShowRemote({ screen, showKey }: { screen: string; showKey: string }) {
   };
   const playback = status?.playback;
 
-  const settingsPanel = show && settings && (
+  const settingsPanel = !simple && show && settings && (
     <details className="show-settings" open={!live}>
       <summary>إعدادات التشغيل</summary>
       <label>
@@ -485,8 +497,8 @@ function ShowRemote({ screen, showKey }: { screen: string; showKey: string }) {
 
   return (
     <section className={'show-editor' + (live ? ' cs-live' : ' cs-prep')} aria-label="وضع التقديم">
-      <PresentStage step={live ? 2 : 1} />
-      <div className={'show-status' + (online ? (readiness?.complete ? 'ready' : 'busy') : 'off')}>
+      {!simple && <PresentStage step={live ? 2 : 1} />}
+      <div className={'show-status ' + (online ? (readiness?.complete ? 'ready' : 'busy') : 'off')}>
         <span className="show-status-icon">
           {!online ? (
             <Monitor size={24} />
@@ -746,7 +758,7 @@ function ShowRemote({ screen, showKey }: { screen: string; showKey: string }) {
                         <Play size={16} />
                       </button>
                     </div>
-                    <ItemRules item={item} pending={pending} act={act} send={send} />
+                    {!simple && <ItemRules item={item} pending={pending} act={act} send={send} />}
                     {item.kind === 'deck' && playing && (
                       <div className="show-slides" aria-label={'شرائح ' + item.name}>
                         {steps.map((step, index) =>
@@ -794,154 +806,164 @@ function ShowRemote({ screen, showKey }: { screen: string; showKey: string }) {
                 <Smartphone size={20} />
                 إرسال ملفات من الجوال
               </button>
-              <button
-                className="button white show-add-break"
-                disabled={!online || pending}
-                onClick={() =>
-                  act(() =>
-                    send({
-                      op: 'add',
-                      item: {
-                        id: crypto.randomUUID(),
-                        kind: 'break',
-                        name: 'شاشة الانتظار',
-                        source: 'phone',
-                      },
-                    }),
-                  )
-                }
-              >
-                <CirclePause size={18} />
-                إضافة فاصل · شاشة الانتظار
-              </button>
-              <small>فيديو MP4، صور، أو PowerPoint (يتحول إلى شرائح على جوالك).</small>
-              {preparing && <p className="show-preparing">{preparing}</p>}
-              <div className="show-link">
-                <Link2 size={18} />
-                <input
-                  dir="ltr"
-                  value={link}
-                  placeholder="رابط Google Drive أو https://"
-                  aria-label="رابط ملف"
-                  disabled={!online}
-                  onChange={(e) => setLink(e.target.value)}
-                />
-                <select
-                  aria-label="نوع الرابط"
-                  value={linkKind}
-                  onChange={(e) => setLinkKind(e.target.value as 'video' | 'image')}
-                >
-                  <option value="video">فيديو</option>
-                  <option value="image">صورة</option>
-                </select>
+              {!simple && (
                 <button
-                  className="button white"
-                  disabled={!online || pending || !link.trim()}
-                  onClick={() => void addLink()}
-                >
-                  إضافة
-                </button>
-              </div>
-            </div>
-            {prepItems()}
-          </div>
-          <div className="cs-prep-standby">
-            <h3 className="cs-side-title">شاشة الانتظار</h3>
-            <div className="show-background">
-              <b>خلفية شاشة الانتظار</b>
-              <div
-                className="show-background-options"
-                role="radiogroup"
-                aria-label="خلفية الانتظار"
-              >
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={!background}
-                  disabled={!online || pending}
-                  onClick={() => act(() => send({ op: 'background', item: null }))}
-                >
-                  <span className="show-bg-swatch school" />
-                  حركة شعار المدرسة
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={wallpaper}
+                  className="button white show-add-break"
                   disabled={!online || pending}
                   onClick={() =>
                     act(() =>
                       send({
-                        op: 'background',
-                        item: { id: 'wallpaper', name: 'wallpaper', kind: 'wallpaper' },
+                        op: 'add',
+                        item: {
+                          id: crypto.randomUUID(),
+                          kind: 'break',
+                          name: 'شاشة الانتظار',
+                          source: 'phone',
+                        },
                       }),
                     )
                   }
                 >
-                  <span className="show-bg-swatch wallpaper" />
-                  خلفية الحصص المتحركة
+                  <CirclePause size={18} />
+                  إضافة فاصل · شاشة الانتظار
                 </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={!!background && !wallpaper}
-                  disabled={!online || pending}
-                  onClick={() => bgPicker.current?.click()}
-                >
-                  <span className="show-bg-swatch photo">
-                    <ImageIcon size={18} />
-                  </span>
-                  {background && !wallpaper ? 'تغيير الخلفية' : 'صورة أو GIF أو فيديو'}
-                </button>
-              </div>
-              {wallpaper && (
-                <small className="show-item-state ok">
-                  خلفية الحصص المتحركة بألوان لوحة الشاشة (تُغيّر من «الألوان» في التصميم) ✓
-                </small>
               )}
-              {background && !wallpaper && (
-                <small className={'show-item-state ' + (backgroundReady ? 'ok' : 'busy')}>
-                  <bdi>{background.name}</bdi> ·{' '}
-                  {backgroundReady
-                    ? 'على التلفزيون ✓'
-                    : sending[background.id]
-                      ? 'إرسال ' +
-                        Math.floor(
-                          (sending[background.id].sent /
-                            Math.max(1, sending[background.id].total)) *
-                            100,
-                        ) +
-                        '٪'
-                      : 'بانتظار الإرسال'}
-                </small>
+              <small>فيديو MP4، صور، أو PowerPoint (يتحول إلى شرائح على جوالك).</small>
+              {preparing && <p className="show-preparing">{preparing}</p>}
+              {!simple && (
+                <div className="show-link">
+                  <Link2 size={18} />
+                  <input
+                    dir="ltr"
+                    value={link}
+                    placeholder="رابط Google Drive أو https://"
+                    aria-label="رابط ملف"
+                    disabled={!online}
+                    onChange={(e) => setLink(e.target.value)}
+                  />
+                  <select
+                    aria-label="نوع الرابط"
+                    value={linkKind}
+                    onChange={(e) => setLinkKind(e.target.value as 'video' | 'image')}
+                  >
+                    <option value="video">فيديو</option>
+                    <option value="image">صورة</option>
+                  </select>
+                  <button
+                    className="button white"
+                    disabled={!online || pending || !link.trim()}
+                    onClick={() => void addLink()}
+                  >
+                    إضافة
+                  </button>
+                </div>
               )}
-              <input
-                ref={bgPicker}
-                type="file"
-                hidden
-                accept="image/*,video/mp4,video/x-m4v,video/webm,.mp4,.m4v,.webm"
-                aria-label="ملف الخلفية"
-                onChange={(e) => {
-                  void chooseBackground(e.target.files?.[0]);
-                  e.target.value = '';
-                }}
-              />
             </div>
+            {prepItems()}
+          </div>
+          <div className="cs-prep-standby">
+            {!simple && (
+              <>
+                <h3 className="cs-side-title">شاشة الانتظار</h3>
+                <div className="show-background">
+                  <b>خلفية شاشة الانتظار</b>
+                  <div
+                    className="show-background-options"
+                    role="radiogroup"
+                    aria-label="خلفية الانتظار"
+                  >
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={!background}
+                      disabled={!online || pending}
+                      onClick={() => act(() => send({ op: 'background', item: null }))}
+                    >
+                      <span className="show-bg-swatch school" />
+                      حركة شعار المدرسة
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={wallpaper}
+                      disabled={!online || pending}
+                      onClick={() =>
+                        act(() =>
+                          send({
+                            op: 'background',
+                            item: { id: 'wallpaper', name: 'wallpaper', kind: 'wallpaper' },
+                          }),
+                        )
+                      }
+                    >
+                      <span className="show-bg-swatch wallpaper" />
+                      خلفية الحصص المتحركة
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={!!background && !wallpaper}
+                      disabled={!online || pending}
+                      onClick={() => bgPicker.current?.click()}
+                    >
+                      <span className="show-bg-swatch photo">
+                        <ImageIcon size={18} />
+                      </span>
+                      {background && !wallpaper ? 'تغيير الخلفية' : 'صورة أو GIF أو فيديو'}
+                    </button>
+                  </div>
+                  {wallpaper && (
+                    <small className="show-item-state ok">
+                      خلفية الحصص المتحركة بألوان لوحة الشاشة (تُغيّر من «الألوان» في التصميم) ✓
+                    </small>
+                  )}
+                  {background && !wallpaper && (
+                    <small className={'show-item-state ' + (backgroundReady ? 'ok' : 'busy')}>
+                      <bdi>{background.name}</bdi> ·{' '}
+                      {backgroundReady
+                        ? 'على التلفزيون ✓'
+                        : sending[background.id]
+                          ? 'إرسال ' +
+                            Math.floor(
+                              (sending[background.id].sent /
+                                Math.max(1, sending[background.id].total)) *
+                                100,
+                            ) +
+                            '٪'
+                          : 'بانتظار الإرسال'}
+                    </small>
+                  )}
+                  <input
+                    ref={bgPicker}
+                    type="file"
+                    hidden
+                    accept="image/*,video/mp4,video/x-m4v,video/webm,.mp4,.m4v,.webm"
+                    aria-label="ملف الخلفية"
+                    onChange={(e) => {
+                      void chooseBackground(e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
+                </div>
+              </>
+            )}
             {musicPanel}
-            <label className="show-title">
-              عنوان العرض (يظهر على شاشة الانتظار)
-              <input
-                key={show?.title}
-                defaultValue={show?.title || ''}
-                maxLength={80}
-                placeholder="مثال: حفل التخرج ١٤٤٨"
-                disabled={!online}
-                onBlur={(e) =>
-                  e.target.value !== (show?.title || '') &&
-                  void act(() => send({ op: 'title', title: e.target.value }))
-                }
-              />
-            </label>
+            {!simple && (
+              <label className="show-title">
+                عنوان العرض (يظهر على شاشة الانتظار)
+                <input
+                  key={show?.title}
+                  defaultValue={show?.title || ''}
+                  maxLength={80}
+                  placeholder="مثال: حفل التخرج ١٤٤٨"
+                  disabled={!online}
+                  onBlur={(e) =>
+                    e.target.value !== (show?.title || '') &&
+                    void act(() => send({ op: 'title', title: e.target.value }))
+                  }
+                />
+              </label>
+            )}
           </div>
         </div>
       )}
@@ -982,7 +1004,7 @@ function ShowRemote({ screen, showKey }: { screen: string; showKey: string }) {
                     <progress className="show-item-bar" value={state.fraction} max={1} />
                   )}
                   {state.detail && <small className="show-item-detail">{state.detail}</small>}
-                  <ItemRules item={item} pending={pending} act={act} send={send} />
+                  {!simple && <ItemRules item={item} pending={pending} act={act} send={send} />}
                 </span>
                 <span className="show-item-actions">
                   {state.tone === 'error' && files.current.has(item.id) && (

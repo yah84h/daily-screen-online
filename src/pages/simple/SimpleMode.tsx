@@ -8,35 +8,41 @@ import {
   ImagePlus,
   LayoutGrid,
   LogOut,
+  Music2,
   Pencil,
   PanelsTopLeft,
   Presentation,
   Send,
+  Trash2,
   Type,
+  Volume2,
   WifiOff,
 } from 'lucide-react';
 import { DailyMedia } from '@/components/DailyMedia';
 import { Screen } from '@/components/Screen';
 import * as api from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { uploadMedia } from '@/lib/media';
+import { AUDIO_ACCEPT, uploadAudio, uploadMedia } from '@/lib/media';
 import { rememberSimple } from '@/lib/simpleMode';
 import { withDisplayMode } from '@/lib/slideshow';
 import { LeavePresentationConfirm, isPresentationMode, modeName } from '../admin/DisplayModes';
 import { Modals } from '../admin/Modals';
+import { ShowEditor } from '../admin/ShowEditor';
 import { onlineCount } from '../admin/shell/TargetBar';
 import { useAdmin } from '../admin/store';
 import { useReadyToPublish } from '../admin/studio/PublishBar';
+import { LoopMix, withLoopMix } from './LoopMix';
 import './simple.css';
 
 const ACCEPT =
   'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/x-m4v,video/webm,.mp4,.m4v,.webm,.gif';
 
-/** The only three views offered here. Everything else belongs to the full control space. */
+/** The only views offered here. Everything else belongs to the full control space. */
 const views = [
   ['daily', 'صورة ونص', PanelsTopLeft],
   ['media', 'صورة فقط', ImageIcon],
   ['loop', 'الساعة والحصص', Clock],
+  ['show', 'عرض تقديمي', Presentation],
 ] as const;
 type View = (typeof views)[number][0];
 const isView = (mode: string): mode is View => views.some(([id]) => id === mode);
@@ -69,7 +75,8 @@ export default function SimpleMode() {
   const navigate = useNavigate();
   const ready = useReadyToPublish();
   const picker = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
+  const soundPicker = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState<'' | 'photo' | 'sound'>('');
   const [confirming, setConfirming] = useState('');
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [online, setOnline] = useState(navigator.onLine);
@@ -89,7 +96,8 @@ export default function SimpleMode() {
 
   const mode = template.displayMode || 'daily';
   const applied = data?.screen.template.displayMode || 'daily';
-  const editable = isView(mode);
+  const presenting = mode === 'show';
+  const editable = isView(mode) && !presenting;
   const changed = dirty || templateDirty;
   const connected = onlineCount(data?.devices) > 0;
   const paired = !!data?.devices.length;
@@ -107,7 +115,7 @@ export default function SimpleMode() {
 
   /** One photo for every view, so changing the view never brings back an older photo. */
   const upload = async (file: File) => {
-    setUploading(true);
+    setUploading('photo');
     await run(async () => {
       const url = await uploadMedia(file);
       const type =
@@ -120,8 +128,24 @@ export default function SimpleMode() {
       edit('fullCrop', undefined);
       if (content.videoPlaylist?.enabled)
         edit('videoPlaylist', { ...content.videoPlaylist, enabled: false });
+      // Center photos chosen in the full mode would hide the new photo.
+      if (permissions.admin && template.centerSlideshow?.enabled)
+        setTemplate((t) => ({
+          ...t,
+          centerSlideshow: t.centerSlideshow && { ...t.centerSlideshow, enabled: false },
+        }));
     }, 'الصورة جاهزة. اضغط «نشر على الشاشة» لتظهر.');
-    setUploading(false);
+    setUploading('');
+  };
+
+  const sound = content.backgroundAudio;
+  const uploadSound = async (file: File) => {
+    setUploading('sound');
+    await run(async () => {
+      const url = await uploadAudio(file);
+      edit('backgroundAudio', { ...sound, url, name: file.name });
+    }, 'الصوت جاهز. اضغط «نشر على الشاشة» ليعمل.');
+    setUploading('');
   };
 
   const chooseView = (view: View) => {
@@ -131,7 +155,11 @@ export default function SimpleMode() {
       edit('fullType', content.imageType || 'image');
       edit('fullCrop', content.imageCrop);
     }
-    setTemplate((t) => withDisplayMode(t, view));
+    setTemplate((t) => {
+      const next = withDisplayMode(t, view);
+      // Positions placed by hand in the full mode stay until a mix is chosen here.
+      return view === 'loop' && !next.loopPositions ? withLoopMix(next) : next;
+    });
   };
 
   const publish = () => {
@@ -179,6 +207,18 @@ export default function SimpleMode() {
           const file = event.target.files?.[0];
           event.target.value = '';
           if (file) void upload(file);
+        }}
+      />
+      <input
+        ref={soundPicker}
+        hidden
+        type="file"
+        aria-label="ملف الصوت"
+        accept={AUDIO_ACCEPT}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) void uploadSound(file);
         }}
       />
       <main className="sm-main">
@@ -290,14 +330,18 @@ export default function SimpleMode() {
               {isPresentationMode(mode) ? (
                 <div className="sm-busy-screen">
                   <Presentation size={30} aria-hidden="true" />
-                  <b>الشاشة تعرض عرضًا تقديميًا الآن</b>
+                  <b>
+                    {isPresentationMode(applied)
+                      ? 'الشاشة تعرض عرضًا تقديميًا الآن'
+                      : 'عرض تقديمي: PowerPoint وفيديو وصور'}
+                  </b>
                 </div>
               ) : (
                 <div className="sm-preview">
                   <Screen content={content} template={template} school={data.school} />
                 </div>
               )}
-              {!editable && (
+              {!isView(mode) && (
                 <p className="sm-hint">
                   الشاشة على «{modeName(mode)}».{' '}
                   {permissions.admin
@@ -314,7 +358,13 @@ export default function SimpleMode() {
                     onClick={publish}
                   >
                     <Send size={19} aria-hidden="true" />
-                    {uploading ? 'جارٍ رفع الصورة…' : busy ? 'لحظة…' : 'نشر على الشاشة'}
+                    {uploading === 'photo'
+                      ? 'جارٍ رفع الصورة…'
+                      : uploading
+                        ? 'جارٍ رفع الصوت…'
+                        : busy
+                          ? 'لحظة…'
+                          : 'نشر على الشاشة'}
                   </button>
                   {!ready && (
                     <p className="sm-hint">
@@ -326,6 +376,11 @@ export default function SimpleMode() {
             </section>
 
             <div className="sm-stack">
+              {presenting && (
+                <section className="sm-card sm-show cs-app" aria-label="العرض التقديمي">
+                  <ShowEditor simple />
+                </section>
+              )}
               {editable && (
                 <>
                   <section className="sm-card" aria-labelledby="sm-photo">
@@ -349,7 +404,13 @@ export default function SimpleMode() {
                         )}
                       </span>
                       <span>
-                        <b>{uploading ? 'جارٍ الرفع…' : photo ? 'تغيير الصورة' : 'اختيار صورة'}</b>
+                        <b>
+                          {uploading === 'photo'
+                            ? 'جارٍ الرفع…'
+                            : photo
+                              ? 'تغيير الصورة'
+                              : 'اختيار صورة'}
+                        </b>
                         <small>صورة أو فيديو من جهازك</small>
                       </span>
                     </button>
@@ -397,6 +458,66 @@ export default function SimpleMode() {
                     </label>
                     {textHint && <p className="sm-hint">{textHint}</p>}
                   </section>
+
+                  <section className="sm-card" aria-labelledby="sm-sound">
+                    <div className="sm-card-head">
+                      <h2 id="sm-sound">
+                        <Music2 size={19} aria-hidden="true" />
+                        صوت الخلفية
+                      </h2>
+                      {sound && (
+                        <button
+                          type="button"
+                          className="sm-round"
+                          aria-label="إزالة الصوت"
+                          disabled={busy}
+                          onClick={() => edit('backgroundAudio', undefined)}
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="sm-photo"
+                      disabled={busy}
+                      onClick={() => soundPicker.current?.click()}
+                    >
+                      <span className="sm-photo-thumb sound" aria-hidden="true">
+                        <Music2 size={24} />
+                      </span>
+                      <span>
+                        <b>
+                          {uploading === 'sound'
+                            ? 'جارٍ الرفع…'
+                            : sound
+                              ? 'تغيير الصوت'
+                              : 'اختيار ملف صوت'}
+                        </b>
+                        <small>{sound ? <bdi>{sound.name}</bdi> : 'MP3 من جهازك'}</small>
+                      </span>
+                    </button>
+                    {sound && (
+                      <label className="sm-volume">
+                        <Volume2 size={20} aria-hidden="true" />
+                        <input
+                          type="range"
+                          aria-label="مستوى الصوت"
+                          min={0}
+                          max={100}
+                          step={5}
+                          disabled={busy}
+                          value={Math.round((sound.volume ?? 0.5) * 100)}
+                          onChange={(event) =>
+                            edit('backgroundAudio', {
+                              ...sound,
+                              volume: Number(event.target.value) / 100,
+                            })
+                          }
+                        />
+                      </label>
+                    )}
+                  </section>
                 </>
               )}
 
@@ -422,6 +543,7 @@ export default function SimpleMode() {
                       </button>
                     ))}
                   </div>
+                  {mode === 'loop' && <LoopMix />}
                 </section>
               )}
             </div>

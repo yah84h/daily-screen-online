@@ -55,6 +55,25 @@ test('downloads once to disk, follows the warning page, and reuses the saved fil
   assert.equal(again.fileFor(a.file), null);
 });
 
+test('downloads again when a power cut damaged the saved file', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ezaati-'));
+  let calls = 0;
+  const fetcher = async () => {
+    calls++;
+    return new Response(new Uint8Array(1000), { headers: { 'content-type': 'audio/mpeg' } });
+  };
+  const url = 'https://example.com/sound.mp3';
+  const saved = await createDownloader({ dir, fetcher }).prepare(url, { kind: 'audio' });
+  for (const size of [0, 400]) {
+    fs.truncateSync(path.join(dir, saved.file), size);
+    const d = createDownloader({ dir, fetcher });
+    assert.equal(d.fileFor(saved.file), null, 'A damaged file is never served');
+    assert.equal((await d.prepare(url, { kind: 'audio' })).size, 1000);
+    assert.equal(fs.statSync(path.join(dir, saved.file)).size, 1000);
+  }
+  assert.equal(calls, 3);
+});
+
 test('rejects private Drive files that only return HTML', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ezaati-'));
   const d = createDownloader({
