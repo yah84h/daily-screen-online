@@ -108,11 +108,22 @@ export function PreparedDisplay(props: Props) {
             setStatus({ loaded: i + 1, total: sources.length, name });
             continue;
           }
-          const result = await prepareAsset(source, controller.signal, (loaded, total) => {
-            lastProgress = Date.now();
-            if (!controller.signal.aborted)
-              setStatus({ loaded: i + (total ? loaded / total : 0), total: sources.length, name });
-          });
+          const result = await prepareAsset(
+            source,
+            controller.signal,
+            (loaded, total) => {
+              lastProgress = Date.now();
+              if (!controller.signal.aborted)
+                setStatus({
+                  loaded: i + (total ? loaded / total : 0),
+                  total: sources.length,
+                  name,
+                });
+            },
+            source === props.content.fullMedia && props.content.fullType === 'audio'
+              ? 'audio'
+              : undefined,
+          );
           persistent = persistent && result.persistent;
           bytes += result.localUrl ? 0 : result.size;
           if (bytes > SHOW_LIMIT)

@@ -75,3 +75,24 @@ export async function uploadMedia(file: File, folder = 'content'): Promise<strin
   if (error) throw Error('تعذّر الرفع. تحقق من مساحة التخزين وحدود مزوّد الخدمة: ' + error.message);
   return supabase.storage.from('media').getPublicUrl(path).data.publicUrl;
 }
+
+export const AUDIO_ACCEPT = '.mp3,.m4a,.wav,.ogg,.flac';
+/** Background sound: stored as it is, never converted. */
+export async function uploadAudio(file: File): Promise<string> {
+  const extension = file.name.split('.').pop()?.toLowerCase() || '';
+  const mime = (
+    {
+      mp3: 'audio/mpeg',
+      m4a: 'audio/mp4',
+      wav: 'audio/wav',
+      ogg: 'audio/ogg',
+      flac: 'audio/flac',
+    } as Record<string, string>
+  )[extension];
+  if (!mime || file.size > 100 * 1024 * 1024)
+    throw Error('اختر ملف صوت MP3 / M4A / WAV / OGG / FLAC حتى ١٠٠ ميجابايت.');
+  const path = `backgrounds/audio/${crypto.randomUUID()}.${extension}`;
+  const { error } = await supabase.storage.from('media').upload(path, file, { contentType: mime });
+  if (error) throw Error('تعذّر رفع الصوت: ' + error.message);
+  return supabase.storage.from('media').getPublicUrl(path).data.publicUrl;
+}

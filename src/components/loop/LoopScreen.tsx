@@ -45,11 +45,13 @@ export function LoopScreen({
   const animate = template.animateClock !== false;
   const palette = loopAppearance(template.loopAppearance);
   const board = recognitionOf(template);
-  const shape = ['rounded', 'rectangle', 'circle', 'oval'].includes(
+  const layout = loopLayout(template.loopLayout);
+  const chosenShape = ['rounded', 'rectangle', 'circle', 'oval'].includes(
     template.centerPhoto?.shape || '',
   )
     ? template.centerPhoto!.shape
     : 'rounded';
+  const shape = layout.mix ? 'rounded' : chosenShape;
   const ratio =
     shape === 'circle'
       ? 1
@@ -60,7 +62,6 @@ export function LoopScreen({
   const boardVisible =
     board.enabled && (board.source === 'qudrat-pro' || board.students.some((s) => s.name.trim()));
   const sizing = loopSizing(template, board.width || 27, boardVisible);
-  const layout = loopLayout(template.loopLayout);
   const hasExtras = !!(
     template.loopExtras?.topic ||
     template.loopExtras?.announcement ||
@@ -78,7 +79,15 @@ export function LoopScreen({
   const layoutStyle = Object.fromEntries(
     (['clock', 'photo', 'board'] as const).flatMap((key) => {
       const r = layout[key];
-      return Object.entries({ ...r, h: hasExtras ? 44 : r.h }).map(([axis, value]) => [
+      // Extra cards take the space below: mixes shrink around a higher middle, others keep their top.
+      const h = Math.min(r.h, 44);
+      const cut = key === 'photo' ? r.w - h : 0;
+      const fitted = !hasExtras
+        ? r
+        : layout.mix
+          ? { x: r.x + cut / 2, y: 46 - h / 2, w: r.w - cut, h }
+          : { ...r, h: 44 };
+      return Object.entries(fitted).map(([axis, value]) => [
         '--layout-' + key + '-' + axis,
         value + '%',
       ]);
@@ -155,6 +164,7 @@ export function LoopScreen({
       data-custom={!!template.loopPositions}
       data-positions={Object.keys(template.loopPositions || {}).join(' ')}
       data-layout={layout.id}
+      data-mix={!!layout.mix}
       data-backdrop={template.loopBackdrop || 'waves'}
       data-extras={
         !!(

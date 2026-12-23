@@ -1,9 +1,16 @@
 import { prepareAsset } from '@/lib/assetCache';
+import { desktop } from '@/lib/desktop';
 import { useDevicePlayback } from '@/lib/devicePlayback';
 import { useCacheTask } from '@/lib/cacheStatus';
 import { useEffect, useRef, useState } from 'react';
 import { drivePlaybackURL, parseDriveLink } from '@/lib/driveVideo';
 import type { Content } from '@/lib/types';
+/** Seconds before the next try. The network or sound system may simply not be up yet at boot. */
+const RETRY_SECONDS = [3, 10, 30, 60];
+/** How many times a sound that does not play is fetched again. */
+const MAX_REPLACEMENTS = 3;
+const retryDelay = (tries: number) =>
+  RETRY_SECONDS[Math.min(Math.max(tries, 1), RETRY_SECONDS.length) - 1] * 1000;
 const key = 'daily-screen-audio-device:' + location.pathname;
 function saved() {
   try {
@@ -36,7 +43,16 @@ export function BackgroundAudio({
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [prepared, setPrepared] = useState({ url: '', src: '', loading: false });
+  const [prepared, setPrepared] = useState({ url: '', src: '', loading: false, attempt: 0 });
+  // Playback failures of the current sound, and the preparation they asked for.
+  const failures = useRef({ url: '', count: 0, at: 0 });
+  const [attempt, setAttempt] = useState(0);
+  const retryTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const retryLater = (tries: number) => {
+    clearTimeout(retryTimer.current);
+    retryTimer.current = setTimeout(() => setAttempt((n) => n + 1), retryDelay(tries));
+  };
+  const downloadTries = useRef(0);
   const stamp = (seconds: number) =>
     Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
   const seek = (value: number) => {
@@ -50,6 +66,7 @@ export function BackgroundAudio({
       ? drivePlaybackURL(source.url) + '&audio=1'
       : source.url
     : '';
+  useEffect(() => () => clearTimeout(retryTimer.current), [url]);
   // Download the whole sound before mounting it as a playable source.
   useEffect(
     () => () => {
@@ -58,11 +75,15 @@ export function BackgroundAudio({
     [],
   );
   useEffect(() => {
-    if (prepared.url === url && prepared.src) return;
+    if (prepared.url === url && prepared.src && prepared.attempt === attempt) return;
     if (device.downloadsPaused) return;
     const controller = new AbortController();
     let objectURL = '';
-    setPrepared({ url, src: '', loading: !!url });
+    if (failures.current.url !== url) {
+      failures.current = { url, count: 0, at: 0 };
+      downloadTries.current = 0;
+    }
+    setPrepared({ url, src: '', loading: !!url, attempt });
     setError('');
     setPlaying(false);
     setPosition(0);
@@ -70,23 +91,32 @@ export function BackgroundAudio({
     if (!url) return () => controller.abort();
     async function prepare() {
       try {
-        const { blob, localUrl } = await prepareAsset(
+        const { blob, size, localUrl } = await prepareAsset(
           source!.url,
           controller.signal,
           (loaded, total) => {
             if (!controller.signal.aborted) setProgress({ loaded, total });
           },
           'audio',
+          // A copy that failed twice is damaged (e.g. power cut while saving): get another one.
+          {
+            player: failures.current.count >= 2,
+            saved: failures.current.count >= (desktop ? 3 : 2),
+          },
         );
         controller.signal.throwIfAborted();
-        if (!blob.size) throw Error('Empty audio file');
+        // The TV app streams from its disk: there `blob` is empty and only `size` is known.
+        if (!size) throw Error('Empty audio file');
         if (ownedURL.current) URL.revokeObjectURL(ownedURL.current);
         objectURL = localUrl || URL.createObjectURL(blob);
         ownedURL.current = objectURL;
-        setPrepared({ url, src: objectURL, loading: false });
-      } catch {
+        downloadTries.current = 0;
+        setPrepared({ url, src: objectURL, loading: false, attempt });
+      } catch (reason) {
         if (!controller.signal.aborted) {
-          setPrepared({ url, src: '', loading: false });
+          console.error('Background sound could not be prepared: ' + (reason as Error)?.message);
+          setPrepared({ url, src: '', loading: false, attempt });
+          retryLater(++downloadTries.current);
           setError('تعذر تجهيز صوت الخلفية. تحقق من الرابط والاتصال وصلاحيات التنزيل.');
         }
       }
@@ -95,7 +125,7 @@ export function BackgroundAudio({
     return () => {
       controller.abort();
     };
-  }, [url, device.downloadsPaused]);
+  }, [url, attempt, device.downloadsPaused]);
   // Matching the URL prevents playback of the previous sound during a source change.
   const preparedURL = prepared.url === url ? prepared.src : '';
   const preparing = !!url && (prepared.url !== url || prepared.loading);
@@ -130,7 +160,10 @@ export function BackgroundAudio({
       el.paused &&
       el.play().then(
         () => setError(''),
-        () => setError('اضغط تشغيل للسماح بالصوت على هذا الجهاز.'),
+        (reason: DOMException) => {
+          if (reason?.name === 'NotAllowedError')
+            setError('اضغط تشغيل للسماح بالصوت على هذا الجهاز.');
+        },
       );
     void tryPlay();
     // If the browser blocked autoplay, keep retrying and start on the first touch / key.
@@ -171,7 +204,25 @@ export function BackgroundAudio({
         }}
         onPlaying={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-        onError={() => setError('تعذر تشغيل الصوت. تحقق من الملف أو صلاحيات رابط Drive.')}
+        onError={() => {
+          const el = audio.current;
+          if (!el || !preparedURL) return;
+          setError('تعذر تشغيل الصوت. تحقق من الملف أو صلاحيات رابط Drive.');
+          console.error('Background sound did not play: ' + el.error?.message);
+          const seen = failures.current;
+          if (Date.now() - seen.at > 30 * 60_000) seen.count = 0;
+          seen.at = Date.now();
+          seen.count++;
+          // First reload the same copy (the sound device may have changed), then replace it.
+          // A file that still fails is not downloaded forever, only reloaded now and then.
+          if (seen.count > 1 && seen.count <= MAX_REPLACEMENTS + 1)
+            return retryLater(seen.count - 1);
+          clearTimeout(retryTimer.current);
+          retryTimer.current = setTimeout(
+            () => audio.current?.load(),
+            seen.count === 1 ? 1000 : 10 * 60_000,
+          );
+        }}
         data-background-audio="true"
       />
       {controls && (

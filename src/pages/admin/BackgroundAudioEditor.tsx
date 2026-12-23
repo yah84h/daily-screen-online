@@ -1,6 +1,6 @@
 import { mediaLink, audioPlaybackURL } from '@/lib/mediaLinks';
 import { useRef, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { uploadAudio } from '@/lib/media';
 import { useAdmin } from './store';
 export function BackgroundAudioEditor() {
   const { content, edit } = useAdmin();
@@ -9,31 +9,11 @@ export function BackgroundAudioEditor() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   async function upload(f: File) {
-    const ext = f.name.split('.').pop()?.toLowerCase();
-    const mime = (
-      {
-        mp3: 'audio/mpeg',
-        m4a: 'audio/mp4',
-        wav: 'audio/wav',
-        ogg: 'audio/ogg',
-        flac: 'audio/flac',
-      } as Record<string, string>
-    )[ext || ''];
-    if (!mime || f.size > 100 * 1024 * 1024) {
-      setMessage('اختر ملف صوت MP3 / M4A / WAV / OGG / FLAC حتى ١٠٠ ميجابايت.');
-      return;
-    }
     setBusy(true);
     setMessage('جارٍ رفع الصوت…');
     try {
-      const path = 'backgrounds/audio/' + crypto.randomUUID() + '.' + ext;
-      const { error } = await supabase.storage.from('media').upload(path, f, { contentType: mime });
-      if (error) throw Error(error.message);
-      edit('backgroundAudio', {
-        ...content.backgroundAudio,
-        url: supabase.storage.from('media').getPublicUrl(path).data.publicUrl,
-        name: f.name,
-      });
+      const url = await uploadAudio(f);
+      edit('backgroundAudio', { ...content.backgroundAudio, url, name: f.name });
       setMessage('الصوت جاهز. انشر المحتوى ليعمل على التلفزيون تلقائيًا.');
     } catch (e) {
       setMessage((e as Error).message);

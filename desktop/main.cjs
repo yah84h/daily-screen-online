@@ -3,6 +3,7 @@ const {
   app,
   BrowserWindow,
   ipcMain,
+  net,
   powerSaveBlocker,
   protocol,
   session,
@@ -263,7 +264,11 @@ app.on('child-process-gone', (_e, details) =>
 app.whenReady().then(() => {
   config = readConfig();
   log('Started ' + app.getVersion());
-  downloader = createDownloader({ dir: path.join(app.getPath('userData'), 'media') });
+  // The browser's own network (proxy, IPv4/IPv6 fallback), so media loads wherever the page does.
+  downloader = createDownloader({
+    dir: path.join(app.getPath('userData'), 'media'),
+    fetcher: (url, options) => net.fetch(String(url), { ...options, cache: 'no-store' }),
+  });
   protocol.handle(SCHEME, serveMedia);
   // Start at login and keep the screen awake.
   if (app.isPackaged && process.platform === 'linux') enableLinuxAutostart();
