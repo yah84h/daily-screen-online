@@ -15,17 +15,17 @@ const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 export const arabicDigits = (value: string | number) =>
   String(value).replace(/\d/g, (d) => AR_DIGITS[+d]);
 
-/** «٧:٠٥ ص» from minutes since midnight (sample clock). */
-export function clockLabel(minutes: number) {
+/** «٧:٠٥» and «ص» from minutes since midnight (sample clock). */
+export function clockParts(minutes: number): [time: string, period: string] {
   const h24 = Math.floor(minutes / 60) % 24;
-  const h = h24 % 12 || 12;
   const m = String(minutes % 60).padStart(2, '0');
-  return arabicDigits(`${h}:${m}`) + (h24 < 12 ? ' ص' : ' م');
+  return [arabicDigits(`${h24 % 12 || 12}:${m}`), h24 < 12 ? 'ص' : 'م'];
 }
+export const clockLabel = (minutes: number) => clockParts(minutes).join(' ');
 
-export function TvMessage({ m, className }: { m: Message; className?: string }) {
+export function TvMessage({ m }: { m: Message }) {
   return (
-    <div className={'home-tv-msg' + (className ? ' ' + className : '')}>
+    <div className="home-tv-msg">
       <small>{m.sub}</small>
       <b>{m.title}</b>
       {m.body && <p>{m.body}</p>}
@@ -33,45 +33,52 @@ export function TvMessage({ m, className }: { m: Message; className?: string }) 
   );
 }
 
+export type Shown = { message: Message; time: ReactNode };
+
 /**
- * Illustrated school TV. `tally` is the small on-air lamp in the top bar; `overlay` sits above
- * the message (e.g. a paused badge); `flash` is a decorative layer animated on each update.
+ * Illustrated school TV. Every update flips it between black and white: the new message (`n`)
+ * opens as a circle over the previous one. `overlay` sits above both (e.g. a paused badge).
  */
 export function TvSet({
-  screen = SCREEN,
+  n = 0,
+  now,
+  before,
   tally = 'على الهواء',
   tone = 'live',
-  day = 'الأحد',
-  time,
-  children,
   overlay,
-  flash,
   className,
 }: {
-  screen?: string;
-  tally?: ReactNode;
-  tone?: 'live' | 'paused' | 'idle';
-  day?: string;
-  time: ReactNode;
-  children: ReactNode;
+  n?: number;
+  now: Shown;
+  before?: Shown | null;
+  tally?: string;
+  tone?: 'live' | 'paused';
   overlay?: ReactNode;
-  flash?: ReactNode;
   className?: string;
 }) {
+  const face = (shown: Shown, count: number, state: string) => (
+    <div
+      key={count}
+      className={'home-tv-face' + (count % 2 ? ' white' : '') + state}
+      aria-hidden={state === ' is-before' || undefined}
+    >
+      <div className="home-tv-top">
+        <span>{SCREEN}</span>
+        <i className={'home-tally ' + tone}>{tally}</i>
+      </div>
+      <TvMessage m={shown.message} />
+      <div className="home-tv-bottom">
+        <span>الأحد</span>
+        <span>{shown.time}</span>
+      </div>
+    </div>
+  );
   return (
     <div className={'home-tv' + (className ? ' ' + className : '')}>
       <div className="home-tv-frame">
         <div className="home-tv-screen">
-          {flash}
-          <div className="home-tv-top">
-            <span>{screen}</span>
-            <i className={'home-tally ' + tone}>{tally}</i>
-          </div>
-          <div className="home-tv-stage">{children}</div>
-          <div className="home-tv-bottom">
-            <span>{day}</span>
-            <span>{time}</span>
-          </div>
+          {before && n > 0 && face(before, n - 1, ' is-before')}
+          {face(now, n, n > 0 ? ' is-new' : '')}
           {overlay}
         </div>
       </div>

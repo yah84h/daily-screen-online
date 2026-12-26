@@ -6,6 +6,7 @@ import { ArrowLeft, Loader2, Eye, EyeOff, Monitor } from 'lucide-react';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { signInUsername } from '@/lib/staff';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { WORDMARK } from '@/lib/brand';
 
 /** Sign-in form only. Signed-in staff go straight to the workspace their permissions allow. */
@@ -57,6 +58,7 @@ export default function Login() {
           </span>
           <span className="ds-wordmark">{WORDMARK}</span>
         </Link>
+        <ThemeToggle />
       </header>
       <main>
         <form

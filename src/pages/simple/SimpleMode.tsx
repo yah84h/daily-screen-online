@@ -20,9 +20,10 @@ import {
 } from 'lucide-react';
 import { DailyMedia } from '@/components/DailyMedia';
 import { Screen } from '@/components/Screen';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import * as api from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { AUDIO_ACCEPT, uploadAudio, uploadMedia } from '@/lib/media';
+import { AUDIO_ACCEPT, audioFromLink, uploadAudio, uploadMedia } from '@/lib/media';
 import { rememberSimple } from '@/lib/simpleMode';
 import { withDisplayMode } from '@/lib/slideshow';
 import { LeavePresentationConfirm, isPresentationMode, modeName } from '../admin/DisplayModes';
@@ -76,7 +77,8 @@ export default function SimpleMode() {
   const ready = useReadyToPublish();
   const picker = useRef<HTMLInputElement>(null);
   const soundPicker = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState<'' | 'photo' | 'sound'>('');
+  const [uploading, setUploading] = useState<'' | 'photo' | 'sound' | 'link'>('');
+  const [soundLink, setSoundLink] = useState('');
   const [confirming, setConfirming] = useState('');
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [online, setOnline] = useState(navigator.onLine);
@@ -145,6 +147,19 @@ export default function SimpleMode() {
       const url = await uploadAudio(file);
       edit('backgroundAudio', { ...sound, url, name: file.name });
     }, 'الصوت جاهز. اضغط «نشر على الشاشة» ليعمل.');
+    setUploading('');
+  };
+
+  const applySoundLink = async () => {
+    setUploading('link');
+    const found = await run(
+      () => audioFromLink(soundLink),
+      'الصوت جاهز. اضغط «نشر على الشاشة» ليعمل.',
+    );
+    if (found) {
+      edit('backgroundAudio', { ...sound, ...found });
+      setSoundLink('');
+    }
     setUploading('');
   };
 
@@ -283,17 +298,20 @@ export default function SimpleMode() {
               </div>
             )}
           </div>
-          {data &&
-            (!paired && permissions.admin ? (
-              <button type="button" className="sm-pill action" onClick={() => setModal('pair')}>
-                ربط تلفزيون
-              </button>
-            ) : (
-              <span className={'sm-pill' + (connected ? ' done' : '')}>
-                <i aria-hidden="true" />
-                {connected ? 'متصلة' : paired ? 'غير متصلة' : 'غير مربوطة'}
-              </span>
-            ))}
+          <div className="sm-head-side">
+            {data &&
+              (!paired && permissions.admin ? (
+                <button type="button" className="sm-pill action" onClick={() => setModal('pair')}>
+                  ربط تلفزيون
+                </button>
+              ) : (
+                <span className={'sm-pill' + (connected ? ' done' : '')}>
+                  <i aria-hidden="true" />
+                  {connected ? 'متصلة' : paired ? 'غير متصلة' : 'غير مربوطة'}
+                </span>
+              ))}
+            <ThemeToggle />
+          </div>
         </header>
 
         {!online && (
@@ -360,7 +378,7 @@ export default function SimpleMode() {
                     <Send size={19} aria-hidden="true" />
                     {uploading === 'photo'
                       ? 'جارٍ رفع الصورة…'
-                      : uploading
+                      : uploading === 'sound'
                         ? 'جارٍ رفع الصوت…'
                         : busy
                           ? 'لحظة…'
@@ -497,6 +515,28 @@ export default function SimpleMode() {
                         <small>{sound ? <bdi>{sound.name}</bdi> : 'MP3 من جهازك'}</small>
                       </span>
                     </button>
+                    <form
+                      className="sm-link"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void applySoundLink();
+                      }}
+                    >
+                      <input
+                        type="url"
+                        dir="ltr"
+                        aria-label="رابط الصوت من Google Drive"
+                        placeholder="أو الصق رابط Google Drive"
+                        value={soundLink}
+                        disabled={busy}
+                        onChange={(event) => setSoundLink(event.target.value)}
+                      />
+                      {soundLink.trim() && (
+                        <button type="submit" className="sm-pill action" disabled={busy}>
+                          {uploading === 'link' ? 'لحظة…' : 'استخدام'}
+                        </button>
+                      )}
+                    </form>
                     {sound && (
                       <label className="sm-volume">
                         <Volume2 size={20} aria-hidden="true" />

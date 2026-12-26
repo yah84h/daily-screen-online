@@ -1,6 +1,6 @@
-import { mediaLink, audioPlaybackURL } from '@/lib/mediaLinks';
+import { audioPlaybackURL } from '@/lib/mediaLinks';
 import { useRef, useState } from 'react';
-import { uploadAudio } from '@/lib/media';
+import { audioFromLink, uploadAudio } from '@/lib/media';
 import { useAdmin } from './store';
 export function BackgroundAudioEditor() {
   const { content, edit } = useAdmin();
@@ -15,6 +15,20 @@ export function BackgroundAudioEditor() {
       const url = await uploadAudio(f);
       edit('backgroundAudio', { ...content.backgroundAudio, url, name: f.name });
       setMessage('الصوت جاهز. انشر المحتوى ليعمل على التلفزيون تلقائيًا.');
+    } catch (e) {
+      setMessage((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function applyLink() {
+    setBusy(true);
+    setMessage('جارٍ التحقق من الرابط…');
+    try {
+      const sound = await audioFromLink(link);
+      edit('backgroundAudio', { ...content.backgroundAudio, ...sound });
+      setLink('');
+      setMessage('تم اختيار الصوت. انشر المحتوى لتطبيقه.');
     } catch (e) {
       setMessage((e as Error).message);
     } finally {
@@ -64,7 +78,7 @@ export function BackgroundAudioEditor() {
         disabled={busy}
         onClick={() => file.current?.click()}
       >
-        {busy ? 'جارٍ الرفع…' : audio ? 'تغيير ملف الصوت' : 'رفع ملف صوت من الجوال'}
+        {busy ? 'لحظة…' : audio ? 'تغيير ملف الصوت' : 'رفع ملف صوت من الجوال'}
       </button>
       <div className="bg-audio-link">
         <input
@@ -79,20 +93,7 @@ export function BackgroundAudioEditor() {
           type="button"
           className="button white"
           disabled={busy || !link.trim()}
-          onClick={() => {
-            const parsed = mediaLink(link, 'audio');
-            if (!parsed || parsed.kind !== 'audio') {
-              setMessage('أدخل رابط ملف صوت HTTPS مباشر مثل MP3، أو رابط Drive عام.');
-              return;
-            }
-            edit('backgroundAudio', {
-              ...audio,
-              url: parsed.url,
-              name: parsed.drive ? 'صوت Google Drive' : 'صوت من رابط مباشر',
-            });
-            setLink('');
-            setMessage('تم اختيار الصوت. انشر المحتوى لتطبيقه.');
-          }}
+          onClick={() => void applyLink()}
         >
           استخدام الرابط
         </button>

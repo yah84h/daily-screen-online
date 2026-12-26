@@ -1,3 +1,4 @@
+import { audioPlaybackURL, mediaLink } from './mediaLinks';
 import { supabase } from './supabase';
 
 const MAX_SIDE = 3840;
@@ -95,4 +96,41 @@ export async function uploadAudio(file: File): Promise<string> {
   const { error } = await supabase.storage.from('media').upload(path, file, { contentType: mime });
   if (error) throw Error('تعذّر رفع الصوت: ' + error.message);
   return supabase.storage.from('media').getPublicUrl(path).data.publicUrl;
+}
+
+const LINK_ERRORS: Record<string, string> = {
+  DRIVE_NOT_PUBLIC:
+    'لا يمكن فتح الملف. في Google Drive اضغط «مشاركة» واختر «أي شخص لديه الرابط»، ثم أعد المحاولة.',
+  DRIVE_NOT_AUDIO: 'هذا الرابط ليس ملف صوت. اختر ملف MP3 من Google Drive.',
+  DRIVE_QUOTA: 'وصل الملف إلى حد التنزيل في Google Drive. حاول لاحقًا أو ارفع الملف من جهازك.',
+};
+/** Background sound from a shared link. A Drive file is checked first, so the TV can open it too. */
+export async function audioFromLink(link: string): Promise<{ url: string; name: string }> {
+  const parsed = mediaLink(link, 'audio');
+  // A Drive folder or document is a normal https page, but never a sound the TV can play.
+  const page =
+    parsed && !parsed.drive && /^(drive|docs)\.google\.com$/.test(new URL(parsed.url).hostname);
+  if (!parsed || page || parsed.kind !== 'audio')
+    throw Error('الصق رابط ملف من Google Drive، أو رابط MP3 مباشرًا يبدأ بـ https.');
+  if (!parsed.drive) return { url: parsed.url, name: 'صوت من رابط مباشر' };
+  let response: Response;
+  try {
+    response = await fetch(audioPlaybackURL(parsed.url), {
+      cache: 'no-store',
+      headers: { Range: 'bytes=0-0' },
+      signal: AbortSignal.timeout(20000),
+    });
+  } catch {
+    throw Error('تعذر الوصول إلى Google Drive. تحقق من الاتصال ثم أعد المحاولة.');
+  }
+  if (response.status !== 206) {
+    const { error } = (await response.json().catch(() => ({}))) as { error?: string };
+    throw Error(LINK_ERRORS[error || ''] || 'تعذر فتح ملف Google Drive. حاول مرة أخرى.');
+  }
+  await response.body?.cancel();
+  let name = '';
+  try {
+    name = decodeURIComponent(response.headers.get('X-File-Name') || '');
+  } catch {}
+  return { url: parsed.url, name: name || 'صوت Google Drive' };
 }

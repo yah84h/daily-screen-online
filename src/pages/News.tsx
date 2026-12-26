@@ -17,6 +17,7 @@ import {
   Check,
   EyeOff,
 } from 'lucide-react';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { loadAdmin, notifyScreen } from '@/lib/api';
@@ -194,6 +195,7 @@ export default function News() {
           <button className="text-button" onClick={signOut}>
             تسجيل الخروج
           </button>
+          <ThemeToggle />
         </div>
       </header>
       <section className="news-context-bar">

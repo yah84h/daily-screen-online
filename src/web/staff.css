@@ -27,6 +27,7 @@
   gap: 16px;
   margin-bottom: 20px;
   padding: 4px 0 16px;
+  border: 0;
   border-bottom: 1px solid var(--ds-line);
   background: none;
   border-radius: 0;
@@ -145,7 +146,7 @@
 .ds-staff .news-message {
   padding: 12px 14px;
   margin-bottom: 16px;
-  border: 1px solid #2c3f63;
+  border: 1px solid var(--ds-accent-line);
   border-radius: var(--ds-radius-sm);
   background: var(--ds-accent-soft);
   color: var(--ds-text);
@@ -210,7 +211,7 @@
 }
 .ds-staff .news-save-state.unsaved {
   color: var(--ds-warn);
-  border-color: #5a4524;
+  border-color: var(--ds-warn-line);
 }
 .ds-staff .news-save-state.unsaved i {
   background: var(--ds-warn);
@@ -417,7 +418,7 @@
 }
 .ds-staff .news-announcement footer button.news-delete {
   color: var(--ds-danger);
-  border-color: #5a2a30;
+  border-color: var(--ds-danger-line);
 }
 .ds-staff .news-feed-card > div {
   display: flex;
@@ -529,7 +530,7 @@
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius);
   background: var(--ds-surface-2);
-  box-shadow: 0 8px 28px #0008;
+  box-shadow: var(--ds-shadow);
 }
 .ds-staff .news-publish-bar > div {
   display: grid;
