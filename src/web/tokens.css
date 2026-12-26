@@ -1,6 +1,8 @@
 /*
- * Daily Screen web interface — dark matte design tokens.
+ * Ezaati web interface — black and white design tokens, in a dark and a light set.
  * Scoped to the web app chrome (.ds-root). TV output and published school content never use these.
+ * html[data-theme] picks the set (src/lib/theme.ts). The only colours left are small states:
+ * connected/published (green), waiting (amber) and delete/error (red).
  * No decorative gradients: flat surfaces separated by hairlines and elevation steps.
  */
 /*
@@ -36,29 +38,9 @@
   src: local('thmanyahsans-Black');
 }
 .ds-root {
-  --ds-bg: #0d1015;
-  --ds-surface: #151920;
-  --ds-surface-2: #1b2028;
-  --ds-surface-3: #232933;
-  --ds-line: #2a313c;
-  --ds-line-strong: #3a4250;
-  --ds-text: #e9edf3;
-  --ds-muted: #9ba5b4;
-  --ds-faint: #6f7a8a;
-  --ds-accent: #6c9bf5;
-  --ds-accent-strong: #8db2ff;
-  --ds-accent-soft: #1c2a44;
-  --ds-on-accent: #0a1222;
-  --ds-ok: #48c08f;
-  --ds-ok-soft: #15302a;
-  --ds-warn: #e7b25a;
-  --ds-warn-soft: #3a2d17;
-  --ds-danger: #f07b7b;
-  --ds-danger-soft: #3b1d21;
   --ds-radius: 16px;
   --ds-radius-sm: 10px;
   --ds-radius-xs: 7px;
-  --ds-focus: 0 0 0 3px #0d1015, 0 0 0 5px #8db2ff;
   --ds-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ds-font: 'Ezaati Thmanyah Local', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
   /*
@@ -68,7 +50,6 @@
    */
   --ds-font-brand: Cairo, 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
   --ds-bar-h: 68px;
-  color-scheme: dark;
   min-height: 100dvh;
   background: var(--ds-bg);
   color: var(--ds-text);
@@ -80,9 +61,82 @@
   font-synthesis-weight: none;
   -webkit-font-smoothing: antialiased;
 }
+/* .ds-invert: a block that uses the opposite set (home page panels). */
+.ds-root,
+html[data-theme='light'] .ds-root .ds-invert {
+  --ds-bg: #0a0a0a;
+  --ds-surface: #141414;
+  --ds-surface-2: #1d1d1d;
+  --ds-surface-3: #282828;
+  --ds-line: #2b2b2b;
+  --ds-line-strong: #404040;
+  --ds-text: #f5f5f5;
+  --ds-muted: #a8a8a8;
+  --ds-faint: #858585;
+  --ds-accent: #f5f5f5;
+  --ds-accent-strong: #ffffff;
+  --ds-accent-soft: #292929;
+  --ds-accent-line: #4a4a4a;
+  --ds-on-accent: #0a0a0a;
+  --ds-ok: #48c08f;
+  --ds-ok-soft: #12291f;
+  --ds-ok-line: #2b5a49;
+  --ds-ok-text: #bdf0d9;
+  --ds-warn: #e7b25a;
+  --ds-warn-soft: #302612;
+  --ds-warn-line: #5a4520;
+  --ds-warn-text: #f6dcae;
+  --ds-danger: #f07b7b;
+  --ds-danger-soft: #331a1b;
+  --ds-danger-line: #5b2a2d;
+  --ds-danger-text: #ffd0d0;
+  --ds-halo: #ffffff2e;
+  --ds-scrim: #000000b8;
+  --ds-shadow: 0 16px 44px #000000a0;
+  --ds-focus: 0 0 0 3px #0a0a0a, 0 0 0 5px #ffffff;
+  color-scheme: dark;
+}
+html[data-theme='light'] .ds-root,
+.ds-root .ds-invert {
+  --ds-bg: #f5f5f5;
+  --ds-surface: #ffffff;
+  --ds-surface-2: #f2f2f2;
+  --ds-surface-3: #e6e6e6;
+  --ds-line: #e4e4e4;
+  --ds-line-strong: #cfcfcf;
+  --ds-text: #0a0a0a;
+  --ds-muted: #575757;
+  --ds-faint: #6b6b6b;
+  --ds-accent: #141414;
+  --ds-accent-strong: #000000;
+  --ds-accent-soft: #e9e9e9;
+  --ds-accent-line: #bdbdbd;
+  --ds-on-accent: #ffffff;
+  --ds-ok: #177a4c;
+  --ds-ok-soft: #e0f5ea;
+  --ds-ok-line: #a9d8c0;
+  --ds-ok-text: #11633d;
+  --ds-warn: #8a5a00;
+  --ds-warn-soft: #fdf0d5;
+  --ds-warn-line: #e6cd97;
+  --ds-warn-text: #6e4800;
+  --ds-danger: #b3261e;
+  --ds-danger-soft: #fdecec;
+  --ds-danger-line: #ecbcb9;
+  --ds-danger-text: #8c1d17;
+  --ds-halo: #0000001f;
+  --ds-scrim: #0a0a0a80;
+  --ds-shadow: 0 14px 40px #0000001f;
+  --ds-focus: 0 0 0 3px #ffffff, 0 0 0 5px #0a0a0a;
+  color-scheme: light;
+}
 html:has(.ds-root),
-body:has(.ds-root) {
-  background: #0d1015;
+html:has(.ds-root) body {
+  background: #0a0a0a;
+}
+html[data-theme='light']:has(.ds-root),
+html[data-theme='light']:has(.ds-root) body {
+  background: #f5f5f5;
 }
 /* Neutralise the legacy global element rules (header, main, label, input…) inside the new chrome. */
 .ds-root :where(header, main, footer, nav, aside):not(:where(.screen, .screen-rotation) *) {
@@ -190,6 +244,55 @@ body:has(.ds-root) {
   border-radius: 50%;
   background: var(--ds-accent);
   vertical-align: 0.12em;
+}
+
+/* Light/dark button */
+.ds-root .ds-theme {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ds-text);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.ds-root .ds-theme:hover {
+  background: var(--ds-surface-3);
+}
+.ds-root .ds-theme:focus-visible {
+  border-radius: 50%;
+}
+.ds-root .ds-theme svg {
+  animation: ds-theme-icon 0.45s var(--ds-ease);
+}
+@keyframes ds-theme-icon {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.5);
+  }
+}
+/* The new theme opens as a circle from the button (ThemeToggle.tsx). */
+html[data-theme-switch]::view-transition-old(root) {
+  animation: none;
+}
+html[data-theme-switch]::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: ds-theme-open 0.65s cubic-bezier(0.6, 0, 0.2, 1);
+}
+@keyframes ds-theme-open {
+  from {
+    clip-path: circle(0 at var(--theme-x) var(--theme-y));
+  }
+  to {
+    clip-path: circle(150vmax at var(--theme-x) var(--theme-y));
+  }
 }
 
 /* Buttons */

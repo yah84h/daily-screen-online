@@ -470,11 +470,11 @@
 }
 .cs-app .show-status.ready {
   background: var(--ds-ok-soft);
-  border-color: #2b5a49;
+  border-color: var(--ds-ok-line);
 }
 .cs-app .show-status.busy {
   background: var(--ds-accent-soft);
-  border-color: #2c3f63;
+  border-color: var(--ds-accent-line);
 }
 .cs-app .show-status-icon {
   flex: none;
@@ -576,7 +576,7 @@
   padding: 10px 12px;
   border-radius: var(--ds-radius-sm);
   background: var(--ds-accent-soft);
-  color: #cfe0ff;
+  color: var(--ds-text);
   font-size: 13px;
 }
 .cs-app .show-link {
@@ -615,7 +615,7 @@
   border: 1px solid var(--ds-line);
 }
 .cs-app .show-items > li.tone-error {
-  border-color: #5b2a31;
+  border-color: var(--ds-danger-line);
 }
 .cs-app :is(.show-item-icon, .show-playlist-icon) {
   flex: none;
@@ -787,7 +787,7 @@
 }
 .cs-app .button.danger {
   color: var(--ds-danger);
-  border-color: #5b2a31;
+  border-color: var(--ds-danger-line);
 }
 .cs-app .button.active {
   border-color: var(--ds-accent);
@@ -806,17 +806,17 @@
   gap: 4px;
   padding: 16px;
   border-radius: var(--ds-radius);
-  background: #05070a;
+  background: #0a0a0a;
   border: 1px solid var(--ds-line-strong);
   /* Always on black, whatever the page theme. */
-  color: #f4f6fa;
+  color: #f5f5f5;
   text-align: center;
 }
 .cs-app .show-now.black {
   background: #000;
 }
 .cs-app .show-now small {
-  color: #b3bac6;
+  color: #b8b8b8;
 }
 .cs-app .show-now b {
   font-size: 17px;

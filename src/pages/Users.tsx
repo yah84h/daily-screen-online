@@ -2,6 +2,7 @@ import '@/web/tokens.css';
 import '@/web/staff.css';
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { useAuth } from '@/lib/auth';
 import { manageStaff, type Staff, type Permissions } from '@/lib/staff';
 export default function Users() {
@@ -48,9 +49,12 @@ export default function Users() {
     <main className="ds-root ds-staff news-page" dir="rtl" lang="ar">
       <header>
         <h1>الحسابات والصلاحيات</h1>
-        <Link to="/admin" className="button white">
-          الإدارة
-        </Link>
+        <div className="button-row">
+          <Link to="/admin" className="button white">
+            الإدارة
+          </Link>
+          <ThemeToggle />
+        </div>
       </header>
       <section className="news-editor">
         {message && (

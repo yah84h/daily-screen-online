@@ -1,5 +1,6 @@
-// Public homepage (/) — editorial broadcast studio. Runs against a disposable copy of dist-local
-// with DAILY_SCREEN_LOCAL_ONLY=1. Checks: hero, the sandboxed studio demo (draft vs explicit
+// Public homepage (/), black and white. Runs against a disposable copy of dist-local with
+// DAILY_SCREEN_LOCAL_ONLY=1. Checks: hero with the moving phone and TV, «إيقاف الحركة», only
+// greys in both themes, stacking panels, the sandboxed studio demo (draft vs explicit
 // publish, presets, typing, empty title, reset, keyboard, no requests and no storage writes), no
 // sales/pricing/signup paths, one «نسخة تجريبية» note, three chapters, desktop/mobile layout at
 // 1440/390/360, once-only reveals, reduced motion, no-observer fallback, protected routes,
@@ -47,8 +48,15 @@ const box = async (locator) => {
   assert(b, 'Element has a box');
   return b;
 };
-const tvTitle = (page) =>
-  page.locator('.home-program .home-tv-msg:not(.home-tv-out) b').innerText();
+const tvTitle = (page) => page.locator('.home-program .home-tv-face:not(.is-before) b').innerText();
+/** Which TV face is seen at the corner the new one reaches last. */
+const covered = (studio) =>
+  studio.locator('.home-tv-screen').evaluate((el) => {
+    el.scrollIntoView({ block: 'center' });
+    const r = el.getBoundingClientRect();
+    const face = document.elementFromPoint(r.left + 12, r.top + 12).closest('.home-tv-face');
+    return ['is-new', 'is-before'].find((name) => face.classList.contains(name));
+  });
 const opacity = (locator) => locator.evaluate((el) => +getComputedStyle(el).opacity);
 const revealAll = async (page) => {
   for (const el of await page.locator('[data-reveal]').all()) {
@@ -73,11 +81,7 @@ try {
   browser = await chromium.launch();
 
   // ---------- Review screenshots: first viewport, full page, studio after publishing ----------
-  for (const [width, height] of [
-    [1440, 900],
-    [390, 844],
-    [360, 780],
-  ]) {
+  const review = async ([width, height]) => {
     const shot = await browser.newPage({ viewport: { width, height }, isMobile: width < 600 });
     await shot.goto(base + '/');
     await shot.getByRole('heading', { level: 1, name: HERO }).waitFor();
@@ -94,7 +98,14 @@ try {
       animations: 'disabled', // finite cues are fast-forwarded to their (invisible) end state
     });
     await shot.close();
-  }
+  };
+  await Promise.all(
+    [
+      [1440, 900],
+      [390, 844],
+      [360, 780],
+    ].map(review),
+  );
 
   // ---------- Desktop, guest ----------
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -151,37 +162,71 @@ try {
     'No «مثال» example badges',
   );
 
-  // Desktop composition: headline right, lead/actions left; studio console right, TV left; the
-  // studio starts within the first screenful.
-  const copy = await box(page.locator('.home-hero-copy'));
-  const aside = await box(page.locator('.home-hero-aside'));
-  assert(copy.x >= aside.x + aside.width - 1, 'Headline right, lead and actions left');
+  // Desktop composition: a two-line headline, then the phone (right) and the TV (left), both in
+  // the first screenful; further down the studio editor right, its TV left.
+  const headline = await page
+    .locator('#home-title')
+    .evaluate((el) => el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight));
+  assert.equal(Math.round(headline), 2, 'Headline on two lines');
+  const heroTv = await box(page.locator('.home-stage .home-tv'));
+  const phone = await box(page.locator('.home-writer'));
+  assert(phone.x > heroTv.x + heroTv.width * 0.9, 'Phone right of the TV, not over its message');
+  assert(phone.y + phone.height <= 900, 'The phone is in the first screenful');
+  assert(heroTv.y < 640, 'The TV starts in the first screenful (' + heroTv.y + ')');
   const consoleBox = await box(page.locator('.home-console'));
   const program = await box(page.locator('.home-program'));
   assert(consoleBox.x >= program.x + program.width - 1, 'Editor right, TV left on desktop');
-  const studioTop = await page
-    .locator('.home-studio')
-    .evaluate((el) => el.getBoundingClientRect().top);
-  assert(studioTop < 900, 'Studio console begins in the first viewport (top ' + studioTop + ')');
 
-  // Atmosphere: no CSS gradients or glass; one blurred stage light, behind the studio only.
-  const surfaces = await page.evaluate(() =>
-    [...document.querySelectorAll('.ds-root, .ds-root *')].reduce(
-      (acc, el) => {
-        const s = getComputedStyle(el);
-        if (s.backgroundImage.includes('gradient')) acc.gradients.push(el.className);
-        if (s.backdropFilter && s.backdropFilter !== 'none') acc.glass.push(el.className);
-        if (s.filter.includes('blur'))
-          acc.blurs.push(el.closest('#studio') ? 'studio' : String(el.className));
-        return acc;
-      },
-      { gradients: [], glass: [], blurs: [] },
-    ),
+  // Black and white: no colour, gradient, glass or blur anywhere, in either theme.
+  const colours = () =>
+    [...document.querySelectorAll('.ds-root, .ds-root *')].flatMap((el) => {
+      const s = getComputedStyle(el);
+      const bad = ['color', 'backgroundColor', 'borderTopColor', 'fill', 'stroke'].filter((key) => {
+        const c = (s[key].match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+        return s[key].startsWith('rgb') && Math.max(...c) - Math.min(...c) > 2;
+      });
+      if (s.backgroundImage.includes('gradient')) bad.push('gradient');
+      if (s.backdropFilter && s.backdropFilter !== 'none') bad.push('glass');
+      if (s.filter !== 'none') bad.push('filter');
+      return bad.map((key) => key + ' on ' + (el.getAttribute('class') || el.tagName));
+    });
+  assert.deepEqual(await page.evaluate(colours), [], 'Light: black and white only');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForTimeout(500);
+  assert.deepEqual(await page.evaluate(colours), [], 'Dark: black and white only');
+  await page.emulateMedia({ colorScheme: 'light' });
+  assert.equal(await page.locator('canvas.home-field').getAttribute('aria-hidden'), 'true');
+
+  // The hero moves by itself: the phone writes, publishes, and the TV flips colour.
+  const heroFace = page.locator('.home-stage .home-tv-face:not(.is-before)');
+  const heroState = async () => ({
+    title: await heroFace.locator('b').innerText(),
+    colour: await heroFace.evaluate((el) => getComputedStyle(el).backgroundColor),
+  });
+  const firstHero = await heroState();
+  await page.waitForFunction(
+    (t) => document.querySelector('.home-stage .home-tv-face:not(.is-before) b').textContent !== t,
+    firstHero.title,
+    { timeout: 9000 },
   );
-  assert.deepEqual(surfaces.gradients, [], 'No gradients');
-  assert.deepEqual(surfaces.glass, [], 'No glassmorphism');
-  assert.deepEqual(surfaces.blurs, ['studio'], 'Exactly one blurred light, behind the studio');
-  assert.equal(await page.locator('svg.home-signal').getAttribute('aria-hidden'), 'true');
+  const secondHero = await heroState();
+  assert.notEqual(secondHero.colour, firstHero.colour, 'Publishing flips black and white');
+  await page.locator('.home-writer.is-typing').waitFor();
+  // «إيقاف الحركة» stops everything that repeats, and starts it again.
+  await page.getByRole('button', { name: 'إيقاف الحركة' }).click();
+  await page.locator('.home.is-paused').waitFor();
+  await page.waitForTimeout(150);
+  const field = page.locator('.home-writer-field');
+  const written = await field.innerText();
+  const ticker = () =>
+    page.locator('.home-ticker-track').evaluate((el) => getComputedStyle(el).transform);
+  const tickerAt = await ticker();
+  await page.waitForTimeout(900);
+  assert.equal(await field.innerText(), written, 'Paused: the phone stops writing');
+  assert.equal(await ticker(), tickerAt, 'Paused: the ticker stops');
+  await page.getByRole('button', { name: 'تشغيل الحركة' }).click();
+  await page.waitForTimeout(700);
+  assert.notEqual(await ticker(), tickerAt, 'The ticker moves again');
 
   // ---------- Studio sandbox: draft vs explicit publish, with no requests and no storage ----------
   const requests = [];
@@ -224,16 +269,8 @@ try {
   await send.click();
   assert.equal(await tvTitle(page), 'يوم النشاط المفتوح', 'Publishing updates the TV');
   await page.waitForTimeout(1300);
-  assert.equal(await opacity(studio.locator('.home-tv-in')), 1, 'New message fully shown');
-  assert.equal(await opacity(studio.locator('.home-tv-out')), 0, 'Previous message gone');
-  for (const transient of ['.home-wire-pulse', '.home-tv-sweep', '.home-tv-updated'])
-    assert.equal(
-      await opacity(studio.locator(transient)),
-      transient === '.home-tv-updated' ? 1 : 0,
-      'Transient publish cue state ' + transient,
-    );
-  await page.waitForTimeout(1800);
-  assert.equal(await opacity(studio.locator('.home-tv-updated')), 0, '«تم التحديث» fades away');
+  assert.equal(await covered(studio), 'is-new', 'The new message covers the previous one');
+  assert.equal(await opacity(studio.locator('.home-wire-pulse')), 0, 'The travelling dot is gone');
   assert.equal(await status.innerText(), 'منشور على الشاشة');
   assert.equal(await send.getAttribute('aria-disabled'), 'true', 'Nothing new to publish');
   assert.match(await log.first().innerText(), /٧:٠٥ ص\s*يوم النشاط المفتوح/);
@@ -335,6 +372,21 @@ try {
   );
   assert(await noOverflow(page), 'Desktop fits');
 
+  // The day's panels alternate colours and stack: the next one slides over the one before.
+  const panels = page.locator('.home-panel');
+  const fills = await panels.evaluateAll((els) =>
+    els.map((el) => getComputedStyle(el).backgroundColor),
+  );
+  assert(fills[0] !== fills[1] && fills[0] === fills[2], 'Alternating panels: ' + fills);
+  await panels.nth(1).evaluate((el) => {
+    const top = el.getBoundingClientRect().top + scrollY;
+    scrollTo(0, top - innerHeight * 0.4);
+  });
+  await page.waitForTimeout(400);
+  const [under, over] = [await box(panels.nth(0)), await box(panels.nth(1))];
+  assert(under.y > 0 && over.y < under.y + under.height - 100, 'The second panel covers the first');
+  assert(under.width < over.width, 'The covered panel steps back');
+
   // Keyboard: Tab reaches the hero CTAs; Enter moves focus into the studio / the story.
   for (const [name, section] of [
     ['جرّب الاستوديو', '#studio'],
@@ -378,8 +430,8 @@ try {
     await mobile.goto(base + '/');
     await mobile.getByRole('heading', { level: 1, name: HERO }).waitFor();
     assert(await noOverflow(mobile), 'Homepage fits ' + width + 'px');
-    const c = await box(mobile.locator('.home-hero-copy'));
-    const a = await box(mobile.locator('.home-hero-aside'));
+    const c = await box(mobile.locator('#home-title'));
+    const a = await box(mobile.locator('.home-hero-foot'));
     assert(a.y >= c.y + c.height - 1, 'Mobile: lead and actions stack under the headline');
     const cta = await box(mobile.getByRole('link', { name: 'جرّب الاستوديو' }));
     assert(cta.y + cta.height <= 800, 'Mobile: primary CTA above the fold');
@@ -422,8 +474,15 @@ try {
   assert.equal(await running(), 0, 'Reduced motion: no running animations');
   await still.getByRole('button', { name: 'نشر على الشاشة' }).click();
   assert.equal(await running(), 0, 'Reduced motion: publishing does not animate');
-  assert.equal(await opacity(still.locator('.home-program .home-tv-in')), 1, 'Instant update');
-  assert.equal(await opacity(still.locator('.home-program .home-tv-out')), 0);
+  assert.equal(await covered(still.locator('#studio')), 'is-new', 'Instant update');
+  assert.equal(await still.locator('.home-writer.is-sent').count(), 1, 'Hero shows the result');
+  assert.equal(await still.getByRole('button', { name: 'إيقاف الحركة' }).count(), 0);
+  assert(
+    await still
+      .locator('#close-title span')
+      .evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === '1')),
+    'Reduced motion: the closing words are fully readable',
+  );
   await calm.close();
 
   // ---------- Observer unavailable (script failure): content must not stay hidden ----------
@@ -495,7 +554,7 @@ try {
 
   assert.deepEqual(errors, []);
   console.log(
-    'PASS: homepage hero, sandboxed studio (draft/publish/presets/empty/reset/keyboard, no requests or ' +
+    'PASS: homepage hero, black and white in both themes, pause, stacking panels, sandboxed studio (draft/publish/presets/empty/reset/keyboard, no requests or ' +
       'storage), no sales paths, one test note, 3 chapters, 1440/390/360 layout, reveals once, ' +
       'reduced motion, no-observer fallback, protected routes, signed-in routing, TV setup link.',
   );

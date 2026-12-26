@@ -1,35 +1,12 @@
 /*
- * «الوضع البسيط»: light, monochrome, large rounded cards. It reuses the .ds-root/.ds-app chrome
- * (element resets, modals, toast) with its own light token values, so nothing dark leaks in.
+ * «الوضع البسيط»: large rounded cards on the shared black and white tokens (web/tokens.css). It
+ * reuses the .ds-root/.ds-app chrome (element resets, modals, toast).
  */
 .ds-root.sm-app {
-  --ds-bg: #f4f4f6;
-  --ds-surface: #ffffff;
-  --ds-surface-2: #f1f1f4;
-  --ds-surface-3: #ffffff;
-  --ds-line: #ececf0;
-  --ds-line-strong: #dcdce2;
-  --ds-text: #0c0c0e;
-  --ds-muted: #63636b;
-  --ds-faint: #6f6f78;
-  --ds-accent: #18181b;
-  --ds-accent-strong: #000000;
-  --ds-accent-soft: #ececf0;
-  --ds-on-accent: #ffffff;
-  --ds-ok: #177a4c;
-  --ds-ok-soft: #e0f5ea;
-  --ds-warn: #8a5a00;
-  --ds-warn-soft: #fdf0d5;
-  --ds-focus: 0 0 0 3px #ffffff, 0 0 0 6px #1f6fe0;
-  color-scheme: light;
   /* No navigation rail here: opt out of the wide .ds-app rail + content grid. */
   display: block;
   font-size: 16px;
   padding-bottom: calc(120px + env(safe-area-inset-bottom));
-}
-html:has(.sm-app),
-body:has(.sm-app) {
-  background: #f4f4f6;
 }
 .sm-app .sm-main {
   max-width: 1080px;
@@ -79,11 +56,11 @@ body:has(.sm-app) {
 }
 .sm-round:hover,
 .sm-switch:hover {
-  background: #e8e8ec;
+  background: var(--ds-surface-3);
 }
 .sm-round.dark {
   background: var(--ds-accent);
-  color: #fff;
+  color: var(--ds-on-accent);
 }
 .sm-app .sm-switch select {
   position: absolute;
@@ -105,6 +82,13 @@ body:has(.sm-app) {
   max-width: 440px;
 }
 
+.sm-head-side {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 /* Pills */
 .sm-pill {
   flex: none;
@@ -113,7 +97,7 @@ body:has(.sm-app) {
   gap: 7px;
   padding: 5px 14px;
   border-radius: 99px;
-  background: #e8e8ec;
+  background: var(--ds-surface-3);
   color: var(--ds-muted);
   font-size: 14px;
   font-weight: 700;
@@ -136,7 +120,7 @@ body:has(.sm-app) {
 .sm-pill.action {
   min-height: 44px;
   background: var(--ds-accent);
-  color: #fff;
+  color: var(--ds-on-accent);
 }
 .sm-alert {
   display: flex;
@@ -161,7 +145,7 @@ body:has(.sm-app) {
   padding: 18px;
   border-radius: 30px;
   background: var(--ds-surface);
-  box-shadow: 0 6px 24px #14141f0d;
+  box-shadow: 0 6px 24px #0000000a;
 }
 .sm-card-head {
   display: flex;
@@ -192,7 +176,7 @@ body:has(.sm-app) {
 .sm-busy-screen {
   overflow: hidden;
   border-radius: 20px;
-  background: #0c0c0e;
+  background: #0a0a0a;
 }
 .sm-app .sm-preview > * {
   border-radius: 0;
@@ -215,7 +199,7 @@ body:has(.sm-app) {
   bottom: 0;
   z-index: 50;
   padding: 24px 16px calc(16px + env(safe-area-inset-bottom));
-  background: linear-gradient(#f4f4f600, #f4f4f6 38%);
+  background: linear-gradient(transparent, var(--ds-bg) 38%);
   text-align: center;
 }
 .sm-dock .sm-hint {
@@ -230,18 +214,18 @@ body:has(.sm-app) {
   min-height: 60px;
   border-radius: 99px;
   background: var(--ds-accent);
-  color: #fff;
+  color: var(--ds-on-accent);
   font-size: 18px;
   font-weight: 700;
-  box-shadow: 0 10px 26px #14141f33;
+  box-shadow: 0 10px 26px #00000033;
 }
 .sm-publish:hover:not(:disabled) {
-  background: #000;
+  background: var(--ds-accent-strong);
 }
 .sm-app .sm-publish:disabled {
   opacity: 1;
-  background: #d3d3d9;
-  color: #55555d;
+  background: var(--ds-surface-3);
+  color: var(--ds-muted);
   box-shadow: none;
 }
 .sm-app .sm-publish:focus-visible,
@@ -264,7 +248,7 @@ body:has(.sm-app) {
   text-align: start;
 }
 .sm-photo:hover:not(:disabled) {
-  background: #e8e8ec;
+  background: var(--ds-surface-3);
 }
 .sm-app .sm-photo:focus-visible {
   border-radius: 22px;
@@ -277,7 +261,7 @@ body:has(.sm-app) {
   height: 76px;
   overflow: hidden;
   border-radius: 16px;
-  background: #dcdce2;
+  background: var(--ds-surface-3);
   color: var(--ds-muted);
 }
 .sm-photo-thumb :is(img, video) {
@@ -318,7 +302,7 @@ body:has(.sm-app) {
 }
 .sm-app .sm-rename input {
   margin: 0;
-  background: #fff;
+  background: var(--ds-surface);
 }
 .sm-app .sm-field textarea {
   font-size: 16px;
@@ -351,11 +335,11 @@ body:has(.sm-app) {
   line-height: 1.5;
 }
 .sm-views button:hover:not(:disabled) {
-  background: #e8e8ec;
+  background: var(--ds-surface-3);
 }
 .sm-app .sm-views button[aria-pressed='true'] {
   background: var(--ds-accent);
-  color: #fff;
+  color: var(--ds-on-accent);
 }
 .sm-app .sm-views button:focus-visible {
   border-radius: 22px;
@@ -398,7 +382,7 @@ body:has(.sm-app) {
 }
 .sm-app .sm-parts button[aria-pressed='true'] {
   background: var(--ds-accent);
-  color: #fff;
+  color: var(--ds-on-accent);
 }
 .sm-app .sm-parts button:focus-visible {
   border-radius: 99px;
@@ -429,11 +413,11 @@ body:has(.sm-app) {
   min-width: 0;
   height: 32px;
   border-radius: 8px;
-  background: #fff;
+  background: var(--ds-surface-3);
 }
 .sm-orders .photo {
   flex: 1.4;
-  background: #dcdce2;
+  background: var(--ds-line-strong);
 }
 
 /* Presenting: the full mode's presenter without its own frame */
@@ -454,14 +438,14 @@ body:has(.sm-app) {
 }
 .sm-app .sm-show .button.danger {
   border-color: transparent;
-  background: #fdecec;
-  color: #b3261e;
+  background: var(--ds-danger-soft);
+  color: var(--ds-danger);
 }
 .sm-app .sm-show .show-now progress {
   accent-color: #fff;
 }
 .sm-app .sm-show .show-now progress::-webkit-progress-bar {
-  background: #2a2e36;
+  background: #2b2b2b;
 }
 .sm-app .sm-show .show-now progress::-webkit-progress-value {
   background: #fff;
@@ -495,6 +479,36 @@ body:has(.sm-app) {
   accent-color: var(--ds-accent);
 }
 
+/* Sound from a link: a second way under the file button */
+.sm-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.sm-app .sm-link input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--ds-surface-2);
+  color: var(--ds-text);
+  font-size: 16px;
+}
+.sm-app .sm-link input:placeholder-shown {
+  direction: rtl;
+}
+.sm-app .sm-link input:focus {
+  border-radius: 18px;
+  box-shadow: var(--ds-focus);
+}
+.sm-link button {
+  min-height: 48px;
+}
+
 /* Footer */
 .sm-app .sm-foot {
   display: flex;
@@ -515,21 +529,15 @@ body:has(.sm-app) {
   font-weight: 600;
 }
 .sm-foot button:hover {
-  background: #e8e8ec;
+  background: var(--ds-surface-3);
   color: var(--ds-text);
 }
 
-/* Shared pieces on a light page */
+/* Shared pieces */
 .sm-app .studio-toast {
   bottom: calc(108px + env(safe-area-inset-bottom));
   border-radius: 22px;
-  box-shadow: 0 12px 34px #14141f26;
-}
-.sm-app .modal-backdrop {
-  background: #0c0c0e80;
-}
-.sm-app .modal {
-  box-shadow: 0 12px 48px #14141f33;
+  box-shadow: var(--ds-shadow);
 }
 
 /* Phones: status beside the school name, then the screen name on its own full-width row. */

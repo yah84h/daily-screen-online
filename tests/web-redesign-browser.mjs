@@ -1,8 +1,9 @@
-// Dark web redesign: every admin workspace at 360px, 390px and desktop on a disposable local
-// fixture. Checks: no horizontal overflow, no page errors, dark matte surfaces without gradients,
+// Web redesign: every admin workspace at 360px, 390px and desktop, in the dark and the light
+// theme, on a disposable local fixture. Checks: no horizontal overflow, no page errors, black and
+// white surfaces of the right theme without gradients,
 // readable text contrast outside rendered school screens, one navigation bar, and the published
 // preview at the physical left on phones. Saves screenshots to work/ for review.
-// Usage: node tests/web-redesign-browser.mjs [--widths=390,1440] [--report]
+// Usage: node tests/web-redesign-browser.mjs [--widths=390,1440] [--themes=dark] [--report]
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdtemp, cp, rm, readFile, writeFile } from 'node:fs/promises';
@@ -13,6 +14,7 @@ import { seedStaff } from './staff-fixture.mjs';
 
 const arg = (name) => process.argv.find((a) => a.startsWith('--' + name + '='))?.split('=')[1];
 const widths = (arg('widths') || '360,390,1440').split(',').map(Number);
+const themes = (arg('themes') || 'dark,light').split(',');
 const reportOnly = process.argv.includes('--report');
 const folder = await mkdtemp(join(tmpdir(), 'web-redesign-')),
   port = 32000 + Math.floor(Math.random() * 15000),
@@ -35,7 +37,7 @@ const server = spawn(process.execPath, [join(folder, 'server.mjs'), '--localhost
 // Rendered school content and miniature TV layout depictions keep the school's own palette.
 const DEPICTIONS =
   '.screen, .screen-rotation, .ds-tv-thumb-screen, .preview-card, .layout-mini, ' +
-  '.loop-layout-thumbnail, .slide-thumb, .media-thumb, iframe, svg';
+  '.loop-layout-thumbnail, .slide-thumb, .media-thumb, .studio-selected-media, iframe, svg';
 
 /** Text elements whose colour is too close to the background behind them. */
 const lowContrast = (skip) =>
@@ -81,8 +83,11 @@ const lowContrast = (skip) =>
     })
     .filter(Boolean);
 
-/** Light surfaces or gradients in the app chrome (outside rendered screens). */
-const lightSurfaces = (skip) =>
+/**
+ * Surfaces of the other theme, tinted surfaces or gradients in the app chrome (outside rendered
+ * screens). Filled controls (publish, the selected choice) are meant to be the opposite colour.
+ */
+const wrongSurfaces = ([skip, theme]) =>
   // eslint-disable-next-line no-undef
   [...document.querySelectorAll('.ds-app *')]
     .filter((el) => !el.closest(skip))
@@ -93,7 +98,20 @@ const lightSurfaces = (skip) =>
       if (style.backgroundImage.includes('gradient')) return true;
       const c = (style.backgroundColor.match(/[\d.]+/g) || []).map(Number);
       if (c.length < 3 || (c[3] !== undefined && c[3] < 0.5)) return false;
-      return (c[0] + c[1] + c[2]) / 3 > 170;
+      const status = '.ds-notice, .remote-online, .show-status, .danger, [class*="ok"]';
+      if (Math.max(...c.slice(0, 3)) - Math.min(...c.slice(0, 3)) > 6) return !el.closest(status);
+      const filled = getComputedStyle(document.querySelector('.ds-app'))
+        .getPropertyValue('--ds-accent')
+        .trim();
+      const hex =
+        '#' +
+        c
+          .slice(0, 3)
+          .map((n) => n.toString(16).padStart(2, '0'))
+          .join('');
+      if (hex === filled) return false;
+      const average = (c[0] + c[1] + c[2]) / 3;
+      return theme === 'dark' ? average > 85 : average < 170;
     })
     .map(
       (el) =>
@@ -114,9 +132,10 @@ try {
     await new Promise((r) => setTimeout(r, 100));
   }
   browser = await chromium.launch();
-  for (const width of widths) {
+  for (const [width, theme] of widths.flatMap((w) => themes.map((t) => [w, t]))) {
     const page = await browser.newPage({
       viewport: { width, height: width < 700 ? 844 : 1000 },
+      colorScheme: theme,
     });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -149,11 +168,13 @@ try {
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.waitForTimeout(350);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      if (overflow > 1) problems.push(`${width}px ${name}: horizontal overflow ${overflow}px`);
+      if (overflow > 1)
+        problems.push(`${width}px ${theme} ${name}: horizontal overflow ${overflow}px`);
       for (const item of await page.evaluate(lowContrast, DEPICTIONS))
-        problems.push(`${width}px ${name}: low contrast ${JSON.stringify(item)}`);
-      const light = await page.evaluate(lightSurfaces, DEPICTIONS);
-      if (light.length) problems.push(`${width}px ${name}: light surfaces ${light.join(' | ')}`);
+        problems.push(`${width}px ${theme} ${name}: low contrast ${JSON.stringify(item)}`);
+      const wrong = await page.evaluate(wrongSurfaces, [DEPICTIONS, theme]);
+      if (wrong.length)
+        problems.push(`${width}px ${theme} ${name}: wrong surfaces ${wrong.join(' | ')}`);
       // Legacy `nav button { width: 100% }` once pushed sibling tabs out of the bar.
       const hiddenTabs = await page.evaluate(() =>
         [...document.querySelectorAll('.cs-canvas-switch, .cs-inspector-index')].flatMap((bar) => {
@@ -170,9 +191,9 @@ try {
         }),
       );
       if (hiddenTabs.length)
-        problems.push(`${width}px ${name}: sub-tabs outside bar ${hiddenTabs.join(', ')}`);
+        problems.push(`${width}px ${theme} ${name}: sub-tabs outside bar ${hiddenTabs.join(', ')}`);
       await page.screenshot({
-        path: `work/ds-${name}-${width}.png`,
+        path: `work/ds-${name}-${theme}-${width}.png`,
         fullPage: true,
         animations: 'disabled',
       });
@@ -209,15 +230,16 @@ try {
       await page.getByRole('slider', { name: 'تكبير مساحة التحريك' }).waitFor();
       await buttons[0].click();
     }
-    // Hover on the class-screen section index must stay dark (style.css had a pale hover).
+    // Hover on the class-screen section index keeps the theme (style.css had a pale blue hover).
     const sections = page.getByRole('navigation', { name: 'أدوات الخلفية' });
     await sections.getByRole('button').nth(2).hover();
     const hoverBg = await sections
       .getByRole('button')
       .nth(2)
       .evaluate((b) => (getComputedStyle(b).backgroundColor.match(/[\d.]+/g) || []).map(Number));
-    if (hoverBg.length >= 3 && (hoverBg[0] + hoverBg[1] + hoverBg[2]) / 3 > 170)
-      problems.push(`${width}px design-loop: light hover on section index`);
+    const hoverAverage = (hoverBg[0] + hoverBg[1] + hoverBg[2]) / 3;
+    if (hoverBg[3] !== 0 && (theme === 'dark' ? hoverAverage > 85 : hoverAverage < 170))
+      problems.push(`${width}px ${theme} design-loop: wrong hover on section index`);
     await page.mouse.move(0, 0);
     await go('المزيد');
     await check('more');
@@ -252,23 +274,25 @@ try {
     page.off('request', onRequest);
     if (assistantRequests.length)
       problems.push(
-        `${width}px assistant requests while coming soon: ${assistantRequests.join(', ')}`,
+        `${width}px ${theme} assistant requests while coming soon: ${assistantRequests.join(', ')}`,
       );
     await go('اليوم');
     await page.getByRole('button', { name: 'معاينة المحتوى المنشور', exact: true }).click();
     await page.getByRole('dialog', { name: 'معاينة المحتوى المنشور' }).waitFor();
     await page.screenshot({
-      path: `work/ds-published-dialog-${width}.png`,
+      path: `work/ds-published-dialog-${theme}-${width}.png`,
       animations: 'disabled',
     });
     await page.keyboard.press('Escape');
     await page.getByRole('dialog').waitFor({ state: 'detached' });
-    if (errors.length) problems.push(`${width}px page errors: ${errors.join('; ')}`);
+    if (errors.length) problems.push(`${width}px ${theme} page errors: ${errors.join('; ')}`);
     await page.close();
   }
   if (problems.length) console.log(problems.join('\n'));
   if (!reportOnly) assert.deepEqual(problems, [], 'Redesign audit');
-  console.log('PASS: dark redesign audit across all workspaces at ' + widths.join(', ') + 'px.');
+  console.log(
+    `PASS: redesign audit (${themes.join(', ')}) across all workspaces at ${widths.join(', ')}px.`,
+  );
 } finally {
   await browser?.close();
   server.kill();

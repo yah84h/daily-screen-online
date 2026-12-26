@@ -165,3 +165,52 @@ test('images are only proxied when the caller asks for an image (presenting mode
   assert.equal(r.status, 206);
   assert.equal(r.headers.get('Content-Type'), 'image/png');
 });
+
+test('accepts share links from a second account or a school domain', () => {
+  const id = 'abcDEF_1234567890';
+  for (const link of [
+    `https://drive.google.com/file/u/1/d/${id}/view?usp=drive_link`,
+    `https://drive.google.com/a/school.edu.sa/file/d/${id}/view`,
+    `https://drive.google.com/u/0/uc?id=${id}&export=download`,
+  ])
+    assert.equal(parseDriveLink(link)?.url, `https://drive.google.com/file/d/${id}/view`, link);
+  for (const link of [
+    `https://drive.google.com/x/file/d/${id}/view`,
+    `https://drive.google.com/file/u/one/d/${id}/view`,
+  ])
+    assert.equal(parseDriveLink(link), null, link);
+});
+
+test('audio mode tells a private file from another kind of file, and passes the file name on', async () => {
+  const answer = (type, disposition) => ({
+    fetcher: async () =>
+      new Response(new Uint8Array(1), {
+        status: type === 'text/html' ? 200 : 206,
+        headers: {
+          'Content-Type': type,
+          'Content-Range': 'bytes 0-0/9',
+          ...(disposition ? { 'Content-Disposition': disposition } : {}),
+        },
+      }),
+  });
+  const audio = () =>
+    new Request('http://localhost/api/drive-video?audio=1&id=abcDEF_1234567890', {
+      headers: { Range: 'bytes=0-0' },
+    });
+  for (const [type, code] of [
+    ['text/html', 'DRIVE_NOT_PUBLIC'],
+    ['video/mp4', 'DRIVE_NOT_AUDIO'],
+  ])
+    await assert.rejects(driveVideoResponse(audio(), answer(type)), (e) => e.code === code);
+  const name = async (disposition) =>
+    (await driveVideoResponse(audio(), answer('audio/mpeg', disposition))).headers.get(
+      'X-File-Name',
+    );
+  assert.equal(
+    await name(`attachment; filename="_.mp3"; filename*=UTF-8''${encodeURIComponent('نشيد.mp3')}`),
+    encodeURIComponent('نشيد.mp3'),
+  );
+  assert.equal(await name('attachment; filename="calm.mp3"'), 'calm.mp3');
+  assert.equal(await name("attachment; filename*=UTF-8''%E0%A4%A"), null);
+  assert.equal(await name(''), null);
+});

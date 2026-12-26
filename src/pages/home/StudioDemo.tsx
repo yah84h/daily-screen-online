@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { RotateCcw, Send } from 'lucide-react';
-import { SCREEN, TEACHER, TvMessage, TvSet, clockLabel, type Message } from './parts';
+import { SCREEN, TEACHER, TvMessage, TvSet, clockLabel, type Message, type Shown } from './parts';
 
 /*
  * Homepage studio — SANDBOX ONLY. A mock editor and a depicted TV that share local React state
  * and nothing else: no account, API, storage, screen pairing, playback or control calls. Reloading
- * the page discards everything. tests/homepage-studio.test.mjs enforces the import allowlist and
- * tests/homepage-browser.mjs checks that using the demo makes no requests and writes no storage.
+ * the page discards everything. tests/homepage-browser.mjs checks that using the demo makes no
+ * requests and writes no storage.
  */
 
 type Preset = Message & { id: string; label: string };
@@ -42,6 +42,7 @@ const ON_AIR: Message = {
   body: 'كل دقيقة في الحصة لها قيمة.',
 };
 
+const YESTERDAY: Shown = { message: ON_AIR, time: 'منذ أمس' };
 const START_CLOCK = 7 * 60 + 4; // sample clock, «٧:٠٤ ص»
 const TITLE_MAX = 34;
 const BODY_MAX = 110;
@@ -61,8 +62,8 @@ export default function StudioDemo() {
   const id = useId();
   const [draft, setDraft] = useState<Message>(PRESETS[0]);
   const [preset, setPreset] = useState<string | null>(PRESETS[0].id);
-  const [live, setLive] = useState<Message>(ON_AIR);
-  const [previous, setPrevious] = useState<Message | null>(null);
+  const [live, setLive] = useState<Shown>(YESTERDAY);
+  const [previous, setPrevious] = useState<Shown | null>(null);
   const [clock, setClock] = useState(START_CLOCK);
   const [sends, setSends] = useState(0);
   const [log, setLog] = useState<{ n: number; at: string; title: string }[]>([]);
@@ -73,7 +74,7 @@ export default function StudioDemo() {
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const empty = !draft.title.trim();
-  const dirty = !same(draft, live);
+  const dirty = !same(draft, live.message);
   const canSend = dirty && !empty;
 
   const edit = (patch: Partial<Message>) => {
@@ -91,7 +92,7 @@ export default function StudioDemo() {
     const at = clock + 1;
     const next = clean(draft);
     setPrevious(live);
-    setLive(next);
+    setLive({ message: next, time: 'آخر تحديث ' + clockLabel(at) });
     setClock(at);
     setSends((n) => n + 1);
     setLog((l) => [{ n: sends + 1, at: clockLabel(at), title: next.title }, ...l].slice(0, 3));
@@ -117,7 +118,7 @@ export default function StudioDemo() {
     window.clearTimeout(timer.current);
     setDraft(PRESETS[0]);
     setPreset(PRESETS[0].id);
-    setLive(ON_AIR);
+    setLive(YESTERDAY);
     setPrevious(null);
     setClock(START_CLOCK);
     setSends(0);
@@ -232,23 +233,7 @@ export default function StudioDemo() {
           <span className="home-label">الشاشة المحددة</span>
           <b>{SCREEN}</b>
         </figcaption>
-        <TvSet
-          className="home-tv-program"
-          time={sends ? 'آخر تحديث ' + clockLabel(clock) : 'منذ أمس'}
-          flash={sends > 0 && <span className="home-tv-sweep" key={sends} aria-hidden="true" />}
-          overlay={
-            sends > 0 && (
-              <span className="home-tv-updated" key={sends} aria-hidden="true">
-                تم التحديث
-              </span>
-            )
-          }
-        >
-          {previous && sends > 0 && (
-            <TvMessage key={'out' + sends} m={previous} className="home-tv-out" />
-          )}
-          <TvMessage key={'in' + sends} m={live} className={sends ? 'home-tv-in' : undefined} />
-        </TvSet>
+        <TvSet className="home-tv-program" n={sends} now={live} before={previous} />
         <ol className="home-log" aria-label="ما نُشر في هذه التجربة">
           {log.length === 0 ? (
             <li className="home-log-empty">لم تنشر شيئًا بعد. الشاشة تعرض رسالة الأمس.</li>

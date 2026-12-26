@@ -14,6 +14,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { WORDMARK } from '@/lib/brand';
 import { SIMPLE_PATH, prefersSimple } from '@/lib/simpleMode';
 import { AdminProvider, useAdmin, type Tab } from './store';
@@ -327,6 +328,7 @@ function Studio() {
             <p>{purpose}</p>
           </div>
           <PageHelp tab={current} onTour={openTour} />
+          <ThemeToggle />
         </header>
         {current === 'الرئيسية' && staff?.username && (
           <p className="cs-greeting">

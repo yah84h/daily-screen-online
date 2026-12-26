@@ -46,7 +46,7 @@ const server = spawn(process.execPath, [join(folder, 'server.mjs'), '--localhost
 await mkdir('work', { recursive: true });
 
 // The focus ring token (--ds-focus) paints #8db2ff.
-const RING = /rgb\(141, 178, 255\)/;
+const RING = /rgb\(10, 10, 10\) 0px 0px 0px 5px/;
 
 const help = (page) => page.locator('dialog.ds-help');
 const quick = (page) => page.getByRole('group', { name: 'إجراءات سريعة' });

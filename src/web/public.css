@@ -1,4 +1,4 @@
-/* Public pages: welcome (/), sign in (/login), password change. Dark, flat, RTL, mobile first. */
+/* Public pages: welcome (/), sign in (/login), password change. Flat, RTL, light or dark, mobile first. */
 .pub-header {
   display: flex;
   align-items: center;
@@ -26,7 +26,7 @@
   border-radius: 11px;
   background: var(--ds-accent-soft);
   color: var(--ds-accent-strong);
-  border: 1px solid #2c3f63;
+  border: 1px solid var(--ds-accent-line);
 }
 .pub-header .ds-btn {
   min-height: 40px;
@@ -99,7 +99,7 @@
 .pub-field input:focus {
   outline: none;
   border-color: var(--ds-accent);
-  box-shadow: 0 0 0 3px #6c9bf533;
+  box-shadow: 0 0 0 3px var(--ds-halo);
 }
 .pub-field input:disabled {
   opacity: 0.6;
@@ -133,8 +133,8 @@
   padding: 12px 14px;
   border-radius: var(--ds-radius-sm);
   background: var(--ds-danger-soft);
-  border: 1px solid #5b2a31;
-  color: #ffc9c9;
+  border: 1px solid var(--ds-danger-line);
+  color: var(--ds-danger-text);
   font-size: 14px;
 }
 .pub-alert button {
@@ -162,7 +162,7 @@
 }
 .pub-loading {
   min-height: 100dvh;
-  background: #0d1015;
+  background: var(--ds-bg);
 }
 
 /* Opt-in deployment maintenance notice */

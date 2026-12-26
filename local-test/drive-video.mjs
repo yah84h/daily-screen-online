@@ -12,8 +12,9 @@ export function parseDriveLink(input) {
     )
       return null;
     const id =
-      u.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]+)(?:\/|$)/)?.[1] ||
-      (['/open', '/uc'].includes(u.pathname) ? u.searchParams.get('id') : null);
+      // «/u/1» appears when several Google accounts are signed in, «/a/school.edu» on school domains.
+      u.pathname.match(/^(?:\/a\/[\w.-]+)?\/file(?:\/u\/\d+)?\/d\/([A-Za-z0-9_-]+)(?:\/|$)/)?.[1] ||
+      (/^(?:\/u\/\d+)?\/(?:open|uc)$/.test(u.pathname) ? u.searchParams.get('id') : null);
     const resourcekey = u.searchParams.get('resourcekey') || '';
     if (!id || !fileId.test(id) || (resourcekey && !/^[A-Za-z0-9_-]{1,200}$/.test(resourcekey)))
       return null;
@@ -26,6 +27,16 @@ export function parseDriveLink(input) {
     };
   } catch {
     return null;
+  }
+}
+/** The file's own name as Drive announces it, or ''. */
+function fileName(disposition) {
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition || '')?.[1],
+    plain = /filename="([^"]*)"/i.exec(disposition || '')?.[1];
+  try {
+    return (encoded ? decodeURIComponent(encoded) : plain || '').trim().slice(0, 150);
+  } catch {
+    return '';
   }
 }
 function fail(code, status = 502) {
@@ -103,6 +114,8 @@ export async function driveVideoResponse(request, { fetcher = fetch } = {}) {
             'audio/ogg',
             'audio/webm',
             'audio/flac',
+            'audio/x-flac',
+            'audio/vnd.wave',
             'application/ogg',
             'application/octet-stream',
           ]
@@ -118,10 +131,9 @@ export async function driveVideoResponse(request, { fetcher = fetch } = {}) {
     ).includes(mime)
   ) {
     await upstream.body?.cancel();
-    fail(
-      upstream.status === 429 ? 'DRIVE_QUOTA' : 'DRIVE_NOT_PUBLIC',
-      upstream.status === 429 ? 429 : 502,
-    );
+    if (upstream.status === 429) fail('DRIVE_QUOTA', 429);
+    // Drive answers a private file with a web page; anything else is simply another kind of file.
+    fail(audio && upstream.ok && mime !== 'text/html' ? 'DRIVE_NOT_AUDIO' : 'DRIVE_NOT_PUBLIC');
   }
   const cr = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(upstream.headers.get('content-range') || '');
   if (
@@ -145,6 +157,8 @@ export async function driveVideoResponse(request, { fetcher = fetch } = {}) {
     'Cache-Control': 'private, no-store',
     'X-Content-Type-Options': 'nosniff',
   };
+  const name = fileName(upstream.headers.get('content-disposition'));
+  if (name) headers['X-File-Name'] = encodeURIComponent(name);
   if (request.method === 'HEAD') {
     await upstream.body?.cancel();
     return new Response(null, { status: 206, headers });

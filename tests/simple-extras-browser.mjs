@@ -1,6 +1,7 @@
 // «الوضع البسيط» additions: background sound, clock-view mixes and the simple presenter, checked on
 // a connected TV page. Disposable copy of dist-local and account; nothing leaves 127.0.0.1.
-// Checks: sound upload/volume/removal; which parts show and where; 16:9 photo; header placement;
+// Checks: sound upload/volume/removal; sound from a Google Drive link (played on the TV, and clear
+// answers for private or other files); which parts show and where; 16:9 photo; header placement;
 // presenting without the advanced settings; 44px targets; no overflow down to 320px.
 // Usage: npm run build:local && node tests/simple-extras-browser.mjs
 // PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH selects an installed Chromium.
@@ -11,6 +12,7 @@ import { spawn } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { driveVideoResponse } from '../local-test/drive-video.mjs';
 
 const folder = await mkdtemp(join(tmpdir(), 'simple-extras-')),
   port = 32000 + Math.floor(Math.random() * 15000),
@@ -167,6 +169,64 @@ try {
     const audio = document.querySelector('audio[data-background-audio]');
     return audio?.currentTime > 0 && Math.abs(audio.volume - 0.3) < 0.01;
   });
+  await page.getByRole('button', { name: 'إزالة الصوت' }).click();
+  await publish();
+  await tv.locator('audio[data-background-audio]').waitFor({ state: 'detached' });
+
+  // Sound from Google Drive: the site's own route, with Google's answers replayed here.
+  const mp3 = await readFile('tests/fixtures/direct-link.mp3');
+  const google = async (target, { headers }) => {
+    const id = target.searchParams.get('id');
+    if (id.startsWith('private'))
+      return new Response('<html>sign in</html>', { headers: { 'Content-Type': 'text/html' } });
+    const [from, to] = headers.Range.match(/\d+/g).map(Number);
+    const body = mp3.subarray(from, to + 1);
+    return new Response(body, {
+      status: 206,
+      headers: {
+        'Content-Type': id.startsWith('film') ? 'video/mp4' : 'audio/mpeg',
+        'Content-Range': `bytes ${from}-${from + body.length - 1}/${mp3.length}`,
+        'Content-Disposition': `attachment; filename="x.mp3"; filename*=UTF-8''${encodeURIComponent('نشيد الصباح.mp3')}`,
+      },
+    });
+  };
+  for (const target of [context, tvContext])
+    await target.route('**/api/drive-video?**', async (route) => {
+      try {
+        const answer = await driveVideoResponse(
+          new Request(route.request().url(), { headers: await route.request().allHeaders() }),
+          { fetcher: google },
+        );
+        await route.fulfill({
+          status: answer.status,
+          headers: Object.fromEntries(answer.headers),
+          body: Buffer.from(await answer.arrayBuffer()),
+        });
+      } catch (error) {
+        await route.fulfill({ status: error.status || 502, json: { error: error.code } });
+      }
+    });
+  const link = page.getByLabel('رابط الصوت من Google Drive');
+  const useLink = async (value) => {
+    await link.fill(value);
+    await button('استخدام').click();
+  };
+  assert.equal(await button('استخدام').count(), 0, 'No button before there is a link');
+  await useLink('https://drive.google.com/drive/folders/some_folder_123456');
+  await page.getByText(/الصق رابط ملف من Google Drive/).waitFor();
+  await useLink('https://drive.google.com/file/d/private_sound_123456/view');
+  await page.getByText(/أي شخص لديه الرابط/).waitFor();
+  await useLink('https://drive.google.com/file/d/film_sound_12345678/view');
+  await page.getByText(/ليس ملف صوت/).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'إزالة الصوت' }).count(), 0);
+  assert.deepEqual(await tiny(), [], 'Touch targets with a link typed in');
+  await useLink('https://drive.google.com/file/u/1/d/public_sound_123456/view?usp=sharing');
+  await page.getByText('نشيد الصباح.mp3').waitFor();
+  assert.equal(await link.inputValue(), '', 'The link field is ready for another one');
+  await publish();
+  await tv.waitForFunction(
+    () => document.querySelector('audio[data-background-audio]')?.currentTime > 0,
+  );
   await page.getByRole('button', { name: 'إزالة الصوت' }).click();
   await publish();
   await tv.locator('audio[data-background-audio]').waitFor({ state: 'detached' });

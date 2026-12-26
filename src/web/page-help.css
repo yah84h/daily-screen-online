@@ -66,7 +66,7 @@
   background: var(--ds-surface-2);
   color: var(--ds-text);
   font-family: var(--ds-font);
-  box-shadow: 0 -12px 40px #0009;
+  box-shadow: var(--ds-shadow);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -80,7 +80,7 @@
   outline: none;
 }
 .ds-help::backdrop {
-  background: #05080cb8;
+  background: var(--ds-scrim);
 }
 @media (min-width: 720px) {
   .ds-help {
@@ -89,7 +89,7 @@
     margin: auto;
     border-bottom: 1px solid var(--ds-line-strong);
     border-radius: var(--ds-radius);
-    box-shadow: 0 18px 50px #000b;
+    box-shadow: var(--ds-shadow);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -344,7 +344,7 @@
   overflow: hidden;
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-sm);
-  background: #0d1522;
+  background: var(--ds-bg);
   container-type: inline-size;
 }
 .ds-practice-stage > * {
@@ -515,7 +515,7 @@
   overflow: hidden;
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-xs);
-  background: #0d1522;
+  background: var(--ds-bg);
   text-align: center;
   container-type: inline-size;
 }
@@ -558,11 +558,11 @@
   width: 100%;
   border: 1px solid var(--ds-line-strong);
   border-radius: var(--ds-radius-sm);
-  background: #0d1522;
+  background: var(--ds-bg);
   text-align: center;
 }
 .ds-practice-tv[data-off] {
-  background: var(--ds-bg);
+  background: var(--ds-surface-2);
 }
 .ds-practice-tv small {
   color: var(--ds-muted);
