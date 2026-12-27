@@ -8,6 +8,7 @@ const names: Record<string, string> = {
   // Legacy: only for a screen that is already in this mode.
   presentation: 'ملف PowerPoint (وضع سابق)',
   loop: 'خلفية الحصص',
+  exam: 'وضع الاختبارات',
 };
 /** PowerPoint and the show/presenter flow both drive a live presentation. */
 export const isPresentationMode = (mode: string) => mode === 'show' || mode === 'presentation';

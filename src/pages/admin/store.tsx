@@ -46,6 +46,7 @@ export type UploadTarget =
   | 'schoolLogoTemplate'
   | 'backgroundImage'
   | 'schoolLogo'
+  | 'examLogo'
   | `studentPhoto:${string}`;
 
 type Store = {
@@ -336,7 +337,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         file,
         t === 'backgroundImage'
           ? 'backgrounds'
-          : t === 'schoolLogo' || t === 'logo'
+          : ['schoolLogo', 'logo', 'examLogo'].includes(t)
             ? 'logos'
             : 'content',
       );
@@ -352,7 +353,11 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         setDirty(true);
       } else if (t === 'schoolLogoTemplate') setTemplate((tp) => ({ ...tp, schoolLogo: url }));
       else if (t === 'backgroundImage') setTemplate((tp) => ({ ...tp, backgroundImage: url }));
-      else if (t === 'schoolLogo') {
+      else if (t === 'examLogo') {
+        setContentState((c) => (c.exam ? { ...c, exam: { ...c.exam, logo: url } } : c));
+        contentDirtyRef.current = true;
+        setDirty(true);
+      } else if (t === 'schoolLogo') {
         await api.saveSchool({ logo_url: url });
         await reload();
       } else if (t.startsWith('studentPhoto:')) {

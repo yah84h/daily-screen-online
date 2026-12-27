@@ -2090,3 +2090,127 @@
     padding-inline: 16px;
   }
 }
+
+/* ---------- Exam mode (Today) ---------- */
+#exam-day .cr-quick-days {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.cr-app #exam-day .cr-quick-days button {
+  position: relative;
+}
+.cr-quick-days button > i {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentcolor;
+}
+.cr-halls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  gap: 8px;
+}
+.cr-app .cr-halls button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-width: 0;
+  min-height: 66px;
+  padding: 8px 6px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--cr-r-md);
+  background: transparent;
+  color: var(--ds-text);
+  cursor: pointer;
+}
+.cr-app .cr-halls button:hover {
+  background: var(--ds-surface-3);
+}
+.cr-app .cr-halls button[aria-pressed='true'] {
+  border-color: var(--ds-accent);
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
+.cr-halls b {
+  overflow: hidden;
+  max-width: 100%;
+  font: 800 18px/1.5 var(--ds-font-brand);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cr-halls small {
+  color: var(--ds-muted);
+  font-size: 12.5px;
+}
+.cr-halls button[aria-pressed='true'] small {
+  color: inherit;
+}
+.cr-hall,
+.cr-hall-people {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.cr-hall > .cr-btn {
+  justify-self: start;
+}
+.cr-hall-people {
+  padding-top: 16px;
+  border-top: 1px solid var(--ds-line);
+}
+.cr-hall-people > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cr-app .cr-hall-people h3 {
+  font-size: 17px;
+}
+.cr-hall-people > header > span {
+  color: var(--ds-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+.cr-hall-people > .cr-btn {
+  justify-self: start;
+}
+.cr-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.cr-app.cr-app :is(.cr-pair, .cr-hall-people) label {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  margin: 0;
+  color: var(--ds-text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.7;
+}
+.cr-hall-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cr-step-field {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.cr-stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 4px;
+}
+.cr-app.cr-app .cr-stepper input {
+  padding-inline: 4px;
+  text-align: center;
+}

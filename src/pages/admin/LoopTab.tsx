@@ -609,15 +609,14 @@ export function LoopTab() {
                 aria-label="وضع الشاشة"
                 value={template.displayMode || 'daily'}
                 onChange={(e) =>
-                  setTemplate((t) =>
-                    withDisplayMode(t, e.target.value as 'daily' | 'loop' | 'media' | 'slideshow'),
-                  )
+                  setTemplate((t) => withDisplayMode(t, e.target.value as typeof t.displayMode))
                 }
               >
                 <option value="slideshow">عرض شرائح الصور</option>
                 <option value="daily">المحتوى اليومي</option>
                 <option value="media">صورة / فيديو فقط</option>
                 <option value="loop">الخلفية والساعة والحصص</option>
+                {template.displayMode === 'exam' && <option value="exam">وضع الاختبارات</option>}
               </select>
             </label>
             <p className="field-hint">تشغيل يدوي فقط. لا يتغير الوضع مع بداية الحصص.</p>

@@ -29,6 +29,7 @@ import { useAdmin } from '../store';
 import { MainPhotoPicker } from '../studio/MainPhotoPicker';
 import { Card, FoldCard, Switch } from './Card';
 import { useRoom } from './context';
+import { ExamCards, useExamDraft } from './Exam';
 import { PublishDock } from './PublishDock';
 import { SetupList } from './SetupList';
 import { TvFrame } from './Tv';
@@ -47,6 +48,8 @@ export function Today() {
   const mode = template.displayMode || 'daily';
   const presenting = isPresentationMode(mode);
   const mediaFirst = mode === 'media' || mode === 'slideshow';
+  const exam = mode === 'exam';
+  useExamDraft(exam);
   const screenId = data?.screen.id;
   // During a live presentation the draft stays closed until the user explicitly opens it.
   const [draftOpen, setDraftOpen] = useState(false);
@@ -149,7 +152,12 @@ export function Today() {
             </div>
           </div>
         )}
-        {editing && (
+        {editing && exam && (
+          <fieldset disabled={busy} className="cr-cards">
+            <ExamCards />
+          </fieldset>
+        )}
+        {editing && !exam && (
           <fieldset disabled={busy} className="cr-cards">
             {mediaFirst ? [media, message] : [message, media]}
             <DateCard />

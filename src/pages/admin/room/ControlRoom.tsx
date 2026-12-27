@@ -26,6 +26,8 @@ import {
 } from 'lucide-react';
 import * as api from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { examOf } from '@/lib/exam';
+import { riyadhToday } from '@/lib/types';
 import { WORDMARK } from '@/lib/brand';
 import { SIMPLE_PATH } from '@/lib/simpleMode';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -41,7 +43,7 @@ import { ModeChooser } from './Modes';
 import { Sheet } from './Sheet';
 import { Today } from './Today';
 import { TopBar } from './TopBar';
-import { num } from './words';
+import { num, shortDate } from './words';
 import '@/web/control-room.css';
 import '@/web/control-room-pages.css';
 import '@/web/control-room-guide.css';
@@ -199,6 +201,19 @@ export function ControlRoom() {
     [ask],
   );
   const publish = useCallback(async () => {
+    const { template, content } = latest.current;
+    const day = template.displayMode === 'exam' ? examOf(content)?.date : '';
+    if (
+      day &&
+      day !== riyadhToday() &&
+      !(await ask({
+        title: `هذه لوحة ${shortDate(day)}`,
+        text: 'نشرها الآن يضعها على التلفاز مكان لوحة اليوم. لتظهر وحدها في يومها استخدم «جدولة».',
+        action: 'نشرها الآن',
+        danger: true,
+      }))
+    )
+      return;
     setFlying(true);
     try {
       if (!(await latest.current.publishScreen())) return;
@@ -207,7 +222,7 @@ export function ControlRoom() {
     } finally {
       setFlying(false);
     }
-  }, []);
+  }, [ask]);
 
   // The guide gives focus back to its opener; from the account menu (which closes) that is the
   // menu's button, and after an opener that is gone (or none, on a first visit) the page title.

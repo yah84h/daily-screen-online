@@ -26,6 +26,24 @@ The TV is the main thing on the page, and its tools sit beside it (below it on p
 
 «ابحث» (Ctrl/⌘ K) opens any page or setting by name. Ctrl/⌘ S saves the draft on «اليوم».
 
+## Exam mode («وضع الاختبارات»)
+
+A board for exam days: one row per committee (لجنة) with its subject, countdown, attendance and
+absent names, under the ministry logo, the day, the date and a second logo.
+
+- **The board lives in the post** (`content.exam`, built and checked in `src/lib/exam.ts`), so
+  drafts, publishing, scheduling and history work as for any message. `template.displayMode` is
+  `'exam'`.
+- **A new day** keeps the committees, times and student numbers, and clears subjects and
+  attendance. Scheduling sets the board's date to the scheduled day, because the countdowns
+  follow that date.
+- **On the TV** (`components/ExamScreen.tsx`, `exam.css`): up to five committees at once; more take
+  turns, four at a time. The countdown turns red in the last five minutes. The background sound of
+  the last message stays silent.
+- **In the panel** (`room/Exam.tsx`): `daily` staff can edit and publish the board; only an admin
+  chooses the mode. Simple mode shows a preview and does not edit it.
+- Until a second logo is uploaded, the school's logo takes its place.
+
 ## First-time guide
 
 1. **Welcome** (`guide/Welcome.tsx`): opens by itself once per user and device. It never opens while
@@ -60,6 +78,7 @@ in `onboarding.ts` to show the welcome to everyone again.
 ## Tests
 
 `npm run build:local`, then `node tests/<name>-browser.mjs`. The main ones for this panel are
-`onboarding`, `page-help`, `control-space`, `web-redesign`, `quick-actions` and `today-widgets`.
+`onboarding`, `page-help`, `control-space`, `web-redesign`, `quick-actions`, `today-widgets` and
+`exam`.
 A test about anything other than the guide calls `guideSeen(context)` from `tests/guide-seen.mjs`,
 so the welcome does not open over the page.

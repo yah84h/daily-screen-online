@@ -1,3 +1,4 @@
+import { examReady } from '@/lib/exam';
 import { mediaSlideshowOf } from '@/lib/slideshow';
 import { useAdmin } from '../store';
 
@@ -14,5 +15,7 @@ export function useReadyToPublish() {
             content.fullMedia ||
             (content.videoPlaylist?.enabled && content.videoPlaylist.items.length)
           )
-        : !!content.title.trim();
+        : mode === 'exam'
+          ? examReady(content)
+          : !!content.title.trim();
 }

@@ -12,6 +12,7 @@ const modes = [
   // Legacy: listed only while a screen is already in this mode, never offered as a new choice.
   ['presentation', 'ملف PowerPoint (وضع سابق)', 'الوضع الحالي لهذه الشاشة'],
   ['loop', 'خلفية الحصص', 'خلفية متحركة وساعة وحصة'],
+  ['exam', 'وضع الاختبارات', 'اللجان والوقت المتبقي والغياب'],
 ] as const;
 type ModeId = (typeof modes)[number][0];
 
@@ -46,6 +47,14 @@ function ModePicture({ id }: { id: ModeId }) {
         <>
           <i className="wave" />
           <i className="clock" />
+        </>
+      )}
+      {id === 'exam' && (
+        <>
+          <i className="band" />
+          <i className="row" />
+          <i className="row" />
+          <i className="row" />
         </>
       )}
     </span>

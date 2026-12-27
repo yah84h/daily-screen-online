@@ -237,7 +237,12 @@ export default function Tv() {
       )}
       <TvErrorBoundary fallback={null}>
         <BackgroundAudio
-          source={blackout ? undefined : paired?.post?.content.backgroundAudio}
+          source={
+            // Exam halls stay quiet, even if the last message had a sound.
+            blackout || paired?.screen.template?.displayMode === 'exam'
+              ? undefined
+              : paired?.post?.content.backgroundAudio
+          }
           controls={settings}
         />
       </TvErrorBoundary>

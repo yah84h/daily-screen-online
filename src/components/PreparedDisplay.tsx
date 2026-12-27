@@ -299,7 +299,7 @@ export function PreparedDisplay(props: Props) {
 const STALL_MS = 60_000;
 
 function getPreparationSources(content: Content, template: Partial<Template>): string[] {
-  if (activeCustomDay(template)) return [];
+  if (template.displayMode === 'exam' || activeCustomDay(template)) return [];
   const rotation = rotationOptions(template.rotation);
   const mode =
     rotation.enabled && !['presentation', 'show'].includes(template.displayMode || '')

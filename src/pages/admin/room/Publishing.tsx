@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, History, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import * as api from '@/lib/api';
+import { postTitle } from '@/lib/exam';
 import type { Post } from '@/lib/types';
 import { fmtDateTime, useAdmin } from '../store';
 import { useRoom } from './context';
@@ -20,11 +21,18 @@ export function Publishing() {
   );
 }
 
+/** What a post is called here: its message, or its exams on a screen in exam mode. */
+function useTitles() {
+  const mode = useAdmin().data?.screen.template.displayMode;
+  return (post: Post) => postTitle(post.content, mode) || 'بلا عنوان';
+}
+
 const names = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
 function Calendar() {
   const { data, run, busy } = useAdmin();
   const { schedule, ask } = useRoom();
+  const titleOf = useTitles();
   // Pages of four weeks; the first starts on the Sunday of this week.
   const [page, setPage] = useState(0);
   const today = daysFrom(0, 1)[0];
@@ -36,7 +44,7 @@ function Calendar() {
     if (
       await ask({
         title: 'حذف هذا الموعد؟',
-        text: `«${post.content.title || 'بلا عنوان'}» لن يظهر يوم ${shortDate(post.publish_at)}.`,
+        text: `«${titleOf(post)}» لن يظهر يوم ${shortDate(post.publish_at)}.`,
         action: 'حذف الموعد',
         danger: true,
       })
@@ -83,8 +91,8 @@ function Calendar() {
           {days.map((day) => {
             const posts = upcoming.filter((post) => post.publish_at === day);
             const past = day < today;
-            const label = posts.map((post) => post.content.title || 'بلا عنوان').join('، ');
-            const title = day === today ? data?.current?.content.title : label;
+            const label = posts.map(titleOf).join('، ');
+            const title = day === today ? data?.current && titleOf(data.current) : label;
             return (
               <li key={day}>
                 <button
@@ -123,7 +131,7 @@ function Calendar() {
                 />
               </span>
               <span>
-                <b>{post.content.title || 'بلا عنوان'}</b>
+                <b>{titleOf(post)}</b>
                 <small>{shortDate(post.publish_at)} · منتصف الليل</small>
               </span>
               <button
@@ -148,6 +156,7 @@ function Calendar() {
 
 function Past() {
   const { data, setContent, setTab, notify } = useAdmin();
+  const titleOf = useTitles();
   const history = data?.history ?? [];
   return (
     <section className="cr-past" id="publishing-history" tabIndex={-1} aria-labelledby="cr-history">
@@ -161,7 +170,7 @@ function Past() {
             <li key={post.id}>
               <Picture post={post} />
               <div>
-                <b>{post.content.title || 'بلا عنوان'}</b>
+                <b>{titleOf(post)}</b>
                 <small title={fmtDateTime(post.created_at)}>
                   {index === 0 ? 'على الشاشة الآن · ' : ''}
                   {ago(post.created_at)}
@@ -170,7 +179,7 @@ function Past() {
               <button
                 type="button"
                 className="cr-btn compact"
-                aria-label={`استعادة «${post.content.title || 'بلا عنوان'}» كمسودة`}
+                aria-label={`استعادة «${titleOf(post)}» كمسودة`}
                 onClick={() => {
                   setContent(post.content);
                   setTab('الرئيسية');

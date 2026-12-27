@@ -1,3 +1,4 @@
+import { examReady } from './exam';
 import { mediaSlideshowOf } from './slideshow';
 import { supabase } from './supabase';
 import {
@@ -173,8 +174,10 @@ export async function publish(screenId: string, content: Content, template?: Par
     throw Error('ارفع ملف PowerPoint أولًا.');
   if (template?.displayMode === 'slideshow' && !mediaSlideshowOf(template).images.length)
     throw Error('أضف صورًا لعرض الشرائح أولًا.');
+  if (template?.displayMode === 'exam' && !examReady(content))
+    throw Error('اكتب مادة لجنة واحدة على الأقل أولًا.');
   if (
-    template?.displayMode !== 'slideshow' &&
+    !['slideshow', 'exam'].includes(template?.displayMode || '') &&
     !content.title?.trim() &&
     !content.fullMedia &&
     !(content.videoPlaylist?.enabled && content.videoPlaylist.items.length) &&
@@ -232,6 +235,7 @@ export async function schedulePost(screenId: string, content: Content, date: str
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < riyadhToday())
     throw Error('اختر اليوم أو تاريخًا قادمًا.');
   if (
+    !examReady(content) &&
     !content.title?.trim() &&
     !content.fullMedia &&
     !(content.videoPlaylist?.enabled && content.videoPlaylist.items.length) &&
@@ -243,7 +247,10 @@ export async function schedulePost(screenId: string, content: Content, date: str
     (
       await supabase.from('posts').insert({
         screen_id: screenId,
-        content: withoutPlaybackState(content),
+        content: withoutPlaybackState(
+          // The board's countdowns follow its own day: always the day it is scheduled for.
+          content.exam ? { ...content, exam: { ...content.exam, date } } : content,
+        ),
         publish_at: date,
         created_by: user.user?.id,
       })

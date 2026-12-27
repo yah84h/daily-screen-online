@@ -1,4 +1,5 @@
 import { ChevronLeft, Plus } from 'lucide-react';
+import { postTitle } from '@/lib/exam';
 import { useAdmin } from '../store';
 import { useRoom } from './context';
 import { dayNumber, daysFrom, shortDate, weekday } from './words';
@@ -8,6 +9,7 @@ export function WeekStrip() {
   const { data, busy } = useAdmin();
   const { schedule, go } = useRoom();
   if (!data) return null;
+  const mode = data.screen.template.displayMode;
   return (
     <section className="cr-week" aria-labelledby="cr-week-title">
       <header>
@@ -21,8 +23,8 @@ export function WeekStrip() {
         {daysFrom(0, 7).map((day, index) => {
           const posts = data.schedule.filter((post) => post.publish_at === day);
           const title = index
-            ? posts.at(-1)?.content.title || (posts.length ? 'بلا عنوان' : '')
-            : data.current?.content.title || '';
+            ? postTitle(posts.at(-1)?.content || {}, mode) || (posts.length ? 'بلا عنوان' : '')
+            : postTitle(data.current?.content || {}, mode);
           const face = (
             <>
               <span className="cr-day-name">{index ? weekday(day) : 'اليوم'}</span>
