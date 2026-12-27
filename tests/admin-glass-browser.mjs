@@ -4,6 +4,7 @@ import { mkdtemp, cp, rm, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
+import { guideSeen } from './guide-seen.mjs';
 const folder = await mkdtemp(join(tmpdir(), 'remote-media-')),
   port = 32000 + Math.floor(Math.random() * 15000),
   base = 'http://127.0.0.1:' + port;
@@ -51,6 +52,7 @@ try {
   }
   browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  await guideSeen(context);
   const page = await context.newPage();
   await page.goto(base + '/login');
   await page.screenshot({ path: 'work/login-desktop.png', fullPage: true, animations: 'disabled' });
@@ -75,7 +77,7 @@ try {
     fullPage: true,
     animations: 'disabled',
   });
-  assert.equal(await page.locator('.remote-media-panel').count(), 0);
+  assert.equal(await page.locator('.cr-remote').count(), 0);
   const updated = await page.request.post(base + '/local/query', {
     data: {
       table: 'posts',
@@ -92,6 +94,7 @@ try {
   );
 
   await page.getByLabel('عنوان اليوم', { exact: true }).fill('رسالة تجريبية للتصميم الجديد');
+  await page.getByText('استخدام رابط بدل ملف', { exact: true }).click();
   await page.getByLabel('رابط وسائط الشاشة اليومية').waitFor({ timeout: 3000 });
   assert.equal(await page.getByRole('navigation', { name: 'تحرير المحتوى' }).count(), 0);
   for (const width of [360, 390]) {
@@ -100,7 +103,6 @@ try {
     const box = await thumbnail.boundingBox();
     const picker = await page.getByRole('combobox', { name: 'الشاشة المحددة' }).boundingBox();
     assert(box && picker && box.x + box.width <= picker.x, 'TV preview sits on the physical left');
-    assert(!(await page.locator('.studio-preview').isVisible()), 'No full-height inline preview');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await thumbnail.click();
     const preview = page.getByRole('dialog', { name: 'معاينة المحتوى المنشور' });
@@ -114,16 +116,17 @@ try {
     await page.getByLabel('عنوان اليوم', { exact: true }).inputValue(),
     'رسالة تجريبية للتصميم الجديد',
   );
-  assert(!(await page.getByRole('region', { name: 'صوت الخلفية', exact: true }).isVisible()));
+  const audioLink = page.getByLabel('رابط صوت مباشر أو Drive');
+  assert(!(await audioLink.isVisible()), 'Rarely used cards start closed');
   await page.locator('summary').filter({ hasText: 'صوت الخلفية' }).click();
-  await page.getByRole('region', { name: 'صوت الخلفية', exact: true }).waitFor();
+  await audioLink.waitFor();
   await nav.getByRole('button', { name: 'الشاشة', exact: true }).click();
   await page.getByRole('region', { name: 'التحكم عن بعد بالشاشة' }).waitFor();
+  await page.locator('summary').filter({ hasText: 'تقارير التشغيل' }).click();
   await page.getByRole('region', { name: 'مراقبة أجهزة العرض' }).waitFor();
-  await page.getByRole('region', { name: 'معاينة المحتوى المنشور' }).waitFor();
-  await page.getByRole('button', { name: /^ربط (جهاز|تلفزيون)$/ }).waitFor();
+  await page.getByRole('button', { name: 'ربط تلفاز', exact: true }).waitFor();
   await nav.getByRole('button', { name: 'المزيد', exact: true }).click();
-  assert.equal(await page.getByRole('button', { name: /ربط جهاز جديد/ }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: /ربط تلفاز/ }).count(), 0);
   assert.equal(await page.getByRole('link', { name: /تغيير كلمة المرور/ }).count(), 0);
   await page.screenshot({
     path: 'work/studio-live-controls.png',
@@ -140,7 +143,7 @@ try {
   });
   await page.getByRole('button', { name: 'الخلفية والساعة', exact: true }).click();
   await page
-    .getByRole('navigation', { name: 'أدوات الخلفية' })
+    .getByRole('group', { name: 'أدوات الخلفية' })
     .getByRole('button', { name: /حجم الكتابة/ })
     .click();
   await page.getByLabel('حجم نص الساعة والحصة', { exact: true }).fill('140');
@@ -175,8 +178,13 @@ try {
   assert(planned.ok(), 'Scheduled fixture inserted');
   await nav.getByRole('button', { name: 'المزيد', exact: true }).click();
   await page.getByRole('button', { name: /^المواعيد القادمة/ }).click();
-  await page.getByText('إذاعة التعاون', { exact: true }).waitFor();
+  await page
+    .locator('#publishing-upcoming')
+    .getByText('إذاعة التعاون', { exact: true })
+    .first()
+    .waitFor();
   await nav.getByRole('button', { name: 'اليوم', exact: true }).click();
+  await page.locator('#today-date > summary').click();
   await page.getByLabel('استخدام تاريخ اليوم تلقائيًا', { exact: true }).uncheck();
   const scheduledDate = new Date(Date.now() + 3 * 86400000).toLocaleDateString('en-CA', {
     timeZone: 'Asia/Riyadh',
@@ -200,7 +208,7 @@ try {
   );
   await nav.getByRole('button', { name: 'المزيد', exact: true }).click();
   await page.getByRole('button', { name: /^سجل النشر/ }).click();
-  await page.getByRole('heading', { name: 'التحديثات السابقة' }).waitFor();
+  await page.getByRole('heading', { name: 'ما نُشر سابقًا' }).waitFor();
   await nav.getByRole('button', { name: 'المزيد', exact: true }).click();
   await page.getByRole('button', { name: /^الشاشات وهوية المدرسة/ }).click();
   await page.getByRole('heading', { level: 1, name: 'الشاشات والإعدادات', exact: true }).waitFor();
@@ -228,13 +236,13 @@ try {
   const publish = page.getByRole('button', { name: 'نشر على الشاشة', exact: true });
   await publish.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'work/studio-mobile-editor.png', animations: 'disabled' });
-  await page.getByRole('button', { name: 'معاينة المسودة', exact: true }).click();
+  await page.getByRole('button', { name: 'تكبير المعاينة', exact: true }).click();
   await page.getByRole('dialog', { name: 'معاينة الشاشة' }).waitFor();
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').waitFor({ state: 'detached' });
   assert.equal(
     await page
-      .getByRole('button', { name: 'معاينة المسودة', exact: true })
+      .getByRole('button', { name: 'تكبير المعاينة', exact: true })
       .evaluate((element) => element === document.activeElement),
     true,
   );

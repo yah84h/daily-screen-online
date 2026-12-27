@@ -1,54 +1,35 @@
-import { Children, isValidElement, useId, useState, type ReactNode } from 'react';
+import { Children, isValidElement, useState, type ReactNode } from 'react';
+import { useRequestedSection } from './room/context';
+import { Sections } from './room/Sections';
 import { SettingsSection } from './SettingsSection';
 
 type Panel = { title: string; description?: string; children: ReactNode };
+
 /**
- * Element inspector for the classes background: a visible index of what can be edited (never
- * hidden behind expandable trays) and the properties of one item at a time.
+ * The classes background's settings: its <SettingsSection> children as one list with a single
+ * section open. Only the open section is mounted. Search can ask for a section by its title.
  */
 export function SettingsNavigator({ children }: { children: ReactNode }) {
   const panels = Children.toArray(children).filter(
-    (child) => isValidElement<Panel>(child) && child.type === SettingsSection,
+    (child): child is React.ReactElement<Panel> =>
+      isValidElement<Panel>(child) && child.type === SettingsSection,
   );
-  const [selected, setSelected] = useState(0);
-  const id = useId();
-  const active = Math.min(selected, panels.length - 1);
+  const [active, setActive] = useState(panels[0]?.props.title || '');
+  useRequestedSection((title) => {
+    if (panels.some((panel) => panel.props.title === title)) setActive(title);
+  });
   return (
-    <div className="settings-navigator cs-inspector">
-      <nav className="editor-section-nav cs-inspector-index" aria-label="أدوات الخلفية">
-        {panels.map(
-          (panel, index) =>
-            isValidElement<Panel>(panel) && (
-              <button
-                type="button"
-                key={panel.props.title}
-                aria-current={index === active ? 'page' : undefined}
-                aria-controls={id}
-                onClick={() => setSelected(index)}
-              >
-                {panel.props.title}
-              </button>
-            ),
-        )}
-      </nav>
-      {panels.map(
-        (panel, index) =>
-          isValidElement<Panel>(panel) &&
-          index === active && (
-            <section
-              className="editor-section-content"
-              id={id}
-              key={panel.props.title}
-              aria-label={panel.props.title}
-            >
-              <div className="editor-panel-heading">
-                <h2>{panel.props.title}</h2>
-                {panel.props.description && <p>{panel.props.description}</p>}
-              </div>
-              {panel.props.children}
-            </section>
-          ),
-      )}
-    </div>
+    <Sections
+      label="أدوات الخلفية"
+      items={panels.map(({ props }) => ({
+        id: props.title,
+        title: props.title,
+        hint: props.description,
+      }))}
+      active={active}
+      onChange={setActive}
+    >
+      {panels.find((panel) => panel.props.title === active)?.props.children}
+    </Sections>
   );
 }

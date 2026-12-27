@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { existsSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import assert from 'node:assert/strict';
+import { guideSeen } from './guide-seen.mjs';
 const root = process.cwd(),
   temp = await mkdtemp(join(tmpdir(), 'peer-browser-'));
 await build({
@@ -55,6 +56,7 @@ let browser;
 try {
   browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const context = await browser.newContext();
+  await guideSeen(context);
   await context.addInitScript(() => {
     const Native = window.RTCPeerConnection;
     window.RTCPeerConnection = class extends Native {

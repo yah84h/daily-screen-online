@@ -10,6 +10,7 @@ import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { seedStaff } from './staff-fixture.mjs';
+import { guideSeen } from './guide-seen.mjs';
 
 const folder = await mkdtemp(join(tmpdir(), 'theme-')),
   port = 32000 + Math.floor(Math.random() * 15000),
@@ -61,6 +62,7 @@ try {
     ['dark', DARK],
   ]) {
     const context = await browser.newContext({ colorScheme });
+    await guideSeen(context);
     await isolate(context);
     const page = await context.newPage();
     await page.route('**/assets/*.js', (route) => route.abort());
@@ -81,6 +83,7 @@ try {
     colorScheme: 'light',
     viewport: { width: 360, height: 780 },
   });
+  await guideSeen(context);
   await isolate(context);
   const page = await context.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
@@ -150,6 +153,7 @@ try {
   const tvs = [];
   for (const colorScheme of ['light', 'dark']) {
     const tvContext = await browser.newContext({ colorScheme, reducedMotion: 'reduce' });
+    await guideSeen(tvContext);
     await isolate(tvContext);
     const tv = await tvContext.newPage();
     await tv.goto(base + '/display?token=theme-tv-token');

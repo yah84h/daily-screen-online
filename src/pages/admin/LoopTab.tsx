@@ -9,7 +9,10 @@ import { QudratProSettings } from './QudratProSettings';
 import { withDisplayMode } from '@/lib/slideshow';
 import { defaultLoopAppearance, loopAppearance, loopPalettePresets } from '@/lib/loopAppearance';
 import { SlideshowEditor } from './SlideshowEditor';
-import { Award, ImagePlus, Plus, Save, Trash2, X } from 'lucide-react';
+import { ImagePlus, Plus, Trash2, X } from 'lucide-react';
+import { Screen } from '@/components/Screen';
+import { modeName } from './DisplayModes';
+import { DesignDock } from './room/DesignDock';
 import {
   timetableFor,
   timetableSeasonOf,
@@ -22,6 +25,7 @@ import type { RecognitionBoard, RecognitionStudent, Timetable } from '@/lib/type
 import { useAdmin } from './store';
 import { TEXT_FONTS, type LoopText } from '@/lib/types';
 import { bundleLoopHtml, LOOP_HTML_FIELDS, LOOP_HTML_WALLPAPER_EXAMPLE } from '@/lib/loopHtml';
+import { Stage } from './room/Stage';
 
 function TimeField({
   value,
@@ -75,7 +79,8 @@ const LOOP_ELEMENTS = [
 ] as const;
 
 export function LoopTab() {
-  const { data, template, setTemplate, saveDesign, busy, templateDirty, chooseImage } = useAdmin();
+  const { data, content, template, setTemplate, saveDesign, busy, chooseImage } = useAdmin();
+  const mode = data?.screen.template.displayMode || 'daily';
   const board = recognitionOf(template);
   const timetable = timetableFor(template);
   const setBoard = (patch: Partial<RecognitionBoard>) =>
@@ -100,25 +105,34 @@ export function LoopTab() {
   const validStudents =
     board.source === 'qudrat-pro' || !board.enabled || board.students.every((s) => s.name.trim());
   return (
-    <div className="loop-admin-grid">
-      <section className="loop-preview-panel">
-        <div className="section-heading">
-          <h2>معاينة خلفية الحصص</h2>
-          <span className="edit-tag">{templateDirty ? 'غير محفوظ' : 'محفوظ'} · 4K</span>
-        </div>
+    <div className="cr-studio">
+      <Stage label="معاينة خلفية الحصص">
         <LoopCanvas />
-        <p className="template-tip">
-          المعاينة تعرض الخلفية دائمًا. اختر «خلفية الحصص» من نوع العرض لتشغيلها على التلفزيون.
-        </p>
-        <div className="loop-help">
-          <Award />
-          <span>
-            لوحة التميز تظهر أعلى اليمين، بجانب الساعة. اختر القائمة أو الطالب المنفرد أو المجموعة؛
-            بقية الأسماء تتبدل بهدوء.
-          </span>
-        </div>
-      </section>
-      <section className="editor-card loop-settings">
+        <DesignDock
+          label="حفظ الخلفية ولوحة التميز"
+          disabled={!validStudents || !validTimetable(timetable)}
+          onSave={() => void saveDesign()}
+          preview={
+            <Screen
+              content={content}
+              template={{ ...template, displayMode: 'loop', rotation: undefined }}
+              school={data?.school}
+            />
+          }
+        />
+      </Stage>
+      <section className="cr-panel" aria-label="إعدادات خلفية الحصص">
+        {mode !== 'loop' && (
+          <p className="cr-note" role="note">
+            الشاشة تعرض الآن «{modeName(mode)}». لتظهر هذه الخلفية اختر «خلفية الحصص» من «نوع
+            العرض».
+          </p>
+        )}
+        {!validStudents && (
+          <p role="alert" className="cr-note warn">
+            أضف اسمًا لكل طالب، أو احذف الخانة الفارغة قبل الحفظ.
+          </p>
+        )}
         <SettingsNavigator>
           <SettingsSection title="التوزيع والقوالب" description="قوالب جاهزة وتوزيعاتك المحفوظة">
             <SavedLayouts mode="loop" />
@@ -639,7 +653,6 @@ export function LoopTab() {
           </SettingsSection>
           <SettingsSection title="لوحة التميز" description="الطلاب، قدرات برو وتحديث النتائج">
             <div className="loop-section-heading">
-              <h2>لوحة التميز</h2>
               <label className="loop-checkbox">
                 <input
                   type="checkbox"
@@ -983,22 +996,6 @@ export function LoopTab() {
             </details>
           </SettingsSection>
         </SettingsNavigator>
-        {!validStudents && (
-          <p role="alert" className="loop-validation">
-            أضف اسمًا لكل طالب، أو احذف الخانة الفارغة قبل الحفظ.
-          </p>
-        )}
-        <button
-          className="button primary loop-save"
-          disabled={busy || !data || !validStudents || !validTimetable(timetable)}
-          onClick={saveDesign}
-        >
-          <Save size={18} />
-          حفظ الخلفية ولوحة التميز
-        </button>
-        <p className="field-hint">
-          تُحفظ اللوحة في قالب هذه الشاشة، وتصل إلى أجهزتها المرتبطة دون إعادة نشر موضوع اليوم.
-        </p>
       </section>
     </div>
   );
@@ -1190,7 +1187,7 @@ function HtmlWallpaperEditor() {
         </button>
       </div>
       {error && (
-        <p className="field-hint" style={{ color: '#c0392b' }}>
+        <p className="cr-note warn" role="alert">
           {error}
         </p>
       )}

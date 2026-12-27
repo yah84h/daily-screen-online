@@ -4,6 +4,7 @@ import { mkdtemp, cp, rm, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
+import { guideSeen } from './guide-seen.mjs';
 const folder = await mkdtemp(join(tmpdir(), 'remote-media-')),
   port = 32000 + Math.floor(Math.random() * 15000),
   base = 'http://127.0.0.1:' + port;
@@ -51,6 +52,7 @@ try {
   }
   browser = await chromium.launch();
   const context = await browser.newContext();
+  await guideSeen(context);
   const page = await context.newPage();
   await page.goto(base + '/admin');
   await page.getByLabel('اسم المستخدم', { exact: true }).fill('Archo');
@@ -71,12 +73,12 @@ try {
   await page.getByRole('button', { name: 'تصميم اليومي', exact: true }).click();
   await page.getByRole('button', { name: 'الخلفية والساعة', exact: true }).click();
   await page
-    .getByRole('navigation', { name: 'أدوات الخلفية' })
+    .getByRole('group', { name: 'أدوات الخلفية' })
     .getByRole('button', { name: /حجم الكتابة/ })
     .click();
   assert.equal(await saved.getByText('Daily custom', { exact: true }).count(), 0);
-  const clock = page.locator('.loop-preview-panel .animated-clock');
-  const heading = page.locator('.loop-preview-panel .qudrat-brand h2');
+  const clock = page.locator('.cr-stage .animated-clock');
+  const heading = page.locator('.cr-stage .qudrat-brand h2');
   const originalClockSize = await clock.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   const originalBoardSize = await heading.evaluate((el) =>
     parseFloat(getComputedStyle(el).fontSize),
@@ -98,7 +100,7 @@ try {
     ) < 0.02,
   );
   await page
-    .getByRole('navigation', { name: 'أدوات الخلفية' })
+    .getByRole('group', { name: 'أدوات الخلفية' })
     .getByRole('button', { name: /التوزيع والقوالب/ })
     .click();
   await saved.getByLabel('اسم القالب الجديد').fill('Loop custom');
@@ -109,22 +111,23 @@ try {
   await page.getByRole('button', { name: 'تصميم اليومي', exact: true }).click();
   await page.getByRole('button', { name: 'الخلفية والساعة', exact: true }).click();
   await page
-    .getByRole('navigation', { name: 'أدوات الخلفية' })
+    .getByRole('group', { name: 'أدوات الخلفية' })
     .getByRole('button', { name: /حجم الكتابة/ })
     .click();
 
   assert.equal(await page.getByLabel('حجم نص الساعة والحصة', { exact: true }).inputValue(), '150');
   assert.equal(await page.getByLabel('حجم نص لوحة التميز', { exact: true }).inputValue(), '130');
   await page
-    .getByRole('navigation', { name: 'أدوات الخلفية' })
+    .getByRole('group', { name: 'أدوات الخلفية' })
     .getByRole('button', { name: /التوزيع والقوالب/ })
     .click();
   await saved.getByText('Loop custom', { exact: true }).waitFor();
   await saved.getByRole('button', { name: 'تطبيق', exact: true }).click();
   await saved.getByRole('button', { name: 'تحديث من التوزيع الحالي', exact: true }).click();
   await saved.getByText('تم حفظ القالب على هذه الشاشة.', { exact: true }).waitFor();
-  page.on('dialog', (dialog) => dialog.accept());
   await saved.getByRole('button', { name: 'حذف', exact: true }).click();
+  const confirm = page.getByRole('alertdialog');
+  await confirm.getByRole('button', { name: 'حذف', exact: true }).click();
   await saved.getByText('Loop custom', { exact: true }).waitFor({ state: 'detached' });
   // Exercise the real mounted leaderboard polling without waiting a minute.
   const tv = await context.newPage();

@@ -1,0 +1,623 @@
+/*
+ * Control room: the welcome with its practice studio, the spotlight tour, and the setup
+ * checklist. Only .cr-app. The practice pictures are pretend school content, so they carry colour.
+ */
+
+/* ---------- Welcome ---------- */
+.cr-app .cr-welcome {
+  width: min(1120px, calc(100vw - 48px));
+  max-width: none;
+  height: min(720px, calc(100dvh - 48px));
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: 36px;
+  background: var(--ds-bg);
+}
+.cr-app .cr-welcome[open] {
+  display: flex;
+  flex-direction: column;
+}
+.cr-app .cr-welcome::backdrop {
+  background: var(--ds-bg);
+}
+.cr-welcome-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 72px;
+  padding: 12px 32px 0 20px;
+  background: var(--ds-bg);
+}
+.cr-welcome-bar ol {
+  display: flex;
+  gap: 8px;
+}
+.cr-welcome-bar li > span:first-child {
+  display: block;
+  width: 36px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--ds-surface-3);
+  transition: background 0.3s;
+}
+.cr-welcome-bar li > span.on {
+  background: var(--ds-accent);
+}
+.cr-welcome-body {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  gap: 22px 56px;
+  padding: 8px 56px 36px;
+  animation: cr-step 0.45s var(--ds-ease);
+}
+@keyframes cr-step {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+.cr-welcome-body.step-0 {
+  grid-template-columns: 1fr 1.25fr;
+  align-items: center;
+}
+.cr-welcome-tv {
+  order: 2;
+}
+.cr-welcome-text {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+.cr-app .cr-welcome-text h2 {
+  font-size: clamp(27px, 3.4vw, 42px);
+  line-height: 1.45;
+}
+.cr-welcome-text p {
+  max-width: 52ch;
+  color: var(--ds-muted);
+  font-size: 17px;
+  line-height: 1.9;
+}
+.cr-welcome-text .cr-btn.big {
+  margin-top: 14px;
+}
+.cr-app .step-1 .cr-welcome-text {
+  gap: 4px;
+}
+.cr-app .step-1 .cr-welcome-text h2 {
+  font-size: 28px;
+}
+.cr-app .step-1 .cr-welcome-text p {
+  max-width: none;
+  font-size: 15px;
+}
+.cr-welcome-text.last {
+  justify-items: center;
+  text-align: center;
+}
+.cr-welcome-text.last small {
+  color: var(--ds-faint);
+}
+.cr-welcome-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.cr-welcome-next {
+  display: flex;
+  justify-content: flex-end;
+}
+.cr-try {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) 1.7fr;
+  align-items: center;
+  gap: 48px;
+}
+.cr-try-set {
+  position: relative;
+  order: 2;
+  padding: 0 0 28px 25%;
+}
+.cr-try figure {
+  position: relative;
+  margin: 0;
+}
+.cr-try-air {
+  position: absolute !important;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  width: 36%;
+}
+.cr-try-glass {
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background: #050505;
+  box-shadow:
+    0 0 0 10px #050505,
+    0 0 0 11px var(--cr-rim),
+    0 26px 60px -12px #000a;
+}
+.cr-try-air .cr-try-glass {
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 6px #050505,
+    0 0 0 7px var(--cr-rim),
+    0 0 0 14px var(--ds-bg);
+}
+.cr-try-glass.ghost {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 4;
+  width: 100%;
+  transform-origin: 0 0;
+}
+.cr-app .cr-try-draft {
+  position: static;
+}
+.cr-try-draft > .cr-try-glass:first-child {
+  position: relative;
+}
+.cr-try figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 18px;
+  color: var(--ds-muted);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.cr-try-draft figcaption {
+  justify-content: flex-start;
+}
+.cr-try figcaption i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ds-ok);
+}
+.cr-try-air.landed .cr-try-glass {
+  animation: cr-air 1.1s var(--ds-ease);
+}
+@keyframes cr-air {
+  0% {
+    transform: scale(1.1);
+    box-shadow:
+      0 0 0 6px #050505,
+      0 0 0 11px var(--ds-ok),
+      0 0 0 14px var(--ds-bg);
+  }
+}
+.cr-demo {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container-type: size;
+  transition:
+    background 0.35s,
+    color 0.35s;
+}
+.cr-app .cr-demo p {
+  overflow: hidden;
+  max-height: 90cqh;
+  padding: 0 7cqw 0 2cqw;
+  color: inherit;
+  font: 800 8.4cqw/1.45 var(--ds-font-brand);
+  overflow-wrap: anywhere;
+}
+.cr-demo svg {
+  width: 100%;
+  height: 100cqh;
+}
+.cr-try-tools {
+  display: grid;
+  gap: 12px;
+}
+.cr-app .cr-try-tools label {
+  font-weight: 700;
+}
+.cr-app .cr-try-tools input {
+  min-height: 56px;
+  margin-top: -6px;
+  font: 800 18px/1.5 var(--ds-font-brand);
+}
+.cr-try-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cr-app .cr-try-ideas button {
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ds-text);
+  font: 600 13.5px/1.4 var(--ds-font);
+  cursor: pointer;
+}
+.cr-app .cr-try-ideas button:hover {
+  background: var(--ds-surface-3);
+}
+.cr-app .cr-try-ideas button:focus-visible {
+  border-radius: 999px;
+}
+.cr-try-scenes {
+  display: flex;
+  gap: 10px;
+}
+.cr-app .cr-try-scenes button {
+  width: 84px;
+  height: 52px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.cr-app .cr-try-scenes button[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 3px var(--ds-bg),
+    0 0 0 5px var(--ds-accent);
+}
+.cr-try-scenes svg {
+  width: 100%;
+  height: 100%;
+}
+.cr-try-tools .cr-note {
+  min-height: 25px;
+}
+@media (max-width: 899px) {
+  .cr-app .cr-welcome {
+    width: 100%;
+    height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .cr-welcome-bar {
+    min-height: 60px;
+    padding: 6px 20px 0 10px;
+  }
+  .cr-welcome-body {
+    align-content: start;
+    gap: 18px;
+    padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
+  }
+  .cr-welcome-body.step-0 {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 40px;
+  }
+  .cr-welcome-tv {
+    order: 0;
+    padding: 0 10px;
+  }
+  .cr-welcome-body.step-2 {
+    align-content: center;
+  }
+  .cr-welcome-text p {
+    font-size: 16px;
+  }
+  .cr-welcome-text .cr-btn.big,
+  .cr-welcome-choices .cr-btn {
+    width: 100%;
+  }
+  .cr-app .step-1 .cr-welcome-text h2 {
+    font-size: 23px;
+  }
+  .cr-app .step-1 .cr-welcome-text p {
+    font-size: 14px;
+  }
+  .cr-app .step-1 .cr-tag {
+    display: none;
+  }
+  .cr-try {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .cr-try-set {
+    order: 0;
+    padding: 6px 6px 22px 24%;
+  }
+  .cr-try-air {
+    left: 8px;
+  }
+  .cr-try-glass {
+    border-radius: 6px;
+    box-shadow:
+      0 0 0 6px #050505,
+      0 0 0 7px var(--cr-rim);
+  }
+  .cr-try-air .cr-try-glass {
+    box-shadow:
+      0 0 0 4px #050505,
+      0 0 0 5px var(--cr-rim),
+      0 0 0 10px var(--ds-bg);
+  }
+  .cr-try figcaption {
+    margin-top: 12px;
+    font-size: 12.5px;
+  }
+  .cr-try-tools {
+    gap: 10px;
+  }
+  .cr-try-tools .cr-note {
+    min-height: 0;
+  }
+  .cr-welcome-next .cr-btn {
+    width: 100%;
+  }
+}
+
+/* ---------- Tour ---------- */
+.cr-app .tour {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+}
+.cr-app .tour-blocker {
+  position: absolute;
+  inset: 0;
+}
+.cr-app .tour-dim {
+  position: absolute;
+  inset: 0;
+  background: var(--ds-scrim);
+}
+.cr-app .tour-spot {
+  position: absolute;
+  border-radius: 28px;
+  box-shadow:
+    0 0 0 3px var(--ds-text),
+    0 0 0 200vmax var(--ds-scrim);
+  transition:
+    top 0.4s var(--ds-ease),
+    left 0.4s var(--ds-ease),
+    width 0.4s var(--ds-ease),
+    height 0.4s var(--ds-ease);
+}
+.cr-app .tour-card {
+  position: absolute;
+  display: grid;
+  gap: 8px;
+  padding: 18px 22px 20px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: 26px;
+  background: var(--ds-surface);
+  box-shadow: var(--ds-shadow);
+}
+.cr-app .tour-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cr-app .tour-progress {
+  color: var(--ds-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.cr-app .tour-card h2 {
+  font-size: 20px;
+}
+.cr-app #tour-body {
+  color: var(--ds-muted);
+  font-size: 15px;
+  line-height: 1.85;
+}
+.cr-app .tour-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px 0 -8px -10px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ds-text);
+  cursor: pointer;
+}
+.cr-app .tour-close:hover {
+  background: var(--ds-surface-3);
+}
+.cr-app .tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.cr-app .tour-skip {
+  min-height: 44px;
+  margin-inline-start: auto;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  color: var(--ds-muted);
+  font: 600 14px/1.4 var(--ds-font);
+  cursor: pointer;
+}
+.cr-app .tour-skip:hover {
+  color: var(--ds-text);
+  text-decoration: underline;
+}
+
+/* ---------- Setup checklist ---------- */
+.cr-setup {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid var(--ds-accent);
+  border-radius: var(--cr-r);
+}
+.cr-app .cr-setup > header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.cr-setup > header > div {
+  flex: 1;
+}
+.cr-app .cr-setup h2 {
+  font-size: 17px;
+}
+.cr-setup header p {
+  color: var(--ds-muted);
+  font-size: 13px;
+}
+.cr-ring {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  font: 800 16px/1 var(--ds-font-brand);
+}
+.cr-ring > svg:first-child {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.cr-ring circle {
+  fill: none;
+  stroke: var(--ds-surface-3);
+  stroke-width: 4;
+}
+.cr-ring circle + circle {
+  stroke: var(--ds-accent);
+  stroke-dasharray: var(--cr-part) 1;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.6s var(--ds-ease);
+}
+.cr-setup.complete .cr-ring {
+  color: var(--ds-ok);
+}
+.cr-setup.complete .cr-ring circle + circle {
+  stroke: var(--ds-ok);
+}
+.cr-setup li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.cr-setup li + li {
+  border-top: 1px solid var(--ds-line);
+}
+.cr-setup li > span:nth-child(2) {
+  flex: 1;
+}
+.cr-setup li.done {
+  color: var(--ds-muted);
+}
+.cr-tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--ds-line-strong);
+  border-radius: 50%;
+}
+.done > .cr-tick {
+  border-color: var(--ds-accent);
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
+
+/* ---------- Page help dialog ---------- */
+.cr-app .ds-help {
+  border-color: var(--ds-line-strong);
+  border-radius: 28px;
+}
+.cr-app .ds-help h2 {
+  font-size: 22px;
+}
+.cr-app .ds-practice .button {
+  min-height: 44px;
+  margin: 0;
+}
+.cr-app .ds-practice-nav .button {
+  width: 100%;
+}
+.cr-app.cr-app .ds-practice-fields {
+  display: grid;
+  gap: 14px;
+}
+.cr-app.cr-app .ds-practice-volume label {
+  flex: 1 1 180px;
+}
+.cr-app .ds-practice-choices {
+  gap: 8px;
+}
+/* Practice choices are pills: the whole pill is the target, and the chosen one is filled. */
+.cr-app.cr-app .ds-practice-choices label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: 999px;
+  font-size: 14.5px;
+  cursor: pointer;
+}
+.cr-app.cr-app .ds-practice-choices input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.cr-app.cr-app .ds-practice-choices label:has(:checked) {
+  border-color: var(--ds-accent);
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
+.cr-app.cr-app .ds-practice-choices label:has(:focus-visible) {
+  box-shadow: var(--ds-focus);
+}
+.cr-app .ds-practice-swatches i {
+  box-shadow: 0 0 0 1px rgb(128 128 128 / 40%);
+}
+@media (max-width: 819px) {
+  .cr-app .ds-help {
+    border-radius: 28px 28px 0 0;
+  }
+  .cr-app .tour-card {
+    padding: 14px 18px 16px;
+  }
+}
+@media (max-width: 480px) {
+  /* The question mark is enough beside the page title; the name stays for screen readers. */
+  .cr-app .ds-help-trigger {
+    justify-content: center;
+    gap: 0;
+    width: 44px;
+    padding: 0;
+    font-size: 0;
+  }
+}

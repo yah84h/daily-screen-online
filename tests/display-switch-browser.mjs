@@ -4,6 +4,7 @@ import { mkdtemp, cp, rm, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
+import { guideSeen } from './guide-seen.mjs';
 const folder = await mkdtemp(join(tmpdir(), 'daily-media-todo-')),
   port = 33000 + Math.floor(Math.random() * 14000),
   base = 'http://127.0.0.1:' + port;
@@ -46,6 +47,7 @@ try {
   browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const context = await browser.newContext({ serviceWorkers: 'block' }),
     errors = [];
+  await guideSeen(context);
   context.on('page', (page) =>
     page.on(
       'pageerror',
@@ -99,6 +101,7 @@ try {
   await admin.getByRole('navigation').getByRole('button', { name: 'الشاشة', exact: true }).click();
 
   await admin.getByRole('navigation').getByRole('button', { name: 'اليوم', exact: true }).click();
+  await admin.getByText('استخدام رابط بدل ملف', { exact: true }).click();
   await admin
     .getByLabel('رابط وسائط الشاشة اليومية', { exact: true })
     .fill('https://fixture.invalid/poster.gif');

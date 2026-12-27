@@ -1,5 +1,7 @@
 # Admin studio
 
+> Replaced by [the control room](CONTROL-ROOM.md). Kept as a record of an earlier layout.
+
 The admin interface is a task-based Arabic workspace. Five destinations remain visible on desktop and phones: content, live control, design, library, and scheduling/history. Device management is available from the header. The account menu contains account-only actions.
 
 ## Interface ownership

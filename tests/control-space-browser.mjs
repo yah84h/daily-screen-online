@@ -10,6 +10,7 @@ import { spawn } from 'node:child_process';
 import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { guideSeen } from './guide-seen.mjs';
 
 const folder = await mkdtemp(join(tmpdir(), 'control-space-')),
   port = 32000 + Math.floor(Math.random() * 15000),
@@ -127,8 +128,7 @@ const noOverflow = (page) =>
 /** Visible interactive controls in the workspace that are shorter than 44px (phones). */
 const smallTargets = (page) =>
   page.evaluate(() => {
-    const skip =
-      '.screen, .preview-card, .ds-tv-thumb-screen, .touch-canvas, .loop-canvas-viewport';
+    const skip = '.screen, .cr-mini, .touch-canvas, .loop-canvas-viewport';
     return [
       ...document.querySelectorAll(
         'main :is(button, select, summary, a.button, [role="radio"], input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([hidden]))',
@@ -183,6 +183,7 @@ try {
       viewport: { width, height },
       ...(mobile ? { isMobile: true, hasTouch: true } : {}),
     });
+    await guideSeen(context);
     await isolate(context);
     const page = await context.newPage();
     const errors = [];
@@ -201,7 +202,7 @@ try {
     }
     const nav = page.getByRole('navigation', { name: 'التنقل الرئيسي' });
     assert.deepEqual(await nav.getByRole('button').allInnerTexts(), NAV, 'Five destinations');
-    assert.equal(await page.locator('.ds-welcome, .ds-quick, .ds-subnav').count(), 0, 'No hero');
+    assert.equal(await page.locator('.cr-welcome, .tour').count(), 0, 'No guide');
     assert.equal(await page.getByRole('tablist').count(), 0, 'No tab rows on Today');
     const go = async (label) => {
       await nav.getByRole('button', { name: label, exact: true }).click();
@@ -213,7 +214,7 @@ try {
       await page.waitForTimeout(250);
       if (heading)
         assert.equal(
-          await page.getByRole('heading', { level: 1 }).innerText(),
+          await page.locator('.cr-head h1').innerText(),
           heading,
           `${width}px ${name}: workspace header`,
         );
@@ -252,13 +253,17 @@ try {
     await page.getByRole('radiogroup', { name: 'نوع العرض' }).waitFor();
     const canvases = page.getByRole('group', { name: 'لوحة التصميم' });
     assert.deepEqual(await canvases.getByRole('button').allInnerTexts(), [
+      'نوع العرض',
       'تصميم اليومي',
       'الخلفية والساعة',
       'المناسبات',
     ]);
+    await check('design-mode', 'التصميم');
+    await canvases.getByRole('button', { name: 'تصميم اليومي', exact: true }).click();
+    await page.getByRole('group', { name: 'عناصر القالب' }).waitFor();
     await check('design-daily', 'التصميم');
     await canvases.getByRole('button', { name: 'الخلفية والساعة', exact: true }).click();
-    await page.getByRole('navigation', { name: 'أدوات الخلفية' }).waitFor();
+    await page.getByRole('group', { name: 'أدوات الخلفية' }).waitFor();
     await check('design-loop', 'التصميم');
     await canvases.getByRole('button', { name: 'المناسبات', exact: true }).click();
     await page.getByRole('region', { name: 'تصاميم المناسبات' }).waitFor();

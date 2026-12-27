@@ -4,6 +4,7 @@ import { mkdtemp, cp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
+import { guideSeen } from './guide-seen.mjs';
 const temp = await mkdtemp(join(tmpdir(), 'screen-slideshow-'));
 await cp(resolve('dist-local'), temp, { recursive: true });
 await rm(join(temp, 'data'), { force: true, recursive: true });
@@ -30,6 +31,7 @@ try {
       reducedMotion: 'reduce',
     }),
     errors = [];
+  await guideSeen(ctx);
   ctx.on('page', (p) => p.on('pageerror', (e) => errors.push(e.message)));
   a = await ctx.newPage();
   a.setDefaultTimeout(30000);
@@ -46,7 +48,7 @@ try {
     .getByRole('button', { name: 'تصميم اليومي' })
     .click();
   await a
-    .getByRole('navigation', { name: 'عناصر القالب' })
+    .getByRole('group', { name: 'عناصر القالب' })
     .getByRole('button', { name: 'الخلفية والمؤثرات', exact: true })
     .click();
   const make = async (color) =>
@@ -133,7 +135,7 @@ try {
     .getByRole('button', { name: 'تصميم اليومي' })
     .click();
   await a
-    .getByRole('navigation', { name: 'عناصر القالب' })
+    .getByRole('group', { name: 'عناصر القالب' })
     .getByRole('button', { name: 'الخلفية والمؤثرات', exact: true })
     .click();
   assert.equal(await a.locator('.background-slide-editor').count(), 2);

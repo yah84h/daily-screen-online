@@ -73,7 +73,7 @@ src/
   lib/        supabase.ts (العميل) · api.ts (كل العمليات) · media.ts (ضغط ورفع الصور)
               offline.ts (IndexedDB للتلفزيون) · auth.tsx · types.ts
   components/ Screen.tsx — العرض المشترك (المعاينة، القالب، التلفزيون)
-  pages/      Login.tsx · Tv.tsx · admin/ (Admin, store, HomeTab, PresetsTab, ScheduleTab, TemplateTab, HistoryTab, Modals)
+  pages/      Login.tsx · Tv.tsx · admin/ (Admin, store, room/, guide/, TemplateTab, Modals)
 supabase/migrations/   0001_init.sql (الجداول + RLS + دوال الربط) · 0002_seed.sql (البذور)
 scripts/import-legacy.mjs   ترحيل state.json والصور من النسخة المحلية
 netlify.toml

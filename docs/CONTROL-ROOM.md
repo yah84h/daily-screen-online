@@ -1,0 +1,65 @@
+# Control room: the advanced panel (`/admin`)
+
+The current layout of `/admin`. It replaces the "Operate" layout in `CONTROL-SPACE-REBUILD.md`.
+Simple mode (`/simple`), the landing page, login, news, users and the TV pages are separate and
+were not part of it.
+
+## The idea
+
+The TV is the main thing on the page, and its tools sit beside it (below it on phones).
+
+- **Big screen = your draft. Small screen at the top = what is on the TV now.** The small one is on
+  every page and always shows the published content, never the draft.
+- **Nothing reaches the TV without an explicit action:** publish, save a design, choose a display
+  mode, or send a device command.
+- **Always in reach:** the selected screen, its connection status, search, and the account menu.
+
+## Pages
+
+| Page | What it does |
+|---|---|
+| اليوم | Write, check the draft, publish, save or schedule; the coming seven days |
+| العروض | Prepare files on the TV, then present from a phone |
+| الشاشة | Playback, volume, linked TVs and their commands |
+| التصميم (admin) | Display mode, daily design, background and clock, special days |
+| المزيد | Schedule and history, screens and school identity, accounts, news, help |
+
+«ابحث» (Ctrl/⌘ K) opens any page or setting by name. Ctrl/⌘ S saves the draft on «اليوم».
+
+## First-time guide
+
+1. **Welcome** (`guide/Welcome.tsx`): opens by itself once per user and device. It never opens while
+   a password change is pending or when browser storage is blocked.
+2. **Practice** (`guide/PracticeStudio.tsx`): publish to a pretend TV. It must not import the store,
+   the API or storage; `tests/onboarding-browser.mjs` checks this.
+3. **Tour** (`GuidedTour.tsx`, stops in `onboarding.ts`): six stops on the real page. It presses
+   nothing. A stop is any element with a matching `data-tour`.
+4. **Setup list** (`room/SetupList.tsx`): each step ticks itself from the school's real data.
+
+The welcome and the tour can be reopened from the account menu and «المزيد». Raise `TOUR_VERSION`
+in `onboarding.ts` to show the welcome to everyone again.
+
+## Code
+
+- `src/pages/admin/room/`: the shell (`ControlRoom.tsx`), top bar, TV stage, publish dock, pages,
+  dialogs and search. To make something findable, add it to `searchIndex.ts`.
+- `src/web/control-room.css` (shell and Today), `control-room-pages.css` (other pages and editors),
+  `control-room-guide.css` (welcome, tour, help).
+- The panel's root is `.cr-app` and its classes start with `cr-`. Old global styles still match
+  plain names such as `.small` and `.main`, so do not use those.
+- Panel styles must not reach inside a TV picture (`.screen`, `.screen-rotation`), or the preview
+  stops matching the real TV.
+- Simple mode reuses a few parts of the panel: `Modals`, `ShowEditor`, `DisplayModes`,
+  `useReadyToPublish`, `onlineCount` and the store. Check `/simple` after changing any of them.
+
+## Roles
+
+`admin`: everything. `daily`: no «التصميم» and no settings; the display mode is read-only.
+`news` only: sent to `/news`.
+
+## Tests
+
+`npm run build:local`, then `node tests/<name>-browser.mjs`. The main ones for this panel are
+`onboarding`, `page-help`, `control-space`, `web-redesign`, `quick-actions` and `today-widgets`.
+A test about anything other than the guide calls `guideSeen(context)` from `tests/guide-seen.mjs`,
+so the welcome does not open over the page.

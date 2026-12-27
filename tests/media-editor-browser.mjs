@@ -4,6 +4,7 @@ import { mkdtemp, cp, rm, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
+import { guideSeen } from './guide-seen.mjs';
 // Image / video mode, one file list: one file plays full screen, two or more become a
 // playlist automatically; reorder and delete; the TV follows after publishing.
 const folder = await mkdtemp(join(tmpdir(), 'media-editor-')),
@@ -42,6 +43,7 @@ try {
   }
   browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const context = await browser.newContext({ serviceWorkers: 'block' });
+  await guideSeen(context);
   const errors = [];
   context.on('page', (p) => p.on('pageerror', (e) => errors.push(e.message)));
   const webm = await readFile('tests/fixtures/drive-test.webm');

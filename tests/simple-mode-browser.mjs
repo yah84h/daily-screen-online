@@ -12,6 +12,7 @@ import { spawn } from 'node:child_process';
 import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { guideSeen } from './guide-seen.mjs';
 
 const folder = await mkdtemp(join(tmpdir(), 'simple-mode-')),
   port = 32000 + Math.floor(Math.random() * 15000),
@@ -109,6 +110,7 @@ try {
       viewport: { width, height: mobile ? 780 : 900 },
       ...(mobile ? { isMobile: true, hasTouch: true } : {}),
     });
+    await guideSeen(context);
     await isolate(context);
     const page = await context.newPage();
     const errors = [];
@@ -129,12 +131,15 @@ try {
     await page.reload();
     await page.locator('#daily-title').fill('مسودة من الوضع الكامل');
     if (width === 390) {
-      await page.locator('.ds-account summary').click();
-      await page.locator('.ds-account-menu').getByRole('link', { name: 'الوضع البسيط' }).click();
+      await page.locator('.cr-account summary').click();
+      await page.locator('.cr-account').getByRole('link', { name: 'الوضع البسيط' }).click();
     } else {
-      await page.locator('[data-tour="nav-more"]').click();
       await page
-        .locator('.ds-more')
+        .getByRole('navigation', { name: 'التنقل الرئيسي' })
+        .getByRole('button', { name: 'المزيد' })
+        .click();
+      await page
+        .locator('.cr-hub')
         .getByRole('link', { name: /الوضع البسيط/ })
         .click();
     }
@@ -223,6 +228,7 @@ try {
       isMobile: true,
       hasTouch: true,
     });
+    await guideSeen(phone);
     await isolate(phone);
     const small = await phone.newPage();
     await signIn(small, owner.login);
@@ -253,6 +259,7 @@ try {
 
   // Daily-only editor: photo, name and publish, without the admin controls.
   const context = await browser.newContext({ viewport: { width: 390, height: 780 } });
+  await guideSeen(context);
   await isolate(context);
   const page = await context.newPage();
   await signIn(page, editor.login);

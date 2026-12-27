@@ -13,6 +13,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { driveVideoResponse } from '../local-test/drive-video.mjs';
+import { guideSeen } from './guide-seen.mjs';
 
 const folder = await mkdtemp(join(tmpdir(), 'simple-extras-')),
   port = 32000 + Math.floor(Math.random() * 15000),
@@ -115,12 +116,14 @@ try {
     isMobile: true,
     hasTouch: true,
   });
+  await guideSeen(context);
   await isolate(context);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await signIn(page, owner.login);
   const tvContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await guideSeen(tvContext);
   await isolate(tvContext);
   const tv = await tvContext.newPage();
   tv.on('pageerror', (e) => errors.push('TV: ' + e.message));

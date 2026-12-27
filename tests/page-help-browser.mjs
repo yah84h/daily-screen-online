@@ -11,6 +11,7 @@ import { spawn } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { guideSeen } from './guide-seen.mjs';
 
 // ---------- Static guard: practice code cannot reach the store, API, auth or storage ----------
 {
@@ -120,6 +121,12 @@ async function records(page) {
 
 const noOverflow = (page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+const nav = (page, name) =>
+  page
+    .getByRole('navigation', { name: 'التنقل الرئيسي' })
+    .getByRole('button', { name: new RegExp('^\\S*\\s*' + name + '$') });
+/** Title on the always-visible on-air monitor: the really published content, never the draft. */
+const onAir = (page) => page.locator('.cr-onair-glass').locator('h1, h2, h3').first().innerText();
 const help = (page) => page.locator('dialog.ds-help');
 const helpTitle = (page) => help(page).locator('#ds-help-title');
 const storage = (page) =>
@@ -276,6 +283,7 @@ try {
   // ---------- Owner, desktop: every page has help; full practice walkthrough writes nothing ----------
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await guideSeen(context);
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -288,14 +296,14 @@ try {
     const mediaRead = page.waitForResponse(
       (r) => new URL(r.url()).pathname === '/local/media-control' && r.ok(),
     );
-    await page.locator('[data-tour="nav-screen"]').click();
+    await nav(page, 'الشاشة').click();
     await page.locator('.studio-page').waitFor();
     await mediaRead;
     await page.waitForLoadState('networkidle');
-    await page.locator('[data-tour="nav-today"]').click();
+    await nav(page, 'اليوم').click();
     await page.locator('.studio-page').waitFor();
     await page.waitForTimeout(1200);
-    const published = await page.locator('.ds-last-publish').innerText();
+    const published = await onAir(page);
     // Baseline once the data folder is quiet (two identical snapshots 500 ms apart).
     let data = await dataHash();
     for (let i = 0; i < 10; i++) {
@@ -312,7 +320,7 @@ try {
     assert.equal(await help(page).evaluate((d) => d.open && d.matches(':modal')), true);
     assert.equal(
       await page.evaluate(() =>
-        document.querySelector('.ds-rail').contains(document.activeElement),
+        document.querySelector('.cr-rail').contains(document.activeElement),
       ),
       false,
     );
@@ -334,17 +342,10 @@ try {
     await page.screenshot({ path: 'work/help-today-desktop.png', animations: 'disabled' });
     await closeWithEscape(page);
     // The real editor was not touched by the practice.
-    assert.notEqual(
-      await page
-        .locator('.studio-editor input')
-        .first()
-        .inputValue()
-        .catch(() => ''),
-      'تجربة: لا تُنشر',
-    );
+    assert.notEqual(await page.locator('#daily-title').inputValue(), 'تجربة: لا تُنشر');
 
     // Presentations: the interactive test presentation.
-    await page.locator('[data-tour="nav-presentations"]').click();
+    await nav(page, 'العروض').click();
     await openHelp(page, 'العروض التقديمية');
     practice = await assertPractice(page, 'presentation');
     const next = practice.getByRole('button', { name: 'التالي', exact: true });
@@ -417,7 +418,7 @@ try {
 
     // Publishing: schedule, delete, restore — all local.
     await topics.filter({ hasText: 'الجدولة والنشر' }).click();
-    assert.equal(await helpTitle(page).innerText(), 'الجدولة وسجل النشر');
+    assert.equal(await helpTitle(page).innerText(), 'النشر والسجل');
     practice = await assertPractice(page, 'schedule');
     const upcoming = practice.locator('.ds-practice-list').first().locator('li');
     assert.equal(await upcoming.count(), 1);
@@ -440,7 +441,7 @@ try {
 
     // Settings: explanation only, no practice.
     await topics.filter({ hasText: 'الإعدادات' }).click();
-    assert.equal(await helpTitle(page).innerText(), 'الشاشات والأجهزة');
+    assert.equal(await helpTitle(page).innerText(), 'الشاشات والإعدادات');
     assert.equal(await help(page).locator('.ds-practice').count(), 0);
 
     // Backdrop click closes; focus returns to the trigger.
@@ -450,20 +451,20 @@ try {
 
     // Every page the owner can open has page-specific help.
     const pages = [
-      ['nav-screen', null, 'التحكم بالشاشة'],
-      ['nav-design', null, 'التصميم وطريقة العرض'],
-      ['nav-design', 'تصميم اليومي', 'التصميم وطريقة العرض'],
-      ['nav-design', 'الخلفية والساعة', 'التصميم وطريقة العرض'],
-      ['nav-more', null, 'المزيد'],
-      ['nav-more', 'المواعيد القادمة', 'الجدولة وسجل النشر'],
-      ['nav-more', 'الشاشات وهوية المدرسة', 'الشاشات والأجهزة'],
-      ['nav-today', null, 'صفحة اليوم'],
+      ['الشاشة', null, 'التحكم بالشاشة'],
+      ['التصميم', null, 'نوع العرض والتصميم'],
+      ['التصميم', 'تصميم اليومي', 'نوع العرض والتصميم'],
+      ['التصميم', 'الخلفية والساعة', 'نوع العرض والتصميم'],
+      ['المزيد', null, 'المزيد'],
+      ['المزيد', 'المواعيد القادمة', 'النشر والسجل'],
+      ['المزيد', 'الشاشات وهوية المدرسة', 'الشاشات والإعدادات'],
+      ['اليوم', null, 'صفحة اليوم'],
     ];
-    for (const [nav, sub, expected] of pages) {
-      await page.locator(`[data-tour="${nav}"]`).click();
+    for (const [section, sub, expected] of pages) {
+      await nav(page, section).click();
       if (sub)
         await page
-          .locator(nav === 'nav-more' ? '.ds-more' : '[aria-label="لوحة التصميم"]')
+          .locator(section === 'المزيد' ? '.cr-hub' : '[aria-label="لوحة التصميم"]')
           .getByRole('button', { name: new RegExp('^' + sub) })
           .click();
       await page.locator('.studio-page').waitFor();
@@ -517,7 +518,7 @@ try {
         'No other server data file changed',
       );
     }
-    assert.equal(await page.locator('.ds-last-publish').innerText(), published);
+    assert.equal(await onAir(page), published);
 
     // Help links to the existing tour (and closes itself first).
     await openHelp(page, 'صفحة اليوم');
@@ -537,13 +538,14 @@ try {
       isMobile: true,
       hasTouch: true,
     });
+    await guideSeen(context);
     const page = await context.newPage();
     const requests = watchRequests(page);
     await signIn(page, owner.login);
     await page.waitForTimeout(2000);
     requests.start();
     assert(await noOverflow(page), 'Admin with help button fits ' + width + 'px');
-    await page.locator('[data-tour="nav-presentations"]').tap();
+    await nav(page, 'العروض').tap();
     await openHelp(page, 'العروض التقديمية');
     const practice = await assertPractice(page, 'presentation');
     await practice.getByRole('button', { name: 'ابدأ العرض' }).tap();
@@ -579,10 +581,11 @@ try {
       viewport: { width: 390, height: 780 },
       reducedMotion: 'reduce',
     });
+    await guideSeen(context);
     const page = await context.newPage();
     watcher = null;
     await signIn(page, owner.login);
-    await page.locator('[data-tour="nav-presentations"]').click();
+    await nav(page, 'العروض').click();
     await openHelp(page, 'العروض التقديمية');
     assert.equal(await help(page).evaluate((d) => getComputedStyle(d).animationName), 'none');
     await help(page).getByRole('button', { name: 'ابدأ العرض' }).click();
@@ -598,12 +601,13 @@ try {
   // ---------- Daily-only: no admin topics; presentations help points to the admin ----------
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await guideSeen(context);
     const page = await context.newPage();
     const requests = watchRequests(page);
     await signIn(page, daily.login);
     await page.waitForTimeout(2000);
     requests.start();
-    await page.locator('[data-tour="nav-presentations"]').click();
+    await nav(page, 'العروض').click();
     await openHelp(page, 'العروض التقديمية');
     assert.deepEqual(await help(page).locator('.ds-help-topics li button').allInnerTexts(), [
       'اليوم',

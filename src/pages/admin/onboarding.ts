@@ -1,20 +1,22 @@
 import type { Permissions } from '@/lib/staff';
 
 /**
- * First-use guided tour: steps and per user + device completion.
+ * First-use guide: per user + device completion, and the tour's stops.
  *
- * Completion lives in localStorage only (no backend). The key holds the tour version and the
+ * Completion lives in localStorage only (no backend). The key holds the guide version and the
  * opaque staff id; the value holds a status and a timestamp. Never the username, tokens or any
- * session data. Bump TOUR_VERSION when the tour changes enough to be worth offering again.
+ * session data. Bump TOUR_VERSION when the panel changes enough to be worth introducing again
+ * (2: the control-room layout).
  */
-export const TOUR_VERSION = 1;
+export const TOUR_VERSION = 2;
 const PREFIX = 'ezaati:tour:';
+const SETUP_PREFIX = 'ezaati:setup-hidden:';
 
 export type TourStatus = 'done' | 'skipped';
 
 const keyFor = (staffId: string) => `${PREFIX}v${TOUR_VERSION}:${staffId}`;
 
-/** null when storage is unavailable (private mode, blocked): then we never auto-offer. */
+/** null when storage is unavailable (private mode, blocked): then we never open by ourselves. */
 export function tourSeen(staffId: string): boolean | null {
   try {
     return localStorage.getItem(keyFor(staffId)) !== null;
@@ -29,6 +31,21 @@ export function markTour(staffId: string, status: TourStatus) {
   } catch {}
 }
 
+/** The setup checklist on Today: closed for good by this user on this device. */
+export function setupHidden(staffId: string): boolean {
+  try {
+    return localStorage.getItem(SETUP_PREFIX + staffId) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function hideSetup(staffId: string) {
+  try {
+    localStorage.setItem(SETUP_PREFIX + staffId, '1');
+  } catch {}
+}
+
 export type TourStep = {
   /** Value of the data-tour attribute on the existing control to highlight. */
   target: string;
@@ -40,36 +57,36 @@ export type TourStep = {
 export function tourSteps(permissions: Permissions): TourStep[] {
   return [
     {
-      target: 'nav-today',
-      title: 'اليوم',
-      body: 'هنا تجهّز محتوى الشاشة: عنوان اليوم والرسالة والصور. ما تكتبه يبقى مسودة لا تظهر على الشاشة.',
+      target: 'stage',
+      title: 'مسودتك على شاشة كبيرة',
+      body: 'هكذا سيبدو المحتوى على التلفاز. جرّب وعدّل بحرّية: لا يتغير التلفاز حتى تنشر.',
+    },
+    {
+      target: 'editor',
+      title: 'اكتب هنا',
+      body: 'كل كلمة تكتبها تظهر على المسودة فورًا. وتحتها الصورة والتاريخ وبقية الإضافات.',
     },
     {
       target: 'publish',
-      title: 'النشر على الشاشة',
-      body: 'عندما تجهز المسودة، اضغط «نشر على الشاشة». لا يُنشر شيء إلا بضغطك أنت، ولن ننشر شيئًا أثناء هذه الجولة.',
+      title: 'ثم انشر',
+      body: '«نشر على الشاشة» يرسل المسودة إلى التلفاز. ويمكنك حفظها، أو جدولتها ليوم قادم.',
     },
     {
-      target: 'nav-presentations',
-      title: 'العروض',
-      body: 'ملفات PowerPoint ووضع التقديم للفعاليات، مع التحكم بالشرائح من جوالك.',
+      target: 'onair',
+      title: 'ما على التلفاز الآن',
+      body: 'هذه الشاشة الصغيرة تعرض آخر ما نشرته، وتبقى أمامك في كل صفحة. اضغطها لتكبيرها.',
     },
     {
-      target: 'nav-screen',
-      title: 'الشاشة',
-      body: 'تابع الأجهزة المرتبطة، وتحكم بالتشغيل والصوت على الشاشة المحددة.',
-    },
-    {
-      target: 'nav-more',
-      title: 'المزيد',
+      target: 'nav',
+      title: 'بقية الأدوات',
       body: permissions.admin
-        ? 'الجدولة وسجل النشر، والأخبار، وإعدادات الأجهزة وهوية المدرسة.'
-        : 'الجدولة وسجل النشر، والأخبار.',
+        ? '«العروض» للفعاليات، و«الشاشة» للصوت والأجهزة، و«التصميم» للألوان والتوزيع، و«المزيد» لما سواها.'
+        : '«العروض» للفعاليات، و«الشاشة» للصوت والأجهزة، و«المزيد» للمواعيد وسجل النشر.',
     },
     {
-      target: 'account',
-      title: 'حسابك والمساعدة',
-      body: 'من هنا تغيّر كلمة المرور أو تسجّل الخروج، وتعيد هذه الجولة متى شئت.',
+      target: 'search',
+      title: 'لا تجد شيئًا؟ ابحث عنه',
+      body: 'اكتب ما تريد، مثل «الشعار» أو «الصوت»، وتفتح لك الصفحة مباشرة. وفي كل صفحة زر يشرحها.',
     },
   ];
 }

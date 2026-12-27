@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { seedStaff } from './staff-fixture.mjs';
+import { guideSeen } from './guide-seen.mjs';
 
 const folder = await mkdtemp(join(tmpdir(), 'public-routes-')),
   port = 32000 + Math.floor(Math.random() * 15000),
@@ -30,6 +31,7 @@ try {
   }
   browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await guideSeen(context);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -89,6 +91,7 @@ try {
 
   // Admin is protected before sign in.
   const guest = await browser.newPage();
+  await guideSeen(guest.context());
   await guest.goto(base + '/admin');
   await guest.waitForURL(base + '/login');
   await guest.close();
@@ -96,6 +99,7 @@ try {
   // TV routes stay public, unchanged, and outside the web chrome.
   for (const path of ['/tv', '/display', '/display2', '/tv3']) {
     const tv = await browser.newPage();
+    await guideSeen(tv.context());
     await tv.goto(base + path);
     await tv.waitForTimeout(800);
     assert.equal(new URL(tv.url()).pathname, path, path + ' is not redirected');
