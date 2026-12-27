@@ -28,7 +28,7 @@ export const navigation = [
 
     icon: Palette,
     // One workspace; each id opens it on the matching canvas (old deep links keep working).
-    tabs: ['طريقة العرض', 'القوالب', 'خلفية الحصص', 'المناسبات'],
+    tabs: ['طريقة العرض', 'القوالب', 'خلفية الحصص', 'تصميم الاختبارات', 'المناسبات'],
     admin: true,
   },
   {
@@ -145,6 +145,7 @@ export const workspaceHeads: Record<Tab, [string, string]> = {
   'طريقة العرض': design,
   القوالب: design,
   'خلفية الحصص': design,
+  'تصميم الاختبارات': design,
   المناسبات: design,
   المزيد: ['المزيد', 'المواعيد والسجل، والأجهزة والإعدادات.'],
   الجدولة: publishing,
@@ -153,10 +154,11 @@ export const workspaceHeads: Record<Tab, [string, string]> = {
   المساعد: ['المساعد الذكي', 'اطلب تعديلًا بكلماتك.'],
 };
 
-/** Design's four parts; each maps to the tab id that opens it. */
+/** Design's parts; each maps to the tab id that opens it. */
 export const designCanvases = [
   { tab: 'طريقة العرض', label: 'نوع العرض' },
   { tab: 'القوالب', label: 'تصميم اليومي' },
   { tab: 'خلفية الحصص', label: 'الخلفية والساعة' },
+  { tab: 'تصميم الاختبارات', label: 'الاختبارات' },
   { tab: 'المناسبات', label: 'المناسبات' },
 ] satisfies { tab: Tab; label: string }[];

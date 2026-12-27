@@ -23,13 +23,14 @@ import { BackgroundAudioEditor } from '../BackgroundAudioEditor';
 import { CropEditor } from '../CropEditor';
 import { DailyMediaEditor } from '../DailyMediaEditor';
 import { isPresentationMode, modeName } from '../DisplayModes';
+import { useExamDraft } from '../examDraft';
 import { MediaEditor } from '../MediaEditor';
 import { SlideshowEditor } from '../SlideshowEditor';
 import { useAdmin } from '../store';
 import { MainPhotoPicker } from '../studio/MainPhotoPicker';
 import { Card, FoldCard, Switch } from './Card';
 import { useRoom } from './context';
-import { ExamCards, useExamDraft } from './Exam';
+import { ExamCards } from './Exam';
 import { PublishDock } from './PublishDock';
 import { SetupList } from './SetupList';
 import { TvFrame } from './Tv';
@@ -103,7 +104,9 @@ export function Today() {
                 className="cr-icon"
                 aria-label="تعديل التصميم"
                 title="تعديل الألوان والتوزيع"
-                onClick={() => setTab(mode === 'loop' ? 'خلفية الحصص' : 'القوالب')}
+                onClick={() =>
+                  setTab(mode === 'loop' ? 'خلفية الحصص' : exam ? 'تصميم الاختبارات' : 'القوالب')
+                }
               >
                 <Palette size={19} aria-hidden="true" />
               </button>

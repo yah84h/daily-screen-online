@@ -84,6 +84,8 @@ export type Template = {
   showKey?: string;
   /** Play the school intro/loop/outro when switching between the big modes (default on). */
   modeTransitions?: boolean;
+  /** Exam mode: colours, transparency, background and timer of the board. */
+  examLook?: Partial<import('./examLook').ExamLook>;
   schoolName?: string;
   schoolTagline?: string;
   schoolLogo?: string;

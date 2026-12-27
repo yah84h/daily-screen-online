@@ -1,4 +1,5 @@
-// Exam mode, from the panel to the TV: committees, attendance, countdown, a new day, scheduling.
+// Exam mode, from the panel to the TV: committees, subjects, attendance, countdown, a new day,
+// scheduling, the board's own design, and editing the names in simple mode.
 // Runs against a disposable copy of dist-local with DAILY_SCREEN_LOCAL_ONLY=1 and disposable
 // per-run accounts and screens. No production data, no network beyond 127.0.0.1.
 // The browsers' clock starts at 9:00 in Riyadh today, so every countdown is known.
@@ -92,7 +93,7 @@ await mkdir('work', { recursive: true });
 let browser, page;
 const errors = [];
 
-async function open(options = {}) {
+async function open(options = {}, time = today + 'T09:00:00+03:00') {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     serviceWorkers: 'block',
@@ -103,7 +104,7 @@ async function open(options = {}) {
     new URL(route.request().url()).origin === base ? route.fallback() : route.abort(),
   );
   await guideSeen(context);
-  await context.clock.install({ time: new Date(today + 'T09:00:00+03:00') });
+  await context.clock.install({ time: new Date(time) });
   const view = await context.newPage();
   view.on('pageerror', (error) => errors.push(error.message));
   return view;
@@ -134,6 +135,10 @@ const hall = (view, number) =>
     .getByRole('button')
     .nth(number - 1);
 const field = (view, name) => view.locator('#exam-halls').getByLabel(name, { exact: true });
+const digits = (value) => value.toLocaleString('ar-u-nu-arab');
+const nameOf = (view, number) => view.getByLabel(`اسم اللجنة ${digits(number)}`, { exact: true });
+const subjectOf = (view, number) =>
+  view.getByLabel(`مادة اللجنة ${digits(number)}`, { exact: true });
 const row = (view, number) => view.locator('.ex-row').nth(number - 1);
 const step = (name) => console.log('ok - ' + name);
 
@@ -173,12 +178,14 @@ try {
 
   // Committee 1 is running, 2 is in its last minutes, 3 has not started, 4 has finished.
   const fill = async (number, subject, start, minutes) => {
+    await subjectOf(page, number).fill(subject);
     await hall(page, number).click();
-    await field(page, 'المادة').fill(subject);
     await field(page, 'البداية').fill(start);
     await field(page, 'المدة بالدقائق').fill(minutes);
   };
+  await nameOf(page, 1).fill('معمل الحاسب');
   await fill(1, 'الفيزياء', '08:30', '٩٠');
+  assert.equal(await subjectOf(page, 2).inputValue(), '', 'A name and a subject for each hall');
   await field(page, 'عدد طلاب اللجنة').fill('25');
   await field(page, 'أسماء الغائبين').fill('أحمد خالد\nسعد العتيبي');
   assert.equal(await field(page, 'الغياب').inputValue(), '٢', 'Names count as absent');
@@ -199,6 +206,8 @@ try {
   await page.locator('#exam-header').getByLabel('اسم الموقّع').fill('د. محمد');
   await publishButton(page).click();
   await tv.getByText('الفيزياء').waitFor({ timeout: 40000 });
+  assert.match(await row(tv, 1).locator('.ex-name').textContent(), /لجنة.*معمل الحاسب/);
+  assert.match(await row(tv, 2).locator('.ex-name').textContent(), /لجنة.*٢/);
   step('filling and publishing the board');
 
   // The TV: header, countdowns, attendance, absent names, signature.
@@ -267,13 +276,14 @@ try {
   // Another day keeps halls and times but not subjects or attendance; «جدولة» lands on it.
   const other = page.locator('#exam-day').getByRole('group').getByRole('button').nth(1);
   await other.click();
-  assert.equal(await field(page, 'المادة').inputValue(), '');
+  assert.equal(await subjectOf(page, 1).inputValue(), '');
+  assert.equal(await nameOf(page, 1).inputValue(), 'معمل الحاسب', 'The hall keeps its name');
   assert.equal(await field(page, 'البداية').inputValue(), '08:30');
   assert.equal(await field(page, 'عدد طلاب اللجنة').inputValue(), '٢٥');
   assert.equal(await field(page, 'أسماء الغائبين').inputValue(), '');
   const next = await page.getByLabel('تاريخ الاختبار').inputValue();
   assert(next > today);
-  await field(page, 'المادة').fill('اللغة العربية');
+  await subjectOf(page, 1).fill('اللغة العربية');
   // Publishing it now would replace today's board: that is asked first.
   await publishButton(page).click();
   const ask = page.getByRole('alertdialog');
@@ -283,7 +293,7 @@ try {
   await page.locator('#exam-day').getByRole('group').getByRole('button').first().click();
   await ask.waitFor();
   await ask.getByRole('button', { name: 'إلغاء' }).click();
-  assert.equal(await field(page, 'المادة').inputValue(), 'اللغة العربية');
+  assert.equal(await subjectOf(page, 1).inputValue(), 'اللغة العربية');
   await page.getByRole('button', { name: 'جدولة المحتوى', exact: true }).click();
   assert.equal(await page.getByLabel('تاريخ النشر').inputValue(), next);
   await page.getByRole('button', { name: 'حفظ الموعد' }).click();
@@ -298,8 +308,47 @@ try {
   );
   // Going back finds today's published board.
   await page.locator('#exam-day').getByRole('group').getByRole('button').first().click();
-  await page.waitForFunction(() => document.querySelector('#exam-subject')?.value === 'الفيزياء');
+  await page.waitForFunction(
+    () => document.querySelector('#exam-names [list]')?.value === 'الفيزياء',
+  );
   step('a new day and scheduling');
+
+  // The board's design: a ready style, a colour, transparency, background and timer. The TV only
+  // changes when it is saved, and what the board says stays the same.
+  await page.getByRole('button', { name: /^تصميم اللوحة/ }).click();
+  await page.locator('#exam-styles').getByRole('button', { name: 'زجاجي' }).click();
+  for (const id of ['colors', 'clear', 'backdrop', 'timer'])
+    await page.locator(`#exam-${id} summary`).click();
+  await page.getByLabel('عمود اللجان', { exact: true }).fill('#7a1f3d');
+  await page.getByLabel('شفافية الصفوف', { exact: true }).fill('55');
+  await page
+    .getByRole('group', { name: 'نوع الخلفية' })
+    .getByRole('button', { name: 'أضواء' })
+    .click();
+  await page
+    .getByRole('group', { name: 'شكل المؤقت' })
+    .getByRole('button', { name: 'دائرة' })
+    .click();
+  await page.locator('.cr-stage .ex-back[data-kind="aurora"]').first().waitFor();
+  assert.equal(await tv.locator('.ex-back[data-kind="aurora"]').count(), 0, 'Not saved yet');
+  await page.getByRole('button', { name: 'حفظ تصميم الاختبارات' }).click();
+  await tv.locator('.ex-back[data-kind="aurora"]').waitFor({ state: 'attached', timeout: 40000 });
+  assert.equal(await tv.locator('.ex-row [data-face="ring"]').count(), 4);
+  assert.match(await row(tv, 1).textContent(), /معمل الحاسب.*الفيزياء/);
+  const band = await row(tv, 1)
+    .locator('.ex-name')
+    .evaluate((item) => {
+      const paint = document.createElement('canvas').getContext('2d');
+      paint.fillStyle = getComputedStyle(item).backgroundColor;
+      paint.fillRect(0, 0, 1, 1);
+      return [...paint.getImageData(0, 0, 1, 1).data];
+    });
+  assert(Math.abs(band[0] - 0x7a) < 4 && Math.abs(band[2] - 0x3d) < 4, 'Chosen colour: ' + band);
+  assert(band[3] > 215 && band[3] < 245, 'A little transparent: ' + band);
+  await tv.screenshot({ path: 'work/exam-tv-design.png' });
+  await page.getByRole('navigation').getByRole('button', { name: 'اليوم' }).first().click();
+  await page.locator('#exam-names').waitFor();
+  step('designing the board');
 
   // Daily staff keep the board up to date, but do not choose the mode. On a phone, too.
   const phone = await open({
@@ -317,7 +366,7 @@ try {
   await row(tv, 3).getByText('١٧').waitFor({ timeout: 40000 });
   assert(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   const small = await phone
-    .locator('#exam-day, #exam-halls')
+    .locator('#exam-day, #exam-names, #exam-halls')
     .locator('button, input, textarea')
     .evaluateAll((all) =>
       all
@@ -327,7 +376,53 @@ try {
     );
   assert.deepEqual(small, [], '44px touch targets');
   await phone.screenshot({ path: 'work/exam-phone.png', fullPage: true });
+  assert.equal(await phone.getByRole('button', { name: /^تصميم اللوحة/ }).count(), 0);
   step('daily staff on a phone');
+
+  // Simple mode edits the names on the board and nothing else.
+  await phone.goto(base + '/simple', { waitUntil: 'domcontentloaded' });
+  await phone.locator('#sm-exam').waitFor();
+  assert.equal(await nameOf(phone, 1).inputValue(), 'معمل الحاسب');
+  assert.equal(await phone.locator('#sm-photo, #sm-text, #sm-sound, .sm-views').count(), 0);
+  assert.equal(await phone.locator('.sm-main :is([type="color"], [type="range"])').count(), 0);
+  await nameOf(phone, 2).fill('المسرح');
+  await subjectOf(phone, 2).fill('الأحياء');
+  const amount = phone.getByRole('group', { name: 'عدد اللجان' });
+  await amount.getByRole('button', { name: 'لجنة أقل' }).tap();
+  assert.equal(await subjectOf(phone, 4).count(), 0);
+  await amount.getByRole('button', { name: 'لجنة أخرى' }).tap();
+  assert.equal(await subjectOf(phone, 4).inputValue(), 'الأحياء', '«+» brings it back');
+  assert.match(await row(tv, 2).textContent(), /الرياضيات/, 'Still a draft');
+  assert(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await phone.screenshot({ path: 'work/exam-simple-phone.png', fullPage: true });
+  await publishButton(phone).tap();
+  await row(tv, 2).getByText('الأحياء').waitFor({ timeout: 40000 });
+  assert.match(await row(tv, 2).textContent(), /المسرح/);
+  assert.match(await row(tv, 2).locator('.ex-count').textContent(), /الحضور٢٠الغياب٠/);
+  assert.equal(await tv.locator('.ex-back[data-kind="aurora"]').count(), 1, 'The design stays');
+  step('names in simple mode');
+
+  // A later morning starts from the last board's halls. Nothing old can be published by mistake.
+  const morning = await open({}, day(2) + 'T06:30:00+03:00');
+  await signIn(morning, owner.login);
+  await morning.goto(base + '/simple', { waitUntil: 'domcontentloaded' });
+  await morning.locator('#sm-exam-day').waitFor();
+  assert(await publishButton(morning).isDisabled(), 'Not an old board');
+  await morning.getByRole('button', { name: 'ابدأ لوحة اليوم' }).click();
+  assert.equal(await nameOf(morning, 1).inputValue(), 'معمل الحاسب');
+  assert.equal(await subjectOf(morning, 2).inputValue(), '');
+  assert(await publishButton(morning).isDisabled(), 'Not without a subject');
+  await subjectOf(morning, 1).fill('الكيمياء');
+  await morning.getByRole('button', { name: '«الكيمياء» لكل اللجان' }).click();
+  assert.equal(await subjectOf(morning, 4).inputValue(), 'الكيمياء');
+  assert(await publishButton(morning).isEnabled());
+  // Another view and back: the board is still there.
+  await morning.getByRole('button', { name: 'صورة ونص', exact: true }).click();
+  await morning.locator('#sm-photo').waitFor();
+  await morning.getByRole('button', { name: 'الاختبارات', exact: true }).click();
+  assert.equal(await subjectOf(morning, 4).inputValue(), 'الكيمياء');
+  await morning.screenshot({ path: 'work/exam-simple.png', fullPage: true });
+  step('a new day in simple mode');
 
   assert.deepEqual(errors, []);
   console.log('Exam mode browser checks passed.');

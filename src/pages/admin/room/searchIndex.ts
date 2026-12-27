@@ -16,6 +16,7 @@ const today = 'اليوم';
 const screen = 'الشاشة';
 const daily = 'التصميم · تصميم اليومي';
 const loop = 'التصميم · الخلفية والساعة';
+const exams = 'التصميم · الاختبارات';
 
 /** Settings that live inside pages. `section` names the panel a deep editor should open. */
 export const places: Place[] = [
@@ -197,6 +198,38 @@ export const places: Place[] = [
     words: 'تكبير تصغير',
     tab: 'خلفية الحصص',
     section: 'أحجام عناصر الشاشة',
+    admin: true,
+  },
+  {
+    title: 'ألوان لوحة الاختبارات',
+    where: exams,
+    words: 'لون الوان اختبار لجان',
+    tab: 'تصميم الاختبارات',
+    anchor: 'exam-colors',
+    admin: true,
+  },
+  {
+    title: 'شفافية لوحة الاختبارات',
+    where: exams,
+    words: 'شفاف زجاجي بطاقات صفوف اختبار',
+    tab: 'تصميم الاختبارات',
+    anchor: 'exam-clear',
+    admin: true,
+  },
+  {
+    title: 'خلفية الاختبارات المتحركة',
+    where: exams,
+    words: 'حركة امواج انيميشن صورة خلفية اختبار',
+    tab: 'تصميم الاختبارات',
+    anchor: 'exam-backdrop',
+    admin: true,
+  },
+  {
+    title: 'شكل مؤقت الاختبار وحجمه',
+    where: exams,
+    words: 'موقت عداد وقت دائرة ثواني تكبير',
+    tab: 'تصميم الاختبارات',
+    anchor: 'exam-timer',
     admin: true,
   },
   {

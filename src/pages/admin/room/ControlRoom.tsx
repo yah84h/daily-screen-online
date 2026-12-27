@@ -33,7 +33,7 @@ import { SIMPLE_PATH } from '@/lib/simpleMode';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { GuidedTour } from '../GuidedTour';
 import { PageHelp } from '../PageHelp';
-import { navigation, workspaceHeads } from '../navigation';
+import { designCanvases, navigation, workspaceHeads } from '../navigation';
 import { markTour, tourSeen, tourSteps, type TourStatus } from '../onboarding';
 import { useAdmin, type Tab } from '../store';
 import { RoomContext, type Question, type Room } from './context';
@@ -61,7 +61,7 @@ const Welcome = lazy(() => import('../guide/Welcome').then((m) => ({ default: m.
 const loadFinder = () => import('./Finder');
 const Finder = lazy(() => loadFinder().then((m) => ({ default: m.Finder })));
 
-const designTabs: Tab[] = ['طريقة العرض', 'القوالب', 'خلفية الحصص', 'المناسبات'];
+const designTabs: Tab[] = designCanvases.map((canvas) => canvas.tab);
 
 /** Page styles, by what the page is. Pages with a stage put the TV beside their tools. */
 const layoutOf = (tab: Tab) =>

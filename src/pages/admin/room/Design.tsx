@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Timer } from 'lucide-react';
 import { Screen } from '@/components/Screen';
 import { CustomDaysEditor } from '../CustomDaysEditor';
@@ -8,19 +9,35 @@ import { TemplateTab } from '../TemplateTab';
 import { useAdmin } from '../store';
 import { FoldCard, Switch } from './Card';
 import { DesignDock } from './DesignDock';
+import { ExamDesign } from './ExamDesign';
 import { ModeChooser } from './Modes';
 import { TvFrame } from './Tv';
 import { Stage } from './Stage';
 
 /**
- * «التصميم»: what the screen shows, and the look of each design. Switching between the four only
+ * «التصميم»: what the screen shows, and the look of each design. Switching between them only
  * changes what you are editing here: the draft design is shared in the store and survives it.
  */
 export function Design() {
   const { tab, setTab, data } = useAdmin();
+  const canvases = useRef<HTMLDivElement>(null);
+  // Phones scroll this row sideways: keep the open design's button in sight.
+  useEffect(() => {
+    const row = canvases.current;
+    const open = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!row || !open) return;
+    const frame = row.getBoundingClientRect();
+    const button = open.getBoundingClientRect();
+    row.scrollLeft += button.left + button.width / 2 - (frame.left + frame.width / 2);
+  }, [tab]);
   return (
     <div className="cr-design">
-      <div className="cr-segments cr-canvases" role="group" aria-label="لوحة التصميم">
+      <div
+        ref={canvases}
+        className="cr-segments cr-canvases"
+        role="group"
+        aria-label="لوحة التصميم"
+      >
         {designCanvases.map((item) => (
           <button
             key={item.tab}
@@ -35,6 +52,7 @@ export function Design() {
       {tab === 'طريقة العرض' && <Modes />}
       {tab === 'القوالب' && <TemplateTab />}
       {tab === 'خلفية الحصص' && <LoopTab />}
+      {tab === 'تصميم الاختبارات' && <ExamDesign />}
       {tab === 'المناسبات' && data && <CustomDaysEditor key={data.screen.id} />}
     </div>
   );

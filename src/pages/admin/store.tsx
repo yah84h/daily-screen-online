@@ -26,6 +26,7 @@ export type Tab =
   | 'السجل'
   | 'خلفية الحصص'
   | 'المناسبات'
+  | 'تصميم الاختبارات'
   | 'المزيد';
 export type Modal =
   | ''
@@ -47,6 +48,7 @@ export type UploadTarget =
   | 'backgroundImage'
   | 'schoolLogo'
   | 'examLogo'
+  | 'examBackground'
   | `studentPhoto:${string}`;
 
 type Store = {
@@ -335,7 +337,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       const t = target.current;
       const url = await (t === 'fullMedia' || t === 'image' ? uploadMedia : uploadImage)(
         file,
-        t === 'backgroundImage'
+        t === 'backgroundImage' || t === 'examBackground'
           ? 'backgrounds'
           : ['schoolLogo', 'logo', 'examLogo'].includes(t)
             ? 'logos'
@@ -353,6 +355,11 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         setDirty(true);
       } else if (t === 'schoolLogoTemplate') setTemplate((tp) => ({ ...tp, schoolLogo: url }));
       else if (t === 'backgroundImage') setTemplate((tp) => ({ ...tp, backgroundImage: url }));
+      else if (t === 'examBackground')
+        setTemplate((tp) => ({
+          ...tp,
+          examLook: { ...tp.examLook, image: url, backdrop: 'image' },
+        }));
       else if (t === 'examLogo') {
         setContentState((c) => (c.exam ? { ...c, exam: { ...c.exam, logo: url } } : c));
         contentDirtyRef.current = true;
@@ -377,7 +384,9 @@ export function AdminProvider({ children }: { children: ReactNode }) {
           ? 'صورة الطالب جاهزة. احفظ إعدادات الخلفية لتطبيقها.'
           : t === 'schoolLogo'
             ? 'تم حفظ الشعار.'
-            : 'الصورة جاهزة. اضغط «نشر على الشاشة» لعرضها على التلفزيون.',
+            : t === 'examBackground'
+              ? 'الصورة جاهزة. احفظ تصميم الاختبارات لتظهر على التلفاز.'
+              : 'الصورة جاهزة. اضغط «نشر على الشاشة» لعرضها على التلفزيون.',
       );
     } catch (e) {
       notify((e as Error).message || 'تعذّر الرفع.');
