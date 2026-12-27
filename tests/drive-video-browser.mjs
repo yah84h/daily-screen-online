@@ -4,6 +4,7 @@ import { mkdtemp, cp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
+import { guideSeen } from './guide-seen.mjs';
 const folder = await mkdtemp(join(tmpdir(), 'drive-video-test-')),
   port = 30000 + Math.floor(Math.random() * 20000),
   base = 'http://127.0.0.1:' + port;
@@ -46,6 +47,7 @@ try {
   });
   const context = await browser.newContext({ serviceWorkers: 'block' }),
     errors = [];
+  await guideSeen(context);
   context.on('page', (p) => p.on('pageerror', (e) => errors.push(e.message)));
   if (!live) {
     const fixture = await readFile('tests/fixtures/drive-test.webm');

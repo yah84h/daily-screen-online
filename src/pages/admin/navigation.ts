@@ -20,12 +20,12 @@ import type { Tab } from './store';
  * plus «المزيد» for plainly grouped, less frequent tasks.
  */
 export const navigation = [
-  { label: 'اليوم', tour: 'nav-today', icon: House, tabs: ['الرئيسية'] },
-  { label: 'العروض', tour: 'nav-presentations', icon: Presentation, tabs: ['العروض'] },
-  { label: 'الشاشة', tour: 'nav-screen', icon: Radio, tabs: ['التحكم'] },
+  { label: 'اليوم', icon: House, tabs: ['الرئيسية'] },
+  { label: 'العروض', icon: Presentation, tabs: ['العروض'] },
+  { label: 'الشاشة', icon: Radio, tabs: ['التحكم'] },
   {
     label: 'التصميم',
-    tour: 'nav-design',
+
     icon: Palette,
     // One workspace; each id opens it on the matching canvas (old deep links keep working).
     tabs: ['طريقة العرض', 'القوالب', 'خلفية الحصص', 'المناسبات'],
@@ -33,14 +33,12 @@ export const navigation = [
   },
   {
     label: 'المزيد',
-    tour: 'nav-more',
+
     icon: LayoutGrid,
     tabs: ['المزيد', 'المساعد', 'الجدولة', 'السجل', 'الشاشات'],
   },
 ] satisfies {
   label: string;
-  /** data-tour hook the guided tour uses to highlight this destination. */
-  tour: string;
   icon: typeof House;
   tabs: Tab[];
   admin?: boolean;
@@ -58,7 +56,6 @@ export type MoreItem = {
   anchor?: string;
   admin?: boolean;
   news?: boolean;
-  badge?: 'schedule';
 };
 
 /** «المزيد», grouped by task. Each group has a plain heading; nothing is a tab row. */
@@ -72,7 +69,6 @@ export const moreGroups: { title: string; items: MoreItem[] }[] = [
         icon: CalendarDays,
         title: 'المواعيد القادمة',
         hint: 'محتوى مجدول يُنشر منتصف الليل بتوقيت الرياض',
-        badge: 'schedule',
       },
       {
         key: 'history',
@@ -136,24 +132,30 @@ export const moreGroups: { title: string; items: MoreItem[] }[] = [
   },
 ];
 
-/** Workspace header: one line of purpose, never a hero. [title, purpose] */
+/** Page header: a title and one line of purpose, never a hero. [title, purpose] */
+const design: [string, string] = ['التصميم', 'نوع العرض، وشكل كل شاشة: ألوانها وخطوطها وتوزيعها.'];
+const publishing: [string, string] = [
+  'النشر والسجل',
+  'ما سيظهر في الأيام القادمة، وما ظهر سابقًا.',
+];
 export const workspaceHeads: Record<Tab, [string, string]> = {
-  الرئيسية: ['اليوم', 'جهّز المسودة وراجعها، ثم انشرها على الشاشة المحددة.'],
-  العروض: ['العروض', 'جهّز ملفات العرض على التلفاز، ثم قدّمها من جوالك.'],
-  التحكم: ['الشاشة', 'ما يعرضه التلفاز الآن، التشغيل والصوت، والأجهزة المرتبطة.'],
-  'طريقة العرض': ['التصميم', 'نوع العرض، ثم تصميم كل لوحة لهذه الشاشة.'],
-  القوالب: ['التصميم', 'نوع العرض، ثم تصميم كل لوحة لهذه الشاشة.'],
-  'خلفية الحصص': ['التصميم', 'نوع العرض، ثم تصميم كل لوحة لهذه الشاشة.'],
-  المناسبات: ['التصميم', 'نوع العرض، ثم تصميم كل لوحة لهذه الشاشة.'],
-  المزيد: ['المزيد', 'النشر، الأجهزة والإعدادات، الأخبار والمساعدة.'],
-  الجدولة: ['النشر والسجل', 'المواعيد القادمة، وما نُشر سابقًا لاستعادته كمسودة.'],
-  السجل: ['النشر والسجل', 'المواعيد القادمة، وما نُشر سابقًا لاستعادته كمسودة.'],
-  الشاشات: ['الشاشات والإعدادات', 'الشاشات وهوية المدرسة والتخزين.'],
+  الرئيسية: ['اليوم', 'اكتب، راجع المسودة على الشاشة الكبيرة، ثم انشر.'],
+  العروض: ['العروض', 'للفعاليات والإذاعة: جهّز الملفات على التلفاز، ثم قدّم من جوالك.'],
+  التحكم: ['الشاشة', 'التلفاز الحقيقي بين يديك: الصوت والتشغيل والأجهزة.'],
+  'طريقة العرض': design,
+  القوالب: design,
+  'خلفية الحصص': design,
+  المناسبات: design,
+  المزيد: ['المزيد', 'المواعيد والسجل، والأجهزة والإعدادات.'],
+  الجدولة: publishing,
+  السجل: publishing,
+  الشاشات: ['الشاشات والإعدادات', 'شاشات المدرسة وهويتها والتخزين.'],
   المساعد: ['المساعد الذكي', 'اطلب تعديلًا بكلماتك.'],
 };
 
-/** Design canvases; each maps to the tab id that opens it. */
+/** Design's four parts; each maps to the tab id that opens it. */
 export const designCanvases = [
+  { tab: 'طريقة العرض', label: 'نوع العرض' },
   { tab: 'القوالب', label: 'تصميم اليومي' },
   { tab: 'خلفية الحصص', label: 'الخلفية والساعة' },
   { tab: 'المناسبات', label: 'المناسبات' },

@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
+import { Move, RotateCcw } from 'lucide-react';
 import { Screen } from '@/components/Screen';
 import {
   loopElements,
@@ -7,6 +8,7 @@ import {
   type LoopElement,
   type LoopPosition,
 } from '@/lib/loopPositions';
+import { loopAppearance } from '@/lib/loopAppearance';
 import { useAdmin } from './store';
 import type { LoopHtml, LoopText } from '@/lib/types';
 export function LoopCanvas() {
@@ -202,116 +204,128 @@ export function LoopCanvas() {
     ));
   return (
     <>
-      <div className="loop-canvas-viewport preview-card">
-        <div
-          style={{ width: (editing ? zoom * 100 : 100) + '%' }}
-          ref={root}
-          className={'loop-canvas' + (editing ? ' editing' : '')}
-        >
-          <Screen
-            content={content}
-            template={{ ...template, displayMode: 'loop', rotation: undefined }}
-            school={data?.school}
-          />
-          {editing && (
-            <div className="loop-canvas-overlay">
-              {htmlBoxes}
-              {textBoxes}
-              {(Object.keys(loopElements) as LoopElement[]).map((key) => {
-                const p = template.loopPositions?.[key];
-                if (!p || !root.current?.querySelector(loopSelectors[key])) return null;
-                return (
-                  <div
-                    key={key}
-                    onClick={() => setSelected(key)}
-                    tabIndex={0}
-                    role="group"
-                    aria-label={loopElements[key]}
-                    onKeyDown={(e) => {
-                      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key))
-                        return;
-                      e.preventDefault();
-                      update(key, {
-                        ...p,
-                        x: p.x + (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0),
-                        y: p.y + (e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0),
-                      });
-                    }}
-                    className={'loop-edit-box' + (selected === key ? ' selected' : '')}
-                    style={{ left: p.x + '%', top: p.y + '%', width: p.w + '%', height: p.h + '%' }}
-                    onPointerDown={(e) => {
-                      if (e.button !== 0) return;
-                      e.preventDefault();
-                      setSelected(key);
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                      const bounds = root.current!.getBoundingClientRect();
-                      drag.current = {
-                        key,
-                        mode: (e.target as HTMLElement).dataset.resize ? 'resize' : 'move',
-                        x: e.clientX,
-                        y: e.clientY,
-                        rect: p,
-                        width: bounds.width,
-                        height: bounds.height,
-                      };
-                    }}
-                    onPointerMove={(e) => {
-                      const d = drag.current;
-                      if (!d || d.key !== key) return;
-                      const dx = ((e.clientX - d.x) / d.width) * 100;
-                      const dy = ((e.clientY - d.y) / d.height) * 100;
-                      update(
-                        key,
-                        d.mode === 'move'
-                          ? { ...d.rect, x: d.rect.x + dx, y: d.rect.y + dy }
-                          : { ...d.rect, w: d.rect.w + dx, h: d.rect.h + dy },
-                      );
-                    }}
-                    onPointerUp={() => {
-                      drag.current = null;
-                    }}
-                    onPointerCancel={() => {
-                      drag.current = null;
-                    }}
-                  >
-                    <span>{loopElements[key]}</span>
-                    <span
-                      className="loop-resize-handle"
-                      data-resize="true"
-                      role="separator"
-                      aria-label={'تغيير حجم ' + loopElements[key]}
+      <div
+        className="cr-tv"
+        style={{ '--cr-glow': loopAppearance(template.loopAppearance).background } as CSSProperties}
+      >
+        <div className="cr-tv-glass loop-canvas-viewport">
+          <div
+            style={{ width: (editing ? zoom * 100 : 100) + '%' }}
+            ref={root}
+            className={'loop-canvas' + (editing ? ' editing' : '')}
+          >
+            <Screen
+              content={content}
+              template={{ ...template, displayMode: 'loop', rotation: undefined }}
+              school={data?.school}
+            />
+            {editing && (
+              <div className="loop-canvas-overlay">
+                {htmlBoxes}
+                {textBoxes}
+                {(Object.keys(loopElements) as LoopElement[]).map((key) => {
+                  const p = template.loopPositions?.[key];
+                  if (!p || !root.current?.querySelector(loopSelectors[key])) return null;
+                  return (
+                    <div
+                      key={key}
+                      onClick={() => setSelected(key)}
+                      tabIndex={0}
+                      role="group"
+                      aria-label={loopElements[key]}
+                      onKeyDown={(e) => {
+                        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key))
+                          return;
+                        e.preventDefault();
+                        update(key, {
+                          ...p,
+                          x: p.x + (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0),
+                          y: p.y + (e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0),
+                        });
+                      }}
+                      className={'loop-edit-box' + (selected === key ? ' selected' : '')}
+                      style={{
+                        left: p.x + '%',
+                        top: p.y + '%',
+                        width: p.w + '%',
+                        height: p.h + '%',
+                      }}
+                      onPointerDown={(e) => {
+                        if (e.button !== 0) return;
+                        e.preventDefault();
+                        setSelected(key);
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        const bounds = root.current!.getBoundingClientRect();
+                        drag.current = {
+                          key,
+                          mode: (e.target as HTMLElement).dataset.resize ? 'resize' : 'move',
+                          x: e.clientX,
+                          y: e.clientY,
+                          rect: p,
+                          width: bounds.width,
+                          height: bounds.height,
+                        };
+                      }}
+                      onPointerMove={(e) => {
+                        const d = drag.current;
+                        if (!d || d.key !== key) return;
+                        const dx = ((e.clientX - d.x) / d.width) * 100;
+                        const dy = ((e.clientY - d.y) / d.height) * 100;
+                        update(
+                          key,
+                          d.mode === 'move'
+                            ? { ...d.rect, x: d.rect.x + dx, y: d.rect.y + dy }
+                            : { ...d.rect, w: d.rect.w + dx, h: d.rect.h + dy },
+                        );
+                      }}
+                      onPointerUp={() => {
+                        drag.current = null;
+                      }}
+                      onPointerCancel={() => {
+                        drag.current = null;
+                      }}
                     >
-                      ↘
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                      <span>{loopElements[key]}</span>
+                      <span
+                        className="loop-resize-handle"
+                        data-resize="true"
+                        role="separator"
+                        aria-label={'تغيير حجم ' + loopElements[key]}
+                      >
+                        ↘
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </div>
-      <h3 className="loop-move-heading">تحريك العناصر وتغيير أحجامها</h3>
-      <p className="field-hint">
-        الساعة، لوحة التميز، العنوان والشعارات وشريط الأخبار. اختر عنصرًا ثم حرّكه أو غيّر حجمه.
-      </p>
-      <div className="button-row loop-preview-actions">
+      <div className="cr-canvas-tools">
         <button
           type="button"
-          className="button white"
+          className="cr-btn"
+          aria-pressed={editing}
           onClick={() => (editing ? setEditing(false) : begin())}
         >
+          <Move size={17} aria-hidden="true" />
           {editing ? 'إنهاء التحريك' : 'تحريك وتكبير باللمس'}
         </button>
         <button
           type="button"
-          className="button white"
+          className="cr-btn"
           onClick={() => {
             setEditing(false);
             setTemplate((t) => ({ ...t, loopPositions: undefined }));
           }}
         >
-          استعادة توزيع العناصر
+          <RotateCcw size={17} aria-hidden="true" />
+          استعادة التوزيع
         </button>
+        <small>
+          {editing ? 'اسحب أي عنصر، أو اسحب زاويته لتغيير حجمه.' : 'حرّك الساعة واللوحة والشعارات.'}
+        </small>
       </div>
       {editing && (
         <div className="loop-position-controls">

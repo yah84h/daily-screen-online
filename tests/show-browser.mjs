@@ -4,6 +4,7 @@ import { mkdtemp, cp, rm, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
+import { guideSeen } from './guide-seen.mjs';
 // Presenting mode end to end: phone → TV files (WebRTC), link download on the TV,
 // readiness gating, remote control, persistence on the TV, and nothing uploaded to the server.
 const folder = await mkdtemp(join(tmpdir(), 'show-mode-')),
@@ -42,11 +43,13 @@ try {
   });
   const errors = [];
   const tvContext = await browser.newContext({ serviceWorkers: 'block' });
+  await guideSeen(tvContext);
   const phoneContext = await browser.newContext({
     serviceWorkers: 'block',
     viewport: { width: 390, height: 844 },
     hasTouch: true,
   });
+  await guideSeen(phoneContext);
   for (const context of [tvContext, phoneContext])
     context.on('page', (page) => page.on('pageerror', (error) => errors.push(error.message)));
   const png = Buffer.from(

@@ -1,5 +1,7 @@
 # Control space rebuild — "Operate"
 
+> Replaced by [the control room](CONTROL-ROOM.md). Kept as a record of the previous layout.
+
 Branch `feat/control-space-rebuild`, from `b4d8144`. A new layout for the signed-in admin (`/admin`).
 It is not a repaint: every workspace gets its own composition around one primary task. Handlers,
 store, API calls, permissions, and published TV output stay the same. `docs/FEATURES-AND-CONTROLS.md`

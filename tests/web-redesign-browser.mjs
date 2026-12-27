@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { seedStaff } from './staff-fixture.mjs';
+import { guideSeen } from './guide-seen.mjs';
 
 const arg = (name) => process.argv.find((a) => a.startsWith('--' + name + '='))?.split('=')[1];
 const widths = (arg('widths') || '360,390,1440').split(',').map(Number);
@@ -36,13 +37,13 @@ const server = spawn(process.execPath, [join(folder, 'server.mjs'), '--localhost
 
 // Rendered school content and miniature TV layout depictions keep the school's own palette.
 const DEPICTIONS =
-  '.screen, .screen-rotation, .ds-tv-thumb-screen, .preview-card, .layout-mini, ' +
+  '.screen, .screen-rotation, .cr-tv, .cr-mini, .cr-film, .cr-onair-glass, .cr-hub-tv, .cr-mode-tv, .layout-mini, .color-swatches, ' +
   '.loop-layout-thumbnail, .slide-thumb, .media-thumb, .studio-selected-media, iframe, svg';
 
 /** Text elements whose colour is too close to the background behind them. */
 const lowContrast = (skip) =>
   // eslint-disable-next-line no-undef
-  [...document.querySelectorAll('.ds-app *')]
+  [...document.querySelectorAll('.cr-app *')]
     .filter((el) => {
       if (el.closest(skip)) return false;
       if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return false;
@@ -89,7 +90,7 @@ const lowContrast = (skip) =>
  */
 const wrongSurfaces = ([skip, theme]) =>
   // eslint-disable-next-line no-undef
-  [...document.querySelectorAll('.ds-app *')]
+  [...document.querySelectorAll('.cr-app *')]
     .filter((el) => !el.closest(skip))
     .filter((el) => {
       const box = el.getBoundingClientRect();
@@ -98,9 +99,9 @@ const wrongSurfaces = ([skip, theme]) =>
       if (style.backgroundImage.includes('gradient')) return true;
       const c = (style.backgroundColor.match(/[\d.]+/g) || []).map(Number);
       if (c.length < 3 || (c[3] !== undefined && c[3] < 0.5)) return false;
-      const status = '.ds-notice, .remote-online, .show-status, .danger, [class*="ok"]';
+      const status = '.cr-notice, .cr-live, .show-status, .danger, [class*="ok"]';
       if (Math.max(...c.slice(0, 3)) - Math.min(...c.slice(0, 3)) > 6) return !el.closest(status);
-      const filled = getComputedStyle(document.querySelector('.ds-app'))
+      const filled = getComputedStyle(document.querySelector('.cr-app'))
         .getPropertyValue('--ds-accent')
         .trim();
       const hex =
@@ -137,6 +138,7 @@ try {
       viewport: { width, height: width < 700 ? 844 : 1000 },
       colorScheme: theme,
     });
+    await guideSeen(page.context());
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(base + '/login');
@@ -177,7 +179,7 @@ try {
         problems.push(`${width}px ${theme} ${name}: wrong surfaces ${wrong.join(' | ')}`);
       // Legacy `nav button { width: 100% }` once pushed sibling tabs out of the bar.
       const hiddenTabs = await page.evaluate(() =>
-        [...document.querySelectorAll('.cs-canvas-switch, .cs-inspector-index')].flatMap((bar) => {
+        [...document.querySelectorAll('.cr-segments, .cr-nav')].flatMap((bar) => {
           const outer = bar.getBoundingClientRect();
           return [...bar.querySelectorAll('button')]
             .filter((b) => {
@@ -204,22 +206,21 @@ try {
     };
     await check('today');
     await go('العروض');
-    await page.getByRole('region', { name: 'نوع العرض التقديمي' }).waitFor();
+    await page.getByRole('button', { name: 'تشغيل وضع التقديم' }).waitFor();
     await check('presentations');
     await go('الشاشة');
     await page.getByRole('region', { name: 'التحكم عن بعد بالشاشة' }).waitFor();
     await check('screen');
     await go('التصميم');
-    // One Design workspace: the canvas switch replaces the old Design sub-navigation.
     const design = page.getByRole('group', { name: 'لوحة التصميم' });
     await check('design-modes');
     await design.getByRole('button', { name: 'تصميم اليومي' }).click();
     await check('design-template');
     await design.getByRole('button', { name: 'الخلفية والساعة' }).click();
     await check('design-loop');
-    const canvas = page.locator('.loop-preview-panel .preview-card');
-    const controls = page.locator('.loop-preview-actions');
-    assert.equal(await canvas.locator('.loop-move-heading, .loop-preview-actions').count(), 0);
+    const canvas = page.locator('.cr-stage .cr-tv');
+    const controls = page.locator('.cr-canvas-tools');
+    assert.equal(await canvas.locator('.loop-move-heading, .cr-canvas-tools').count(), 0);
     if (width < 640) {
       const buttons = await controls.getByRole('button').all();
       const [move, reset] = await Promise.all(buttons.map((button) => button.boundingBox()));
@@ -231,7 +232,7 @@ try {
       await buttons[0].click();
     }
     // Hover on the class-screen section index keeps the theme (style.css had a pale blue hover).
-    const sections = page.getByRole('navigation', { name: 'أدوات الخلفية' });
+    const sections = page.getByRole('group', { name: 'أدوات الخلفية' });
     await sections.getByRole('button').nth(2).hover();
     const hoverBg = await sections
       .getByRole('button')
@@ -253,8 +254,8 @@ try {
       await page.getByRole('button', { name: new RegExp(item) }).click();
       await check(name);
       if (name === 'schedule') {
-        await page.getByRole('heading', { name: 'المحتوى القادم' }).waitFor();
-        await page.getByRole('heading', { name: 'التحديثات السابقة' }).waitFor();
+        await page.getByRole('heading', { name: 'المواعيد القادمة' }).waitFor();
+        await page.getByRole('heading', { name: 'ما نُشر سابقًا' }).waitFor();
         await check('history');
       }
     }
@@ -266,7 +267,7 @@ try {
     page.on('request', onRequest);
     await go('المزيد');
     await page.getByRole('button', { name: /المساعد الذكي/ }).click();
-    const soon = page.locator('section.coming-soon[role=status] h2');
+    const soon = page.locator('section.cr-soon[role=status] h2');
     await soon.waitFor();
     assert.equal(await soon.innerText(), '-COMING SOON !-');
     assert.equal(await page.getByLabel('طلبك للمساعد').count(), 0, 'No assistant composer');

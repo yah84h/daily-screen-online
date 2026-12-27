@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { saveTemplate } from '@/lib/api';
 import { defaultTemplate, type Template, type SavedLayout } from '@/lib/types';
+import { useRoom } from './room/context';
 import { useAdmin } from './store';
 
 const dailyKeys = [
@@ -57,6 +58,7 @@ export function SavedLayouts({ mode }: { mode: SavedLayout['mode'] }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const layouts = template.savedLayouts || [];
+  const { ask } = useRoom();
   const own = layouts.filter((item) => item.mode === mode);
   async function persist(next: Template) {
     if (!data || saving || busy) return;
@@ -144,8 +146,15 @@ export function SavedLayouts({ mode }: { mode: SavedLayout['mode'] }) {
             type="button"
             className="button white"
             disabled={saving || busy}
-            onClick={() => {
-              if (confirm('حذف القالب المحفوظ؟'))
+            onClick={async () => {
+              if (
+                await ask({
+                  title: `حذف «${item.name}»؟`,
+                  text: 'يُحذف التوزيع المحفوظ فقط، ويبقى شكل الشاشة الحالي كما هو.',
+                  action: 'حذف',
+                  danger: true,
+                })
+              )
                 void persist({
                   ...template,
                   savedLayouts: layouts.filter((row) => row.id !== item.id),

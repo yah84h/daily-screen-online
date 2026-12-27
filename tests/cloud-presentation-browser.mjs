@@ -3,6 +3,7 @@ import { createServer } from 'vite';
 import { readFile } from 'node:fs/promises';
 import { unzipSync, zipSync, strToU8, strFromU8 } from 'fflate';
 import assert from 'node:assert/strict';
+import { guideSeen } from './guide-seen.mjs';
 const vite = await createServer({ server: { host: '127.0.0.1', port: 0 } });
 await vite.listen();
 const port = vite.httpServer.address().port,
@@ -31,6 +32,7 @@ try {
     errors = [];
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  await guideSeen(page.context());
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route('**/*', async (route) => {
     const request = route.request(),

@@ -52,7 +52,8 @@ type Store = {
   data: api.AdminData | null;
   loadError: string;
   reload: () => Promise<void>;
-  selectScreen: (id: string) => void;
+  /** `sure`: the caller already asked about unsaved edits. */
+  selectScreen: (id: string, sure?: boolean) => void;
   tab: Tab;
   setTab: (t: Tab) => void;
   modal: Modal;
@@ -69,7 +70,8 @@ type Store = {
   templateDirty: boolean;
   saveDesign: () => Promise<boolean>;
   applyDisplayMode: (mode: NonNullable<Template['displayMode']>) => Promise<boolean>;
-  publishScreen: () => Promise<void>;
+  /** Resolves true once the screen has the new content. */
+  publishScreen: () => Promise<boolean>;
   busy: boolean;
   toast: string;
   notify: (m: string) => void;
@@ -174,12 +176,13 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(t);
   }, [reload]);
 
-  const selectScreen = (id: string) => {
+  const selectScreen: Store['selectScreen'] = (id, sure = false) => {
     if (busy) {
       notify('انتظر اكتمال الحفظ أو رفع الصورة.');
       return;
     }
     if (
+      !sure &&
       (dirty || templateDirty) &&
       !confirm('لديك تعديلات غير محفوظة. الانتقال إلى شاشة أخرى سيتجاهلها. متابعة؟')
     )
@@ -258,17 +261,19 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   };
 
   const publishScreen = async () => {
-    if (!data || busy) return;
+    if (!data || busy) return false;
     const designRevision = templateRevision.current;
     const textRevision = contentRevision.current;
-    await run(async () => {
+    const result = await run(async () => {
       await api.publish(data.screen.id, content, template);
       if (designRevision === templateRevision.current) {
         templateDirtyRef.current = false;
         setTemplateDirty(false);
       }
       if (textRevision === contentRevision.current) setDirty(false);
+      return true;
     }, 'تم نشر المحتوى ووضع العرض والإعدادات على الشاشة.');
+    return result === true;
   };
   const saveDesign = async () => {
     if (!data) return false;

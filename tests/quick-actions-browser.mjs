@@ -9,6 +9,7 @@ import { spawn } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { guideSeen } from './guide-seen.mjs';
 
 const folder = await mkdtemp(join(tmpdir(), 'quick-actions-')),
   port = 32000 + Math.floor(Math.random() * 15000),
@@ -147,6 +148,7 @@ try {
   // ---------- Desktop Chromium: pointer open has no ring; keyboard focus still visible ----------
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await guideSeen(context);
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -216,9 +218,12 @@ try {
       'Trigger shows the ring after keyboard use',
     );
     // Programmatically focused page heading (tabindex=-1) has no ring either.
-    await page.locator('[data-tour="nav-presentations"]').click();
+    await page
+      .getByRole('navigation', { name: 'التنقل الرئيسي' })
+      .getByRole('button', { name: 'العروض', exact: true })
+      .click();
     await page.waitForFunction(() => document.activeElement?.tagName === 'H1');
-    assert.doesNotMatch(await style(page.locator('.cs-head h1'), 'box-shadow'), /141/);
+    assert.doesNotMatch(await style(page.locator('.cr-head h1'), 'box-shadow'), /141/);
     assert.deepEqual(errors, []);
     await context.close();
   }
@@ -254,6 +259,7 @@ try {
           viewport,
           ...(viewport.width < 600 ? { isMobile: true, hasTouch: true } : {}),
         });
+        await guideSeen(context);
         await context.route('**/*', (route) => route.abort());
         const page = await context.newPage();
         const errors = [];
@@ -353,6 +359,7 @@ try {
           viewport,
           ...(viewport.width < 600 ? { isMobile: true, hasTouch: true } : {}),
         });
+        await guideSeen(context);
         const page = await context.newPage();
         await signIn(page, owner.login);
         await pointerOpenHasNoRing(page, 'webkit ' + viewport.width);
@@ -371,6 +378,7 @@ try {
       isMobile: true,
       hasTouch: true,
     });
+    await guideSeen(context);
     const page = await context.newPage();
     await signIn(page, owner.login);
     await page.getByRole('button', { name: 'تعرّف على هذه الصفحة', exact: true }).tap();
@@ -458,6 +466,7 @@ try {
       viewport: { width, height: mobile ? 780 : 900 },
       ...(mobile ? { isMobile: true, hasTouch: true } : {}),
     });
+    await guideSeen(context);
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -497,21 +506,21 @@ try {
 
     // An unsaved draft edit in the inline topic widget.
     await page.getByLabel('عنوان اليوم', { exact: true }).fill('تعديل قبل التبديل');
-    await page.locator('.studio-draft-tag.changed').waitFor();
+    await page.locator('.cr-dock.changed').waitFor();
 
     // The persistent target picker keeps the unsaved-draft guard.
     const other = (await query(page, { table: 'screens', action: 'select' })).find(
       (s) => s.id !== first.id,
     );
-    let asked = '';
-    page.once('dialog', (d) => ((asked = d.message()), d.dismiss()));
+    const leave = page.getByRole('alertdialog', { name: 'لديك تعديلات لم تُحفظ' });
     await select.selectOption(other.id);
-    await page.waitForTimeout(300);
-    assert.match(asked, /تعديلات غير محفوظة/, 'Switching with a draft asks first');
+    await leave.waitFor();
+    await leave.getByRole('button', { name: 'إلغاء', exact: true }).click();
+    await leave.waitFor({ state: 'detached' });
     assert.equal(await page.locator('#daily-title').count(), 1, 'Dismissed: same screen');
-    page.once('dialog', (d) => d.accept());
     await select.selectOption(other.id);
-    await page.locator('.ds-widget-choice').waitFor();
+    await leave.getByRole('button', { name: 'تجاهل وانتقل', exact: true }).click();
+    await page.locator('.cr-callout').waitFor();
     assert.equal(await select.inputValue(), other.id, 'Confirmed switch uses the selected target');
     assert.equal(await posts(page), published, 'Nothing published');
 

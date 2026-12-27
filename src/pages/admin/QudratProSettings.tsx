@@ -1,4 +1,5 @@
 import type { RecognitionBoard } from '@/lib/types';
+import { useRoom } from './room/context';
 import { useEffect, useState } from 'react';
 import {
   leaderboardOptions,
@@ -7,6 +8,7 @@ import {
   type QudratSource,
 } from '@/lib/qudratPro';
 function SourceEditor({ onSaved }: { onSaved: () => void }) {
+  const { ask } = useRoom();
   const [status, setStatus] = useState<QudratSource | null>(null);
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
@@ -81,8 +83,16 @@ function SourceEditor({ onSaved }: { onSaved: () => void }) {
             type="button"
             className="button white"
             disabled={busy}
-            onClick={() => {
-              if (confirm('إزالة رابط قدرات برو المحفوظ؟')) void run('clear');
+            onClick={async () => {
+              if (
+                await ask({
+                  title: 'إزالة رابط قدرات برو؟',
+                  text: 'تتوقف النتائج عن التحديث حتى تحفظ رابطًا جديدًا.',
+                  action: 'إزالة الرابط',
+                  danger: true,
+                })
+              )
+                void run('clear');
             }}
           >
             إزالة الرابط

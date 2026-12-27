@@ -4,6 +4,7 @@ import { mkdtemp, cp, rm, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
+import { guideSeen } from './guide-seen.mjs';
 const folder = await mkdtemp(join(tmpdir(), 'remote-media-')),
   port = 32000 + Math.floor(Math.random() * 15000),
   base = 'http://127.0.0.1:' + port;
@@ -109,6 +110,7 @@ try {
     webm = await readFile('tests/fixtures/drive-test.webm');
   async function context() {
     const c = await browser.newContext({ serviceWorkers: 'block' });
+    await guideSeen(c);
     c.on('page', (p) => p.on('pageerror', (error) => errors.push(error.message)));
     await c.route('https://fixture.invalid/**', (route) =>
       route.fulfill({ contentType: 'video/webm', body: webm }),
@@ -161,7 +163,7 @@ try {
     .click();
   assert.equal(
     await phone
-      .locator('.preview-card video')
+      .locator('.cr-stage .screen video')
       .first()
       .evaluate((video) => video.volume),
     1,
@@ -202,12 +204,13 @@ try {
       index,
     before,
   );
-  await phone.getByLabel('إيقاف تنزيلات الشاشة مؤقتًا', { exact: true }).click();
+  await phone.locator('summary').filter({ hasText: 'تنزيل الملفات على التلفاز' }).click();
+  await phone.getByRole('button', { name: 'إيقاف تنزيلات الشاشة مؤقتًا', exact: true }).click();
   let state = await phone.request.post(base + '/local/media-control', {
     data: { screen: original.id, action: 'state' },
   });
   assert((await state.json()).downloadsPaused);
-  await phone.getByLabel('متابعة تنزيلات الشاشة', { exact: true }).click();
+  await phone.getByRole('button', { name: 'متابعة تنزيلات الشاشة', exact: true }).click();
   await phone.getByLabel('تشغيل الشاشة عن بعد', { exact: true }).click();
   await tv.waitForFunction(() => !document.querySelector('.video-playlist video')?.paused);
   // A new publication keeps screen playback preferences without needing another control command.
@@ -234,7 +237,7 @@ try {
   await phone
     .getByRole('combobox', { name: 'الشاشة المحددة', exact: true })
     .selectOption('single-screen');
-  await panel.locator('header p').filter({ hasText: 'Single clip' }).waitFor();
+  await phone.locator('.cr-switch-name').filter({ hasText: 'Single clip' }).waitFor();
   await panel.getByText('الشاشة متصلة', { exact: true }).waitFor();
   assert(
     await panel.getByRole('button', { name: 'التالي في القائمة', exact: true }).isDisabled(),

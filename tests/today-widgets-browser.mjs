@@ -14,6 +14,7 @@ import { spawn } from 'node:child_process';
 import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { guideSeen } from './guide-seen.mjs';
 
 const folder = await mkdtemp(join(tmpdir(), 'today-widgets-')),
   port = 32000 + Math.floor(Math.random() * 15000),
@@ -65,8 +66,8 @@ const PNG = Buffer.from(
 
 const noOverflow = (page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-const modeButton = (page) => page.getByRole('button', { name: 'تغيير نوع العرض' });
-const panel = (page) => page.locator('.cs-today');
+const modeButton = (page) => page.getByRole('button', { name: /^نوع العرض: / });
+const panel = (page) => page.locator('.cr-today');
 const go = (page, name) =>
   page
     .getByRole('navigation', { name: 'التنقل الرئيسي' })
@@ -160,6 +161,7 @@ try {
       viewport: { width, height: mobile ? 780 : 900 },
       ...(mobile ? { isMobile: true, hasTouch: true } : {}),
     });
+    await guideSeen(context);
     await isolate(context);
     const page = await context.newPage();
     const errors = [];
@@ -239,7 +241,7 @@ try {
     let mark = writes.length;
     await press(modeButton(page));
     // In the mode chooser, arrows only move focus: nothing is applied.
-    const modes = panel(page).getByRole('radiogroup', { name: 'نوع العرض' });
+    const modes = page.getByRole('radiogroup', { name: 'نوع العرض' });
     await modes.waitFor();
     assert.match(await modes.getByRole('radio', { checked: true }).innerText(), /^المحتوى اليومي/);
     await modes.getByRole('radio', { checked: true }).focus();
@@ -249,32 +251,31 @@ try {
     assert.deepEqual(writes.slice(mark), [], 'Browsing mode options sends no writes');
     assert.equal(JSON.stringify(await screens(page)), before, 'Screens unchanged');
     assert.equal(await posts(page), published, 'Nothing published');
+    await page.keyboard.press('Escape');
+    await modes.waitFor({ state: 'detached' });
 
     // ---------- Topic and media edit the same draft ----------
     const title = page.getByLabel('عنوان اليوم', { exact: true });
     await title.fill('موضوع الويدجت ' + width);
-    await page.locator('.studio-draft-tag.changed').waitFor();
+    await page.locator('.cr-dock.changed').waitFor();
     const upload = panel(page).getByRole('button', {
       name: /اختر صورة أو فيديو|استبدال الصورة أو الفيديو/,
     });
     await upload.waitFor();
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), upload.click()]);
     await chooser.setFiles({ name: 'widget.png', mimeType: 'image/png', buffer: PNG });
-    await page.getByRole('status').filter({ hasText: 'الصورة جاهزة' }).waitFor();
-    await panel(page).locator('.studio-selected-media').waitFor();
+    await page.locator('.cr-toast').filter({ hasText: 'الصورة جاهزة' }).waitFor();
+    await panel(page).locator('#today-media img').first().waitFor();
     assert.equal(await title.inputValue(), 'موضوع الويدجت ' + width, 'Upload keeps the title');
     assert.equal(await posts(page), published, 'Editing and uploading never publish');
     assert.equal(await select.inputValue(), daily.id, 'Still on the selected screen');
     // The draft preview shows the edit; publishing stays an explicit, separate action.
-    if (!mobile)
-      assert.match(
-        await page.locator('.studio-preview .preview-card').innerText(),
-        new RegExp('موضوع الويدجت ' + width),
-      );
+    assert.match(
+      await page.locator('.cr-stage .cr-tv .screen').innerText(),
+      new RegExp('موضوع الويدجت ' + width),
+    );
     await page.getByRole('button', { name: 'نشر على الشاشة', exact: true }).waitFor();
-    // The main photo is the existing daily draft image, labelled as a draft.
-    assert.match(await panel(page).locator('.ds-main-photo-hint').innerText(), /مسودة/);
-    assert.match(await panel(page).locator('.ds-main-photo-hint').innerText(), /الصورة الرئيسية/);
+    assert.match(await page.locator('.cr-dock').textContent(), /تعديلات غير منشورة/);
 
     // ---------- «صوت الشاشة»: live remote volume, separate from the draft ----------
     const showRow = () =>
@@ -311,7 +312,7 @@ try {
       'Other screen silent',
     );
     await go(page, 'اليوم');
-    await page.locator('.studio-draft-tag.changed').waitFor();
+    await page.locator('.cr-dock.changed').waitFor();
     assert.equal(await select.inputValue(), daily.id, 'Volume: still on the selected screen');
     assert(await noOverflow(page), width + 'px: screen volume control fits');
     await page.screenshot({ path: `work/today-widgets-volume-${width}.png` });
@@ -319,7 +320,7 @@ try {
     // ---------- Saving the draft keeps the photo as a draft: nothing published ----------
     mark = writes.length;
     await press(page.getByRole('button', { name: 'حفظ المسودة', exact: true }));
-    await page.getByRole('status').filter({ hasText: 'تم حفظ المسودة' }).waitFor();
+    await page.locator('.cr-toast').filter({ hasText: 'تم حفظ المسودة' }).waitFor();
     const savedDaily = (await screens(page)).find((s) => s.id === daily.id);
     assert.equal(savedDaily.draft?.title, 'موضوع الويدجت ' + width, 'Draft title saved');
     assert(savedDaily.draft?.image, 'Draft main photo saved');
@@ -334,17 +335,16 @@ try {
     await title.fill('موضوع الويدجت ' + width + ' ٢');
 
     // ---------- Live presentation: draft only, no automatic mode switch ----------
-    page.removeAllListeners('dialog');
-    let asked = '';
-    page.once('dialog', (d) => ((asked = d.message()), d.accept()));
+    const leave = page.getByRole('alertdialog');
     await select.selectOption(show.id);
-    await page.locator('.ds-widget-choice').waitFor();
-    assert.match(asked, /تعديلات غير محفوظة/, 'Leaving an unsaved draft still asks first');
-    page.on('dialog', (d) => {
-      errors.push('Unexpected native dialog: ' + d.message());
-      void d.dismiss();
-    });
-    const choice = () => panel(page).locator('.ds-widget-choice');
+    await leave.waitFor();
+    await leave.getByRole('button', { name: 'إلغاء', exact: true }).click();
+    await leave.waitFor({ state: 'detached' });
+    assert.equal(await select.inputValue(), daily.id, 'Cancel stays on the unsaved draft');
+    await select.selectOption(show.id);
+    await leave.getByRole('button', { name: 'تجاهل وانتقل', exact: true }).click();
+    const choice = () => panel(page).locator('.cr-callout');
+    await choice().waitFor();
     assert.match(await choice().innerText(), /الشاشة تعرض عرضًا تقديميًا الآن/);
     await choice().getByRole('button', { name: 'فتح العروض' }).waitFor();
     assert.equal(await page.locator('#daily-title').count(), 0, 'Draft closed until chosen');
@@ -352,7 +352,7 @@ try {
     // Mode chooser: leaving the presentation asks first; cancel changes nothing.
     mark = writes.length;
     await press(modeButton(page));
-    const showModes = panel(page).getByRole('radiogroup', { name: 'نوع العرض' });
+    const showModes = page.getByRole('radiogroup', { name: 'نوع العرض' });
     await press(showModes.getByRole('radio', { name: /^المحتوى اليومي/ }));
     const confirm = page.getByRole('alertdialog', { name: 'إيقاف العرض التقديمي؟' });
     await confirm.waitFor();
@@ -365,13 +365,15 @@ try {
       'show',
       'Cancel: presentation keeps running',
     );
+    await page.keyboard.press('Escape');
+    await showModes.waitFor({ state: 'detached' });
     await press(choice().getByRole('button', { name: 'تحرير المسودة' }));
-    await page.getByRole('note').filter({ hasText: 'مسودة فقط' }).waitFor();
+    await choice().filter({ hasText: 'مسودة فقط' }).waitFor();
     await title.fill('مسودة أثناء العرض');
     assert.equal(await page.getByRole('button', { name: 'نشر على الشاشة' }).count(), 0);
     assert.equal(await title.inputValue(), 'مسودة أثناء العرض');
     await press(page.getByRole('button', { name: 'حفظ المسودة', exact: true }));
-    await page.getByRole('status').filter({ hasText: 'تم حفظ المسودة' }).waitFor();
+    await page.locator('.cr-toast').filter({ hasText: 'تم حفظ المسودة' }).waitFor();
     let saved = (await screens(page)).find((s) => s.id === show.id);
     assert.equal(saved.draft?.title, 'مسودة أثناء العرض', 'Draft saved');
     assert.equal(saved.template.displayMode, 'show', 'Saving the draft keeps the presentation');
@@ -381,12 +383,10 @@ try {
     // Proceed: only the mode changes (after confirmation). The draft stays, nothing publishes.
     if (!mobile || width === 390) {
       await title.fill('مسودة بعد العرض');
+      await press(modeButton(page));
       await press(showModes.getByRole('radio', { name: /^المحتوى اليومي/ }));
       await confirm.getByRole('button', { name: 'إيقاف العرض والتبديل' }).click();
-      await panel(page)
-        .getByRole('status')
-        .filter({ hasText: 'المطبَّق على الشاشة الآن: «المحتوى اليومي»' })
-        .waitFor();
+      await page.getByRole('button', { name: 'نوع العرض: المحتوى اليومي' }).waitFor();
       saved = (await screens(page)).find((s) => s.id === show.id);
       assert.equal(saved.template.displayMode, 'daily', 'Mode applied after confirmation');
       assert.equal(await posts(page), published, 'Changing the mode never publishes');
@@ -394,9 +394,10 @@ try {
       await page.getByRole('button', { name: 'نشر على الشاشة', exact: true }).waitFor();
     }
     // Back to the daily screen for the next viewport (discard the disposable draft).
-    page.removeAllListeners('dialog');
-    page.once('dialog', (d) => d.accept());
     await select.selectOption(daily.id);
+    // Asks only where the last step left unsaved text.
+    if (!mobile || width === 390)
+      await leave.getByRole('button', { name: 'تجاهل وانتقل', exact: true }).click();
     await page.locator('#daily-title').waitFor();
     assert.deepEqual(errors, []);
     await context.close();
@@ -409,12 +410,13 @@ try {
       isMobile: true,
       hasTouch: true,
     });
+    await guideSeen(context);
     await isolate(context);
     const page = await context.newPage();
     const writes = watchWrites(page);
     await signIn(page, editor.login);
     assert.equal(await modeButton(page).count(), 0, 'No mode chooser');
-    assert.match(await panel(page).innerText(), /يغيّره مسؤول الحساب/);
+    await panel(page).getByTitle('يغيّره مسؤول الحساب').waitFor();
     await panel(page)
       .getByRole('button', { name: /اختر صورة أو فيديو|استبدال الصورة أو الفيديو/ })
       .waitFor();
@@ -434,6 +436,7 @@ try {
       isMobile: true,
       hasTouch: true,
     });
+    await guideSeen(context);
     await isolate(context);
     const page = await context.newPage();
     const errors = [];
@@ -459,13 +462,8 @@ try {
     const showBefore = JSON.stringify((await screens(page)).find((s) => s.id === show.id));
     // Choose slideshow mode directly from Today (applies the mode only).
     await modeButton(page).tap();
-    await panel(page)
-      .getByRole('radio', { name: /^عرض شرائح الصور/ })
-      .tap();
-    await panel(page)
-      .getByRole('status')
-      .filter({ hasText: 'المطبَّق على الشاشة الآن: «عرض شرائح الصور»' })
-      .waitFor();
+    await page.getByRole('radio', { name: /^عرض شرائح الصور/ }).tap();
+    await page.getByRole('button', { name: 'نوع العرض: عرض شرائح الصور' }).waitFor();
     assert.equal(await posts(page), published, 'Choosing slideshow never publishes');
     const chooser = page.waitForEvent('filechooser');
     await panel(page).getByRole('button', { name: 'إضافة صور متعددة' }).tap();
@@ -493,7 +491,7 @@ try {
       /second\.png/,
       'The slideshow order itself changed (no new storage)',
     );
-    await page.locator('.studio-draft-tag.changed').waitFor();
+    await page.locator('.cr-dock.changed').waitFor();
     await page.waitForTimeout(300);
     assert.deepEqual(writes.slice(mark), [], 'Choosing the main photo writes nothing');
     assert.equal(JSON.stringify(await screens(page)), savedBefore, 'Not saved until asked');

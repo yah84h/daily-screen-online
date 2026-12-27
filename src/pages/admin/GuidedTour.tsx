@@ -17,7 +17,7 @@ const findTarget = (name: string) => {
   return r.width > 0 && r.height > 0 ? el : null;
 };
 
-/** Card next to the target: beside it when there is room (desktop rail), else above/below. */
+/** Card next to the target: beside it when there is room, else below or above it. */
 function placeCard(rect: Rect | null, cardHeight: number): Place {
   const vw = document.documentElement.clientWidth;
   const vh = window.innerHeight;
@@ -25,16 +25,17 @@ function placeCard(rect: Rect | null, cardHeight: number): Place {
   if (!rect) return { top: Math.max(MARGIN, (vh - cardHeight) / 2), left: (vw - width) / 2, width };
   const clampLeft = (x: number) => Math.min(Math.max(MARGIN, x), vw - width - MARGIN);
   const clampTop = (y: number) => Math.min(Math.max(MARGIN, y), vh - cardHeight - MARGIN);
-  if (vw >= 1024 && rect.left - PAD - GAP - width >= MARGIN)
-    return {
-      top: clampTop(rect.top + rect.height / 2 - cardHeight / 2),
-      left: rect.left - PAD - GAP - width,
-      width,
-    };
+  if (vw >= 1024 && rect.height > 120) {
+    const top = clampTop(rect.top + Math.min(rect.height / 2, 320) - cardHeight / 2);
+    const leftOf = rect.left - PAD - GAP - width;
+    if (leftOf >= MARGIN) return { top, left: leftOf, width };
+    const rightOf = rect.left + rect.width + PAD + GAP;
+    if (rightOf + width <= vw - MARGIN) return { top, left: rightOf, width };
+  }
   const left = clampLeft(rect.left + rect.width / 2 - width / 2);
-  const below = rect.top + rect.height / 2 < vh / 2;
-  return below
-    ? { top: Math.min(rect.top + rect.height + PAD + GAP, vh - cardHeight - MARGIN), left, width }
+  const belowTop = rect.top + rect.height + PAD + GAP;
+  return belowTop + cardHeight + MARGIN <= vh
+    ? { top: belowTop, left, width }
     : { bottom: Math.min(vh - rect.top + PAD + GAP, vh - cardHeight - MARGIN), left, width };
 }
 
@@ -87,9 +88,16 @@ export function GuidedTour({
   const measure = useCallback(() => {
     const el = step ? findTarget(step.target) : null;
     const r = el?.getBoundingClientRect();
+    const cardHeight = card.current?.offsetHeight || 220;
     const next = r ? { top: r.top, left: r.left, width: r.width, height: r.height } : null;
+    // A target taller than the screen: light its top part and keep room for the card.
+    if (next && document.documentElement.clientWidth < 1024 && next.top < window.innerHeight / 3)
+      next.height = Math.min(
+        next.height,
+        window.innerHeight - next.top - cardHeight - PAD - GAP - MARGIN,
+      );
     setRect(next);
-    setPlace(placeCard(next, card.current?.offsetHeight || 220));
+    setPlace(placeCard(next, cardHeight));
   }, [step]);
 
   // New step: bring the target into view, measure, then move focus to the step title.
@@ -98,8 +106,10 @@ export function GuidedTour({
     const el = findTarget(step.target);
     if (el) {
       const r = el.getBoundingClientRect();
-      if (r.top < 0 || r.bottom > window.innerHeight)
-        el.scrollIntoView({ block: 'center', inline: 'nearest' });
+      const tall = r.height > window.innerHeight * 0.4;
+      if (r.top < 0 || r.bottom > window.innerHeight * (tall ? 0.6 : 1))
+        // `start` respects the page's scroll-margin, so the sticky top bar never covers it.
+        el.scrollIntoView({ block: tall ? 'start' : 'center', inline: 'nearest' });
     }
     measure();
     title.current?.focus({ preventScroll: true });
