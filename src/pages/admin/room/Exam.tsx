@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
   CalendarDays,
+  ChevronLeft,
+  Clock3,
   Copy,
   Minus,
+  Palette,
   PanelTop,
   Plus,
   Trash2,
@@ -16,31 +19,19 @@ import {
   examOf,
   examReady,
   newCommittee,
-  newExamBoard,
   nextExamDay,
   timeRange,
   type ExamBoard,
   type ExamCommittee,
 } from '@/lib/exam';
 import { initialContent, riyadhToday } from '@/lib/types';
+import { useAuth } from '@/lib/auth';
+import { examSubjects, savedExam } from '../examDraft';
 import { useAdmin } from '../store';
 import { Card, FoldCard, Switch } from './Card';
 import { useRoom } from './context';
 import { count, dayNumber, daysFrom, num, shortDate, weekday } from './words';
 
-const subjects = [
-  'الرياضيات',
-  'الفيزياء',
-  'الكيمياء',
-  'الأحياء',
-  'علوم الأرض والفضاء',
-  'اللغة العربية',
-  'اللغة الإنجليزية',
-  'الدراسات الإسلامية',
-  'الدراسات الاجتماعية',
-  'التقنية الرقمية',
-  'التفكير الناقد',
-];
 const minutesWords = ['دقيقة واحدة', 'دقيقتان', 'دقائق', 'دقيقة'] as const;
 
 /** Digits as people type them here, Arabic or Latin. Empty means «not set». */
@@ -50,29 +41,34 @@ const toNumber = (text: string, max: number) => {
   return value ? Math.min(max, Number(value)) : null;
 };
 
-/** Gives the draft a board as soon as the mode needs one, without counting it as an edit. */
-export function useExamDraft(on: boolean) {
-  const { data, content, setContent, dirty } = useAdmin();
-  useEffect(() => {
-    if (!on || !data || examOf(content)) return;
-    const last = [data.current, ...data.history].map((post) => examOf(post?.content)).find(Boolean);
-    const today = riyadhToday();
-    setContent({ ...content, exam: last ? nextExamDay(last, today) : newExamBoard(today) }, dirty);
-  });
-}
-
-/** Today's tools in exam mode: the day, its committees with attendance, header and signature. */
+/** Today's tools in exam mode: the day, committees and subjects, times and attendance, header. */
 export function ExamCards() {
-  const { content, edit } = useAdmin();
+  const { content, edit, setTab } = useAdmin();
+  const { permissions } = useAuth();
+  const [chosen, setChosen] = useState('');
   const board = examOf(content);
   if (!board) return null;
   const change = (patch: Partial<ExamBoard>) => edit('exam', { ...board, ...patch });
   return (
     <>
       <DayCard board={board} />
-      {/* A new day starts from its first committee. */}
-      <CommitteesCard key={board.date} board={board} change={change} />
+      <NamesCard board={board} change={change} onAdd={setChosen} />
+      <CommitteesCard board={board} change={change} chosen={chosen} setChosen={setChosen} />
       <HeaderCard board={board} change={change} />
+      {permissions.admin && (
+        <button
+          type="button"
+          className="cr-card cr-onward"
+          onClick={() => setTab('تصميم الاختبارات')}
+        >
+          <Palette size={19} aria-hidden="true" />
+          <span>
+            <b>تصميم اللوحة</b>
+            <small>الألوان والشفافية والخلفية المتحركة وشكل المؤقت</small>
+          </span>
+          <ChevronLeft size={18} aria-hidden="true" />
+        </button>
+      )}
     </>
   );
 }
@@ -81,11 +77,7 @@ function DayCard({ board }: { board: ExamBoard }) {
   const { data, content, dirty, edit, setContent } = useAdmin();
   const { ask } = useRoom();
   const today = riyadhToday();
-  /** The newest published or scheduled post holding that day's board. */
-  const saved = (date: string) =>
-    [data?.current, ...(data?.schedule || []), ...(data?.history || [])]
-      .filter((post) => examOf(post?.content)?.date === date)
-      .sort((a, b) => b!.created_at.localeCompare(a!.created_at))[0];
+  const saved = (date: string) => savedExam(data, date);
   const open = async (date: string) => {
     if (!date || date === board.date) return;
     const here = JSON.stringify(examOf(saved(board.date)?.content));
@@ -160,31 +152,121 @@ function DayCard({ board }: { board: ExamBoard }) {
   );
 }
 
-function CommitteesCard({
+/** Every committee's own name, which stays, beside the subject of this day only. */
+function NamesCard({
   board,
   change,
+  onAdd,
 }: {
   board: ExamBoard;
   change: (patch: Partial<ExamBoard>) => void;
+  onAdd: (id: string) => void;
+}) {
+  const committees = board.committees;
+  const update = (id: string, patch: Partial<ExamCommittee>) =>
+    change({
+      committees: committees.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    });
+  const add = () => {
+    const next = newCommittee(committees.length + 1, committees.at(-1));
+    change({ committees: [...committees, next] });
+    onAdd(next.id);
+  };
+  const first = committees.find((committee) => committee.subject.trim())?.subject || '';
+  return (
+    <Card
+      id="exam-names"
+      title="اللجان والمواد"
+      icon={UsersRound}
+      tour="editor"
+      aside={
+        <button
+          type="button"
+          className="cr-btn compact"
+          disabled={committees.length >= EXAM_LIMIT}
+          onClick={add}
+        >
+          <Plus size={17} aria-hidden="true" />
+          لجنة
+        </button>
+      }
+    >
+      <p className="cr-note">اسم اللجنة يبقى كل يوم، والمادة تُكتب لكل يوم وحده.</p>
+      {committees.length ? (
+        <div className="cr-names">
+          <div className="cr-names-head" aria-hidden="true">
+            <span>اسم اللجنة</span>
+            <span>مادة {board.date === riyadhToday() ? 'اليوم' : shortDate(board.date)}</span>
+          </div>
+          {committees.map((committee, index) => (
+            <div key={committee.id} role="group" aria-label={`اللجنة ${num(index + 1)}`}>
+              <input
+                aria-label={`اسم اللجنة ${num(index + 1)}`}
+                maxLength={40}
+                value={committee.name}
+                placeholder="مثال: المسرح"
+                onChange={(event) => update(committee.id, { name: event.target.value })}
+              />
+              <input
+                aria-label={`مادة اللجنة ${num(index + 1)}`}
+                list="exam-subjects"
+                maxLength={80}
+                value={committee.subject}
+                placeholder="مثال: الفيزياء"
+                onChange={(event) => update(committee.id, { subject: event.target.value })}
+              />
+            </div>
+          ))}
+          <datalist id="exam-subjects">
+            {examSubjects.map((subject) => (
+              <option key={subject} value={subject} />
+            ))}
+          </datalist>
+        </div>
+      ) : (
+        <p className="cr-note">أضف لجنة لتبدأ لوحة الاختبارات.</p>
+      )}
+      {first && committees.some((committee) => committee.subject !== first) && (
+        <button
+          type="button"
+          className="cr-btn"
+          onClick={() =>
+            change({ committees: committees.map((item) => ({ ...item, subject: first })) })
+          }
+        >
+          <Copy size={17} aria-hidden="true" />«{first}» لكل اللجان
+        </button>
+      )}
+    </Card>
+  );
+}
+
+function CommitteesCard({
+  board,
+  change,
+  chosen,
+  setChosen,
+}: {
+  board: ExamBoard;
+  change: (patch: Partial<ExamBoard>) => void;
+  chosen: string;
+  setChosen: (id: string) => void;
 }) {
   const { ask } = useRoom();
   const { notify } = useAdmin();
-  const [chosen, setChosen] = useState('');
   const committees = board.committees;
   const at = Math.max(
     0,
     committees.findIndex((committee) => committee.id === chosen),
   );
   const current = committees[at];
+  // A new day starts from its first committee.
+  useEffect(() => setChosen(''), [board.date, setChosen]);
+  if (!current) return null;
   const update = (patch: Partial<ExamCommittee>) =>
     change({
       committees: committees.map((item, index) => (index === at ? { ...item, ...patch } : item)),
     });
-  const add = () => {
-    const next = newCommittee(committees.length + 1, committees.at(-1));
-    change({ committees: [...committees, next] });
-    setChosen(next.id);
-  };
   const remove = async () => {
     const { present, absent } = attendance(current);
     if (
@@ -201,59 +283,41 @@ function CommitteesCard({
     setChosen('');
   };
   const copy = () => {
-    const { subject, period, start, minutes } = current;
-    change({
-      committees: committees.map((item) => ({ ...item, subject, period, start, minutes })),
-    });
-    notify('تم نسخ المادة والوقت إلى كل اللجان.');
+    const { period, start, minutes } = current;
+    change({ committees: committees.map((item) => ({ ...item, period, start, minutes })) });
+    notify('تم نسخ الوقت والفترة إلى كل اللجان.');
   };
   return (
-    <Card
-      id="exam-halls"
-      title="اللجان"
-      icon={UsersRound}
-      tour="editor"
-      aside={
-        <button
-          type="button"
-          className="cr-btn compact"
-          disabled={committees.length >= EXAM_LIMIT}
-          onClick={add}
-        >
-          <Plus size={17} aria-hidden="true" />
-          لجنة
-        </button>
-      }
-    >
-      {current ? (
-        <>
-          <div className="cr-halls" role="group" aria-label="اختر اللجنة">
-            {committees.map((committee, index) => {
-              const { absent } = attendance(committee);
-              return (
-                <button
-                  key={committee.id}
-                  type="button"
-                  aria-pressed={index === at}
-                  onClick={() => setChosen(committee.id)}
-                >
-                  <b>{committee.name || num(index + 1)}</b>
-                  <small>{absent === null ? 'لم يُسجَّل' : `غياب ${num(absent)}`}</small>
-                </button>
-              );
-            })}
-          </div>
-          <Committee
-            key={current.id}
-            committee={current}
-            update={update}
-            onCopy={committees.length > 1 ? copy : undefined}
-            onRemove={() => void remove()}
-          />
-        </>
-      ) : (
-        <p className="cr-note">أضف لجنة لتبدأ لوحة الاختبارات.</p>
-      )}
+    <Card id="exam-halls" title="الوقت والحضور" icon={Clock3}>
+      <div
+        className={
+          'cr-halls' + (committees.some(({ name }) => name.trim().length > 3) ? ' named' : '')
+        }
+        role="group"
+        aria-label="اختر اللجنة"
+      >
+        {committees.map((committee, index) => {
+          const { absent } = attendance(committee);
+          return (
+            <button
+              key={committee.id}
+              type="button"
+              aria-pressed={index === at}
+              onClick={() => setChosen(committee.id)}
+            >
+              <b>{committee.name || num(index + 1)}</b>
+              <small>{absent === null ? 'لم يُسجَّل' : `غياب ${num(absent)}`}</small>
+            </button>
+          );
+        })}
+      </div>
+      <Committee
+        key={board.date + current.id}
+        committee={current}
+        update={update}
+        onCopy={committees.length > 1 ? copy : undefined}
+        onRemove={() => void remove()}
+      />
     </Card>
   );
 }
@@ -276,23 +340,6 @@ function Committee({
     update({ absent: value === null ? null : Math.max(named, value) });
   return (
     <div className="cr-hall">
-      <div className="cr-field">
-        <label htmlFor="exam-subject">المادة</label>
-        <input
-          id="exam-subject"
-          className="cr-title-input"
-          list="exam-subjects"
-          maxLength={80}
-          value={committee.subject}
-          placeholder="مثال: الفيزياء"
-          onChange={(event) => update({ subject: event.target.value })}
-        />
-        <datalist id="exam-subjects">
-          {subjects.map((subject) => (
-            <option key={subject} value={subject} />
-          ))}
-        </datalist>
-      </div>
       <div className="cr-pair">
         <label>
           البداية
@@ -327,28 +374,18 @@ function Committee({
           تمديد ٥ دقائق
         </button>
       </div>
-      <div className="cr-pair">
-        <label>
-          الفترة
-          <input
-            maxLength={30}
-            value={committee.period}
-            onChange={(event) => update({ period: event.target.value })}
-          />
-        </label>
-        <label>
-          اسم اللجنة أو رقمها
-          <input
-            maxLength={40}
-            value={committee.name}
-            onChange={(event) => update({ name: event.target.value })}
-          />
-        </label>
-      </div>
+      <label className="cr-line-field">
+        الفترة
+        <input
+          maxLength={30}
+          value={committee.period}
+          onChange={(event) => update({ period: event.target.value })}
+        />
+      </label>
       {onCopy && (
-        <button type="button" className="cr-btn" disabled={!committee.subject} onClick={onCopy}>
+        <button type="button" className="cr-btn" onClick={onCopy}>
           <Copy size={17} aria-hidden="true" />
-          نفس المادة والوقت لكل اللجان
+          نفس الوقت لكل اللجان
         </button>
       )}
 
@@ -466,6 +503,15 @@ function HeaderCard({
             maxLength={30}
             value={board.year}
             onChange={(event) => change({ year: event.target.value })}
+          />
+        </label>
+        <label>
+          الكلمة فوق اسم اللجنة
+          <input
+            maxLength={20}
+            value={board.hallWord}
+            placeholder="بلا كلمة"
+            onChange={(event) => change({ hallWord: event.target.value })}
           />
         </label>
         <label>

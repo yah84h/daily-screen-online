@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Check,
   ChevronDown,
+  ClipboardList,
   Clock,
   Image as ImageIcon,
   ImagePlus,
@@ -29,9 +30,11 @@ import { withDisplayMode } from '@/lib/slideshow';
 import { LeavePresentationConfirm, isPresentationMode, modeName } from '../admin/DisplayModes';
 import { Modals } from '../admin/Modals';
 import { ShowEditor } from '../admin/ShowEditor';
+import { useExamDraft } from '../admin/examDraft';
 import { onlineCount } from '../admin/shell/TargetBar';
 import { useAdmin } from '../admin/store';
 import { useReadyToPublish } from '../admin/studio/PublishBar';
+import { ExamNames, examDayHint } from './ExamNames';
 import { LoopMix, withLoopMix } from './LoopMix';
 import './simple.css';
 
@@ -44,6 +47,7 @@ const views = [
   ['media', 'صورة فقط', ImageIcon],
   ['loop', 'الساعة والحصص', Clock],
   ['show', 'عرض تقديمي', Presentation],
+  ['exam', 'الاختبارات', ClipboardList],
 ] as const;
 type View = (typeof views)[number][0];
 const isView = (mode: string): mode is View => views.some(([id]) => id === mode);
@@ -100,6 +104,9 @@ export default function SimpleMode() {
   const applied = data?.screen.template.displayMode || 'daily';
   const presenting = mode === 'show';
   const editable = isView(mode) && !presenting;
+  const exam = mode === 'exam';
+  useExamDraft(exam);
+  const otherDay = exam ? examDayHint(content, data?.current?.content) : '';
   const changed = dirty || templateDirty;
   const connected = onlineCount(data?.devices) > 0;
   const paired = !!data?.devices.length;
@@ -372,7 +379,7 @@ export default function SimpleMode() {
                   <button
                     type="button"
                     className="sm-publish"
-                    disabled={busy || !ready}
+                    disabled={busy || !ready || !!otherDay}
                     onClick={publish}
                   >
                     <Send size={19} aria-hidden="true" />
@@ -384,9 +391,14 @@ export default function SimpleMode() {
                           ? 'لحظة…'
                           : 'نشر على الشاشة'}
                   </button>
-                  {!ready && (
+                  {(!ready || otherDay) && (
                     <p className="sm-hint">
-                      {full ? 'اختر صورة أولًا.' : 'اكتب الاسم أولًا لتتمكن من النشر.'}
+                      {otherDay ||
+                        (exam
+                          ? 'اكتب مادة لجنة واحدة على الأقل.'
+                          : full
+                            ? 'اختر صورة أولًا.'
+                            : 'اكتب الاسم أولًا لتتمكن من النشر.')}
                     </p>
                   )}
                 </div>
@@ -399,7 +411,8 @@ export default function SimpleMode() {
                   <ShowEditor simple />
                 </section>
               )}
-              {editable && (
+              {exam && <ExamNames admin={permissions.admin} onFullMode={openFullMode} />}
+              {editable && !exam && (
                 <>
                   <section className="sm-card" aria-labelledby="sm-photo">
                     <div className="sm-card-head">

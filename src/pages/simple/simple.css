@@ -345,6 +345,133 @@
   border-radius: 22px;
 }
 
+/* An odd last view fills its row. */
+.sm-views button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  min-height: 76px;
+}
+
+/* Exam board: a committee's own name beside its subject */
+.sm-count {
+  display: flex;
+  align-items: center;
+  margin-block: -6px;
+}
+.sm-count b {
+  min-width: 28px;
+  font-size: 18px;
+  text-align: center;
+}
+.sm-count .sm-round {
+  color: var(--ds-text);
+}
+.sm-names {
+  display: grid;
+  gap: 8px;
+}
+.sm-names > div {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 8px;
+}
+.sm-names-head {
+  color: var(--ds-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.sm-names-head span {
+  padding-inline-start: 4px;
+}
+.sm-app .sm-names input {
+  width: 100%;
+  min-width: 0;
+  min-height: 54px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--ds-surface-2);
+  color: var(--ds-text);
+  font-size: 17px;
+  font-weight: 600;
+}
+.sm-app .sm-names input:first-child {
+  font-weight: 800;
+}
+.sm-app .sm-names input:focus {
+  outline: none;
+  border-radius: 18px;
+  box-shadow: var(--ds-focus);
+}
+/* Phones: the hall's name needs as much room as the subject. */
+@media (max-width: 599px) {
+  .sm-names > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sm-app .sm-names input {
+    padding-inline: 12px;
+    font-size: 16px;
+  }
+}
+.sm-same {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 6px 16px;
+  border-radius: 99px;
+  background: var(--ds-surface-2);
+  font-size: 15px;
+  font-weight: 700;
+}
+.sm-same svg,
+.sm-more svg {
+  flex: none;
+}
+.sm-same span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sm-same:hover:not(:disabled) {
+  background: var(--ds-surface-3);
+}
+.sm-app .sm-same:focus-visible {
+  border-radius: 99px;
+}
+.sm-exam-old {
+  margin-bottom: 14px !important;
+  color: var(--ds-muted);
+}
+.sm-exam-old b {
+  display: block;
+  color: var(--ds-text);
+  font-size: 18px;
+}
+.sm-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  text-align: start;
+}
+.sm-more b {
+  display: block;
+}
+.sm-more small {
+  color: var(--ds-muted);
+  font-size: 14px;
+}
+.sm-more:hover {
+  background: var(--ds-surface-2);
+}
+.sm-app .sm-more:focus-visible {
+  border-radius: 30px;
+}
+
 /* Clock and classes: what shows, and where */
 .sm-mix {
   margin-top: 18px;

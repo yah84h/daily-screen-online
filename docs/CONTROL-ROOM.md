@@ -34,14 +34,27 @@ absent names, under the ministry logo, the day, the date and a second logo.
 - **The board lives in the post** (`content.exam`, built and checked in `src/lib/exam.ts`), so
   drafts, publishing, scheduling and history work as for any message. `template.displayMode` is
   `'exam'`.
+- **Committees and subjects are separate.** A committee's name («معمل الحاسب») stays from one day to
+  the next; its subject is written for each day. The word above the name («لجنة») can be changed
+  or emptied (`hallWord`).
 - **A new day** keeps the committees, times and student numbers, and clears subjects and
   attendance. Scheduling sets the board's date to the scheduled day, because the countdowns
   follow that date.
 - **On the TV** (`components/ExamScreen.tsx`, `exam.css`): up to five committees at once; more take
-  turns, four at a time. The countdown turns red in the last five minutes. The background sound of
-  the last message stays silent.
+  turns, four at a time. The countdown changes colour in the last minutes (five, unless the design
+  says otherwise). The background sound of the last message stays silent.
 - **In the panel** (`room/Exam.tsx`): `daily` staff can edit and publish the board; only an admin
-  chooses the mode. Simple mode shows a preview and does not edit it.
+  chooses the mode and the design.
+- **In simple mode** (`pages/simple/ExamNames.tsx`): names only, meaning the committees, today's
+  subjects, the title and the signature. Times, attendance and colours stay in the panel. A board
+  from an earlier day must be started again first, and one for a coming day is scheduled from the
+  panel, so neither can replace today's by mistake.
+- **The look** is part of the screen's design (`template.examLook`, checked in `lib/examLook.ts`),
+  so it stays every day and reaches the TV when the design is saved. It is edited in «التصميم» ›
+  «الاختبارات» (`room/ExamDesign.tsx`): ready styles, a colour for each part, transparency, a
+  moving background (`components/ExamBackdrop.tsx`) or a picture, the timer's shape, size and
+  warning minutes, the font, and what is shown. An empty colour follows the screen's own colours.
+  Without any `examLook` the board looks as it first did.
 - Until a second logo is uploaded, the school's logo takes its place.
 
 ## First-time guide

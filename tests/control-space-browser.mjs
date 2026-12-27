@@ -256,6 +256,7 @@ try {
       'نوع العرض',
       'تصميم اليومي',
       'الخلفية والساعة',
+      'الاختبارات',
       'المناسبات',
     ]);
     await check('design-mode', 'التصميم');
@@ -265,6 +266,9 @@ try {
     await canvases.getByRole('button', { name: 'الخلفية والساعة', exact: true }).click();
     await page.getByRole('group', { name: 'أدوات الخلفية' }).waitFor();
     await check('design-loop', 'التصميم');
+    await canvases.getByRole('button', { name: 'الاختبارات', exact: true }).click();
+    await page.getByRole('group', { name: 'أنماط جاهزة' }).waitFor();
+    await check('design-exam', 'التصميم');
     await canvases.getByRole('button', { name: 'المناسبات', exact: true }).click();
     await page.getByRole('region', { name: 'تصاميم المناسبات' }).waitFor();
     await check('design-days', 'التصميم');

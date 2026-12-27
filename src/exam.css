@@ -6,11 +6,13 @@
   background: var(--ex-ground);
   color: var(--ex-ink);
   line-height: 1.45;
-  --ex-soft: color-mix(in srgb, var(--ex-ink) 72%, var(--ex-ground));
-  --ex-line: color-mix(in srgb, var(--ex-ink) 18%, var(--ex-ground));
+  --ex-soft: color-mix(in srgb, var(--ex-ink) 76%, var(--ex-under));
+  --ex-line: color-mix(in srgb, var(--ex-ink) 18%, transparent);
+  --ex-head-fill: color-mix(in srgb, var(--ex-ground) var(--ex-head-show), transparent);
 }
 /* A box of its own: cqw on .screen itself would measure whatever surrounds the screen. */
 .ex-board {
+  position: relative;
   display: grid;
   grid-template-rows: 11.5cqw minmax(0, 1fr) 4.6cqw;
   height: 100%;
@@ -29,6 +31,9 @@
   font-size: 1.15cqw;
   font-weight: 600;
 }
+.screen-exam .ex-row span {
+  font-size: calc(1.15cqw * min(1, var(--ex-k) * 1.1));
+}
 
 /* Header: ministry, day, title, date, second logo. */
 .ex-head {
@@ -37,6 +42,7 @@
   align-items: center;
   gap: 1cqw;
   padding: 0 2.2cqw;
+  background: var(--ex-head-fill);
 }
 .ex-logo {
   display: flex;
@@ -52,7 +58,7 @@
   object-fit: contain;
 }
 /* Logos are drawn for white paper. */
-.screen-exam[data-ground='dark'] .ex-logo img {
+.screen-exam[data-paper] .ex-logo img {
   padding: 0.7cqw 1cqw;
   border-radius: 1cqw;
   background: #fff;
@@ -99,17 +105,14 @@
 .ex-row {
   position: relative;
   display: grid;
-  --ex-t: min(var(--ex-k), 1.25);
-  grid-template-columns: 21cqw calc(16cqw * var(--ex-t)) calc(12.5cqw * var(--ex-t)) minmax(0, 1fr);
+  grid-template-columns: var(--ex-columns);
   /* Labels share one line; the group is centred in whatever height the row has. */
   align-content: center;
   align-items: start;
   column-gap: 1.5cqw;
   min-height: 0;
-  padding: 0 12cqw 0.42cqw 2.2cqw;
-}
-.ex-row.plain {
-  grid-template-columns: minmax(0, 1fr) 24cqw 22cqw;
+  padding: 0 calc(var(--ex-band) + 1.5cqw) 0.42cqw 2.2cqw;
+  background: color-mix(in srgb, var(--ex-row-fill) var(--ex-row-show), transparent);
 }
 .ex-row > div {
   min-width: 0;
@@ -118,15 +121,15 @@
   position: absolute;
   inset: 0 0 0 auto;
   display: grid;
-  width: 10.5cqw;
+  width: var(--ex-band);
   align-content: center;
   justify-items: center;
   padding: 0 0.8cqw;
-  background: var(--ex-ink);
+  background: color-mix(in srgb, var(--ex-band-fill) var(--ex-band-show), transparent);
   text-align: center;
 }
 .screen-exam .ex-row .ex-name :is(span, b) {
-  color: var(--ex-ground);
+  color: var(--ex-band-ink);
 }
 .ex-name b {
   font-size: calc(4.4cqw * var(--ex-k));
@@ -135,10 +138,11 @@
   overflow-wrap: anywhere;
 }
 .ex-name.word b {
-  font-size: calc(1.9cqw * var(--ex-t));
+  font-size: calc(2.2cqw * var(--ex-t));
+  line-height: 1.3;
 }
 .ex-name.long b {
-  font-size: calc(1.45cqw * var(--ex-t));
+  font-size: calc(1.65cqw * var(--ex-t));
   line-height: 1.35;
 }
 .ex-exam,
@@ -156,7 +160,7 @@
 }
 .ex-exam b.long {
   font-size: calc(1.75cqw * var(--ex-k));
-  line-height: 1.35;
+  line-height: 1.28;
   -webkit-line-clamp: 2;
 }
 .ex-exam small,
@@ -170,7 +174,7 @@
 }
 .ex-time b {
   display: flex;
-  font-size: calc(3.5cqw * var(--ex-t));
+  font-size: calc(3.5cqw * var(--ex-face));
   font-weight: 800;
   line-height: 1.3;
 }
@@ -178,7 +182,119 @@
   width: 1.5em;
 }
 .ex-time b.word {
-  font-size: calc(2.4cqw * var(--ex-t));
+  font-size: calc(2.4cqw * var(--ex-face));
+}
+.ex-time .ex-minutes {
+  align-items: baseline;
+  gap: 0.6cqw;
+}
+.ex-minutes small {
+  font-size: 0.42em;
+}
+.ex-time.ex-pulse b {
+  animation: ex-pulse 1s ease-in-out infinite alternate;
+}
+@keyframes ex-pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* Timer as boxes: one per unit, its name inside. */
+.ex-time[data-face='boxes'] .ex-boxes {
+  gap: 0.5cqw;
+  margin-top: 0.3cqw;
+  font-size: calc(2.7cqw * var(--ex-face));
+  line-height: 1.25;
+}
+.ex-boxes i {
+  display: grid;
+  justify-items: center;
+  width: 1.72em;
+  padding: 0.05em 0 0.12em;
+  border-radius: 0.22em;
+  background: color-mix(in srgb, var(--ex-accent) 20%, transparent);
+}
+.ex-row[data-state='last'] .ex-boxes i {
+  background: color-mix(in srgb, var(--ex-warn) 20%, transparent);
+}
+.ex-boxes small {
+  color: var(--ex-soft);
+  font-size: 0.36em;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Timer as a ring: the time inside it, what it counts beside it. */
+.ex-time[data-face='ring'] {
+  grid-template-columns: var(--ex-ring) auto;
+  align-items: center;
+  align-self: center;
+  justify-content: start;
+  gap: 0.9cqw;
+}
+.ex-time[data-face='ring'] > div:last-child {
+  display: grid;
+}
+.ex-time[data-face='ring'] > div > small {
+  font-size: 1.15cqw;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ex-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--ex-ring);
+  height: var(--ex-ring);
+}
+.ex-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.ex-ring circle {
+  fill: none;
+  stroke: var(--ex-line);
+  stroke-width: 8;
+}
+.ex-ring .ex-arc {
+  stroke: var(--ex-accent);
+}
+.ex-row[data-state='last'] .ex-ring .ex-arc {
+  stroke: var(--ex-warn);
+}
+.ex-time[data-face='ring'] .ex-ring b {
+  font-size: calc(var(--ex-ring) * 0.24);
+  line-height: 1.15;
+}
+.ex-time[data-face='ring'] .ex-ring b.word {
+  font-size: calc(var(--ex-ring) * 0.2);
+}
+.ex-time[data-face='ring'] .ex-ring .ex-stack {
+  display: grid;
+  font-size: calc(var(--ex-ring) * 0.29);
+  justify-items: center;
+}
+.ex-ring .ex-stack small {
+  font-size: 0.66em;
+  opacity: 0.8;
+}
+.ex-ring .ex-minutes {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+}
+
+/* Timer with a thick bar under it. */
+.ex-thick {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 0.9cqw;
+  margin-top: 0.2cqw;
+  border-radius: 1cqw;
+  background: var(--ex-line);
 }
 .ex-count {
   display: grid;
@@ -220,6 +336,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.ex-names .ex-wrap li {
+  white-space: normal;
+}
 .ex-names em {
   display: block;
   color: var(--ex-soft);
@@ -228,13 +347,13 @@
 }
 .ex-bar {
   position: absolute;
-  right: 10.5cqw;
+  right: var(--ex-band);
   bottom: 0;
   left: 0;
   height: 0.42cqw;
   background: var(--ex-line);
 }
-.ex-bar::after {
+:is(.ex-bar, .ex-thick)::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -242,10 +361,11 @@
   transform: scaleX(var(--ex-left));
   transform-origin: right;
 }
-.ex-row:is([data-state='none'], [data-state='waiting'], [data-state='before']) .ex-bar::after {
+.ex-row:is([data-state='none'], [data-state='waiting'], [data-state='before'])
+  :is(.ex-bar, .ex-thick)::after {
   content: none;
 }
-.ex-row[data-state='last'] .ex-bar::after {
+.ex-row[data-state='last'] :is(.ex-bar, .ex-thick)::after {
   background: var(--ex-warn);
 }
 .ex-row[data-state='last'] .ex-time b {
@@ -256,7 +376,28 @@
 }
 /* The band is one colour: a thin gap line keeps the committees apart. */
 .ex-row + .ex-row .ex-name {
-  box-shadow: inset 0 0.16cqw color-mix(in srgb, var(--ex-ground) 45%, var(--ex-ink));
+  box-shadow: inset 0 0.16cqw color-mix(in srgb, var(--ex-band-ink) 45%, transparent);
+}
+/* Without the time line, a thin one still parts the rows. */
+.screen-exam[data-rows='lines'] .ex-row + .ex-row {
+  border-top: 0.16cqw solid var(--ex-line);
+}
+
+/* Separate cards: no lines, air between them, and the background shows around. */
+.screen-exam[data-rows='cards'] .ex-rows {
+  gap: 0.7cqw;
+  padding: 0.35cqw 1.4cqw;
+  border: 0;
+}
+.screen-exam[data-rows='cards'] .ex-row {
+  overflow: hidden;
+  border-radius: 1.2cqw;
+}
+.screen-exam[data-rows='cards'] .ex-row .ex-name {
+  box-shadow: none;
+}
+.screen-exam[data-rows='cards'] .ex-foot {
+  border: 0;
 }
 .ex-empty {
   display: grid;
@@ -274,6 +415,7 @@
   gap: 2cqw;
   padding: 0 2.2cqw;
   border-top: 0.16cqw solid var(--ex-ink);
+  background: var(--ex-head-fill);
   font-size: 1.5cqw;
   font-weight: 600;
 }

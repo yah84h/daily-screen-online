@@ -1,0 +1,213 @@
+/* Moving backgrounds of the exam board. --ex-pace stretches every duration («السرعة»). */
+.ex-back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: var(--ex-strength);
+  --ex-pace: 1;
+  --ex-tile: 4cqw;
+  --ex-tint: color-mix(in srgb, var(--ex-accent) 60%, var(--ex-band-fill));
+}
+.ex-back[data-motion='slow'] {
+  --ex-pace: 2;
+}
+.ex-back[data-motion='fast'] {
+  --ex-pace: 0.45;
+}
+.ex-back :is(i, svg, img) {
+  position: absolute;
+  display: block;
+}
+.ex-back[data-kind='waves'] svg {
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  height: 74%;
+  animation: ex-slide calc(38s * var(--ex-pace)) linear infinite;
+}
+.ex-back[data-kind='waves'] svg:nth-child(2) {
+  height: 58%;
+  animation-duration: calc(27s * var(--ex-pace));
+  animation-direction: reverse;
+}
+.ex-back[data-kind='waves'] svg:nth-child(3) {
+  height: 40%;
+  animation-duration: calc(19s * var(--ex-pace));
+}
+.ex-back[data-kind='waves'] path {
+  fill: var(--ex-tint);
+  fill-opacity: 0.2;
+}
+.ex-back[data-kind='waves'] svg:nth-child(2) path {
+  fill: var(--ex-accent);
+}
+.ex-back[data-kind='aurora'] i {
+  top: -30cqw;
+  left: -20cqw;
+  width: 90cqw;
+  height: 80cqw;
+  background: radial-gradient(closest-side, var(--ex-accent), transparent);
+  opacity: 0.5;
+  animation: ex-drift calc(26s * var(--ex-pace)) ease-in-out infinite alternate;
+}
+.ex-back[data-kind='aurora'] i:nth-child(2) {
+  top: 0;
+  left: 40cqw;
+  background: radial-gradient(closest-side, var(--ex-tint), transparent);
+  animation-duration: calc(34s * var(--ex-pace));
+  animation-direction: alternate-reverse;
+}
+.ex-back[data-kind='aurora'] i:nth-child(3) {
+  top: -45cqw;
+  left: 25cqw;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--ex-accent) 55%, #2fd6c3),
+    transparent
+  );
+  opacity: 0.32;
+  animation-duration: calc(42s * var(--ex-pace));
+}
+.ex-back[data-kind='symbols'] i {
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2);
+  opacity: 0.3;
+  animation: ex-float calc(var(--time) * var(--ex-pace)) ease-in-out var(--start) infinite alternate;
+}
+.ex-back[data-kind='symbols'] i {
+  color: var(--ex-accent);
+  font:
+    700 var(--size) / 1 Cairo,
+    sans-serif;
+  text-align: center;
+}
+.ex-back[data-kind='bubbles'] i {
+  top: 100%;
+  width: var(--size);
+  height: var(--size);
+  border: 0.2cqw solid var(--ex-accent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ex-accent) 28%, transparent);
+  opacity: 0.45;
+  animation: ex-rise calc(var(--time) * var(--ex-pace)) linear var(--start) infinite;
+}
+.ex-back[data-kind='orbits'] i {
+  bottom: -34cqw;
+  left: -16cqw;
+  width: 70cqw;
+  height: 70cqw;
+  border: 0.22cqw solid var(--ex-accent);
+  border-radius: 50%;
+  opacity: 0.5;
+  animation: ex-turn calc(60s * var(--ex-pace)) linear infinite;
+}
+.ex-back[data-kind='orbits'] i::after {
+  content: '';
+  position: absolute;
+  top: 14.64%;
+  left: 85.36%;
+  width: 2cqw;
+  height: 2cqw;
+  margin: -1cqw;
+  border-radius: 50%;
+  background: var(--ex-accent);
+}
+.ex-back[data-kind='orbits'] i:nth-child(2) {
+  bottom: -21cqw;
+  left: -3cqw;
+  width: 44cqw;
+  height: 44cqw;
+  border-color: var(--ex-tint);
+  animation-duration: calc(42s * var(--ex-pace));
+  animation-direction: reverse;
+}
+.ex-back[data-kind='orbits'] i:nth-child(3) {
+  top: -30cqw;
+  right: -14cqw;
+  bottom: auto;
+  left: auto;
+  width: 62cqw;
+  height: 62cqw;
+  animation-duration: calc(75s * var(--ex-pace));
+}
+/* One tile of travel, on a layer one tile larger than the screen. */
+.ex-back:is([data-kind='dots'], [data-kind='grid']) i {
+  inset: calc(var(--ex-tile) * -1);
+  background: radial-gradient(circle, var(--ex-accent) 7%, transparent 8.5%) 0 0 / var(--ex-tile)
+    var(--ex-tile);
+  opacity: 0.5;
+  animation: ex-tile calc(16s * var(--ex-pace)) linear infinite;
+}
+.ex-back[data-kind='grid'] i {
+  background:
+    linear-gradient(var(--ex-accent) max(0.08cqw, 1px), transparent max(0.08cqw, 1px)) 0 0 /
+      var(--ex-tile) var(--ex-tile),
+    linear-gradient(90deg, var(--ex-accent) max(0.08cqw, 1px), transparent max(0.08cqw, 1px)) 0 0 /
+      var(--ex-tile) var(--ex-tile);
+  opacity: 0.4;
+}
+.ex-back[data-kind='image'] img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: ex-zoom calc(40s * var(--ex-pace)) ease-in-out infinite alternate;
+}
+.ex-back[data-motion='still'] * {
+  animation: none;
+}
+/* Bubbles that do not rise wait inside the picture instead of below it. */
+.ex-back[data-kind='bubbles'][data-motion='still'] i {
+  transform: translateY(calc(var(--rest) * -1cqw));
+}
+/* Thumbnails in the panel: a still picture is enough. */
+[inert] .ex-back * {
+  animation-play-state: paused;
+}
+
+@keyframes ex-slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes ex-drift {
+  to {
+    transform: translate(16cqw, 10cqw) scale(1.2);
+  }
+}
+@keyframes ex-float {
+  from {
+    transform: translate(-1cqw, 2.4cqw) rotate(-9deg);
+  }
+  to {
+    transform: translate(1cqw, -2.4cqw) rotate(9deg);
+  }
+}
+@keyframes ex-rise {
+  to {
+    transform: translate(3cqw, -72cqw);
+  }
+}
+@keyframes ex-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes ex-tile {
+  to {
+    transform: translate(var(--ex-tile), var(--ex-tile));
+  }
+}
+@keyframes ex-zoom {
+  to {
+    transform: scale(1.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ex-back * {
+    animation: none !important;
+  }
+  .ex-back[data-kind='bubbles'] i {
+    transform: translateY(calc(var(--rest) * -1cqw));
+  }
+}

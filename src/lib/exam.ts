@@ -24,6 +24,8 @@ export type ExamBoard = {
   date: string;
   title: string;
   year: string;
+  /** The small word above every committee's name: «لجنة», «قاعة»… */
+  hallWord: string;
   headRole: string;
   head: string;
   ministry: boolean;
@@ -34,8 +36,6 @@ export type ExamBoard = {
 };
 
 export const EXAM_LIMIT = 12;
-/** The last minutes are announced on the board. */
-const LAST_SECONDS = 5 * 60;
 /** Further away than this, the start time says more than a long countdown. */
 const COUNTDOWN_SECONDS = 3 * 3600;
 
@@ -51,11 +51,11 @@ export const hijriYear = (date: string) =>
     })
     .replace(/\s/g, '');
 
-/** A new committee copies the exam of the one before it; attendance is always its own. */
+/** A new committee starts at the time of the one before it; name, subject and attendance are its own. */
 export const newCommittee = (number: number, like?: ExamCommittee): ExamCommittee => ({
   id: id(),
   name: digits(number),
-  subject: like?.subject ?? '',
+  subject: '',
   period: like?.period ?? 'الأولى',
   start: like?.start ?? '08:00',
   minutes: like ? like.minutes : 90,
@@ -68,6 +68,7 @@ export const newExamBoard = (date: string): ExamBoard => ({
   date,
   title: 'اختبارات الفترة الأولى',
   year: hijriYear(date),
+  hallWord: 'لجنة',
   headRole: 'رئيس لجنة التحصيل والاختبارات',
   head: '',
   ministry: true,
@@ -103,6 +104,7 @@ export function examOf(content?: Partial<Content> | null): ExamBoard | null {
     date: /^\d{4}-\d{2}-\d{2}$/.test(raw.date || '') ? raw.date! : '',
     title: text(raw.title, 80),
     year: text(raw.year, 30),
+    hallWord: text(raw.hallWord, 20, 'لجنة'),
     headRole: text(raw.headRole, 80),
     head: text(raw.head, 80),
     ministry: raw.ministry !== false,
@@ -145,7 +147,13 @@ export type ExamClock = {
   /** Share of the exam time still left, 1 → 0. */
   left: number;
 };
-export function examClock(committee: ExamCommittee, date: string, now: Date): ExamClock {
+/** `warnMinutes`: how many last minutes are announced on the board (0 = none). */
+export function examClock(
+  committee: ExamCommittee,
+  date: string,
+  now: Date,
+  warnMinutes = 5,
+): ExamClock {
   const start = Date.parse(`${date}T${committee.start}:00+03:00`);
   if (Number.isNaN(start) || !committee.minutes) return { state: 'none', seconds: 0, left: 1 };
   const length = committee.minutes * 60;
@@ -154,7 +162,7 @@ export function examClock(committee: ExamCommittee, date: string, now: Date): Ex
     return { state: until > COUNTDOWN_SECONDS ? 'waiting' : 'before', seconds: until, left: 1 };
   const seconds = Math.max(0, until + length);
   return {
-    state: !seconds ? 'ended' : seconds <= LAST_SECONDS ? 'last' : 'running',
+    state: !seconds ? 'ended' : seconds <= warnMinutes * 60 ? 'last' : 'running',
     seconds,
     left: seconds / length,
   };
