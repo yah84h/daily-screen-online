@@ -1,4 +1,6 @@
 export type Content = {
+  /** Exam mode: the day's committees, times and attendance. */
+  exam?: import('./exam').ExamBoard;
   videoPlaylist?: {
     enabled: boolean;
     loop: boolean;
@@ -77,7 +79,7 @@ export type Template = {
   customDays?: import('./customDays').CustomDay[];
   savedLayouts?: SavedLayout[];
   rotation?: import('../../local-test/rotation.mjs').DisplayRotation;
-  displayMode?: 'daily' | 'loop' | 'media' | 'slideshow' | 'presentation' | 'show';
+  displayMode?: 'daily' | 'loop' | 'media' | 'slideshow' | 'presentation' | 'show' | 'exam';
   /** Presenting mode: shared secret the phone uses to command this screen's TV. */
   showKey?: string;
   /** Play the school intro/loop/outro when switching between the big modes (default on). */

@@ -41,7 +41,8 @@
     "test:simple-mode-browser": "node tests/simple-mode-browser.mjs",
     "test:simple-extras-browser": "node tests/simple-extras-browser.mjs",
     "test:theme-browser": "node tests/theme-browser.mjs",
-    "test:homepage-browser": "node tests/homepage-browser.mjs"
+    "test:homepage-browser": "node tests/homepage-browser.mjs",
+    "test:exam-browser": "node tests/exam-browser.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.0",

@@ -1466,7 +1466,8 @@ html[data-theme='light'] .cr-tv::before {
 }
 .cr-mode-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 158px), 1fr));
+  /* Three across at most: six modes make two full rows. */
+  grid-template-columns: repeat(auto-fit, minmax(max(158px, 30%), 1fr));
   gap: 12px;
 }
 .cr-app .cr-mode {
@@ -1647,6 +1648,26 @@ html[data-theme='light'] .cr-tv::before {
   height: 80%;
   border-radius: 50%;
   background: #333;
+}
+.cr-mode-tv .band {
+  inset: 0 0 0 auto;
+  width: 20%;
+  border-radius: 0;
+  background: #f5f5f5;
+}
+.cr-mode-tv .row {
+  top: 24%;
+  right: 28%;
+  left: 9%;
+  height: 8%;
+}
+.cr-mode-tv .row:nth-of-type(3) {
+  top: 47%;
+  left: 30%;
+}
+.cr-mode-tv .row:nth-of-type(4) {
+  top: 70%;
+  left: 44%;
 }
 
 /* ---------- Dialogs ---------- */

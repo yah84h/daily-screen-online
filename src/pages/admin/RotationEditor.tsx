@@ -13,13 +13,15 @@ export function RotationEditor() {
           type="checkbox"
           aria-label="تفعيل التناوب"
           checked={r.enabled}
-          disabled={!data || busy || ['presentation', 'show'].includes(template.displayMode || '')}
+          disabled={
+            !data || busy || ['presentation', 'show', 'exam'].includes(template.displayMode || '')
+          }
           onChange={(e) => change({ enabled: e.target.checked })}
         />
         تبديل العرض العادي ولوحة المتصدرين تلقائيًا
       </label>
-      {['presentation', 'show'].includes(template.displayMode || '') && (
-        <p className="field-hint">يتوقف التناوب أثناء العروض حتى تبقى تحت تحكمك.</p>
+      {['presentation', 'show', 'exam'].includes(template.displayMode || '') && (
+        <p className="field-hint">يتوقف التناوب أثناء العروض والاختبارات حتى تبقى تحت تحكمك.</p>
       )}
       {r.enabled && (
         <>

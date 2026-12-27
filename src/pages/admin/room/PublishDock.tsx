@@ -118,7 +118,13 @@ export function PublishDock({
             type="button"
             className="cr-btn primary cr-publish"
             disabled={!data || busy || !ready}
-            title={ready ? undefined : 'أضف عنوانًا أو وسائط أولًا'}
+            title={
+              ready
+                ? undefined
+                : template.displayMode === 'exam'
+                  ? 'اكتب مادة لجنة واحدة على الأقل'
+                  : 'أضف عنوانًا أو وسائط أولًا'
+            }
             onClick={() => void send()}
           >
             {working ? (

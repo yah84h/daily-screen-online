@@ -1,0 +1,286 @@
+/*
+ * Exam board on the TV. Sizes are in cqw (1% of the screen's width), so the preview and the TV
+ * are the same picture. --ex-k grows the text when fewer committees share the screen.
+ */
+.screen.screen-exam {
+  background: var(--ex-ground);
+  color: var(--ex-ink);
+  line-height: 1.45;
+  --ex-soft: color-mix(in srgb, var(--ex-ink) 72%, var(--ex-ground));
+  --ex-line: color-mix(in srgb, var(--ex-ink) 18%, var(--ex-ground));
+}
+/* A box of its own: cqw on .screen itself would measure whatever surrounds the screen. */
+.ex-board {
+  display: grid;
+  grid-template-rows: 11.5cqw minmax(0, 1fr) 4.6cqw;
+  height: 100%;
+}
+:where(.screen-exam) :where(ol, li) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.screen-exam :is(span, small, b, i, em) {
+  letter-spacing: 0;
+  font-style: normal;
+}
+.screen-exam :is(.ex-head, .ex-row) span {
+  color: var(--ex-soft);
+  font-size: 1.15cqw;
+  font-weight: 600;
+}
+
+/* Header: ministry, day, title, date, second logo. */
+.ex-head {
+  display: grid;
+  grid-template-columns: 13cqw 17cqw minmax(0, 1fr) 17cqw 13cqw;
+  align-items: center;
+  gap: 1cqw;
+  padding: 0 2.2cqw;
+}
+.ex-logo {
+  display: flex;
+  height: 8.4cqw;
+}
+.ex-logo.end {
+  justify-content: flex-end;
+}
+.ex-logo img {
+  display: block;
+  max-width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* Logos are drawn for white paper. */
+.screen-exam[data-ground='dark'] .ex-logo img {
+  padding: 0.7cqw 1cqw;
+  border-radius: 1cqw;
+  background: #fff;
+}
+.ex-fact {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  min-height: 6.6cqw;
+  text-align: center;
+}
+.ex-fact b {
+  font-size: 2.1cqw;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ex-fact small {
+  font-size: 1.15cqw;
+  font-weight: 600;
+}
+.ex-title {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.ex-title b {
+  font-size: 3.1cqw;
+  font-weight: 800;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.screen-exam .ex-head .ex-title span {
+  color: var(--ex-ink);
+  font-size: 1.8cqw;
+}
+
+/* Rows: the committees stand in one solid band; the line under a row is its exam time. */
+.ex-rows {
+  display: grid;
+  grid-template-rows: repeat(var(--ex-rows), minmax(0, 1fr));
+  min-height: 0;
+  border-top: 0.16cqw solid var(--ex-ink);
+}
+.ex-row {
+  position: relative;
+  display: grid;
+  --ex-t: min(var(--ex-k), 1.25);
+  grid-template-columns: 21cqw calc(16cqw * var(--ex-t)) calc(12.5cqw * var(--ex-t)) minmax(0, 1fr);
+  /* Labels share one line; the group is centred in whatever height the row has. */
+  align-content: center;
+  align-items: start;
+  column-gap: 1.5cqw;
+  min-height: 0;
+  padding: 0 12cqw 0.42cqw 2.2cqw;
+}
+.ex-row.plain {
+  grid-template-columns: minmax(0, 1fr) 24cqw 22cqw;
+}
+.ex-row > div {
+  min-width: 0;
+}
+.ex-row > .ex-name {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  width: 10.5cqw;
+  align-content: center;
+  justify-items: center;
+  padding: 0 0.8cqw;
+  background: var(--ex-ink);
+  text-align: center;
+}
+.screen-exam .ex-row .ex-name :is(span, b) {
+  color: var(--ex-ground);
+}
+.ex-name b {
+  font-size: calc(4.4cqw * var(--ex-k));
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.ex-name.word b {
+  font-size: calc(1.9cqw * var(--ex-t));
+}
+.ex-name.long b {
+  font-size: calc(1.45cqw * var(--ex-t));
+  line-height: 1.35;
+}
+.ex-exam,
+.ex-time {
+  display: grid;
+}
+.ex-exam b {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: calc(2.6cqw * var(--ex-k));
+  font-weight: 800;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+.ex-exam b.long {
+  font-size: calc(1.75cqw * var(--ex-k));
+  line-height: 1.35;
+  -webkit-line-clamp: 2;
+}
+.ex-exam small,
+.ex-count small {
+  font-size: calc(1.45cqw * var(--ex-k));
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ex-time {
+  justify-items: center;
+}
+.ex-time b {
+  display: flex;
+  font-size: calc(3.5cqw * var(--ex-t));
+  font-weight: 800;
+  line-height: 1.3;
+}
+.ex-time i {
+  width: 1.5em;
+}
+.ex-time b.word {
+  font-size: calc(2.4cqw * var(--ex-t));
+}
+.ex-count {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 1cqw;
+}
+.ex-count small {
+  grid-column: 1 / -1;
+}
+.ex-count > div {
+  display: grid;
+}
+.ex-count b {
+  font-size: calc(2.7cqw * var(--ex-t));
+  font-weight: 800;
+  line-height: 1.25;
+}
+.ex-count .some b {
+  color: var(--ex-warn);
+}
+.ex-names ol {
+  display: grid;
+  column-gap: 1cqw;
+}
+.ex-names ol.two {
+  grid-template-rows: repeat(var(--ex-lines), auto);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+}
+.ex-names ol.two li {
+  font-size: calc(1.18cqw * min(var(--ex-k), 1.2));
+  line-height: 1.6;
+}
+.ex-names li {
+  overflow: hidden;
+  font-size: calc(1.3cqw * min(var(--ex-k), 1.2));
+  font-weight: 600;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ex-names em {
+  display: block;
+  color: var(--ex-soft);
+  font-size: calc(1.3cqw * min(var(--ex-k), 1.2));
+  font-weight: 600;
+}
+.ex-bar {
+  position: absolute;
+  right: 10.5cqw;
+  bottom: 0;
+  left: 0;
+  height: 0.42cqw;
+  background: var(--ex-line);
+}
+.ex-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ex-accent);
+  transform: scaleX(var(--ex-left));
+  transform-origin: right;
+}
+.ex-row:is([data-state='none'], [data-state='waiting'], [data-state='before']) .ex-bar::after {
+  content: none;
+}
+.ex-row[data-state='last'] .ex-bar::after {
+  background: var(--ex-warn);
+}
+.ex-row[data-state='last'] .ex-time b {
+  color: var(--ex-warn);
+}
+.ex-row[data-state='ended'] .ex-time b {
+  color: var(--ex-soft);
+}
+/* The band is one colour: a thin gap line keeps the committees apart. */
+.ex-row + .ex-row .ex-name {
+  box-shadow: inset 0 0.16cqw color-mix(in srgb, var(--ex-ground) 45%, var(--ex-ink));
+}
+.ex-empty {
+  display: grid;
+  place-items: center;
+  border-top: 0.16cqw solid var(--ex-ink);
+  color: var(--ex-soft);
+  font-size: 2.6cqw;
+  font-weight: 700;
+}
+
+.ex-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2cqw;
+  padding: 0 2.2cqw;
+  border-top: 0.16cqw solid var(--ex-ink);
+  font-size: 1.5cqw;
+  font-weight: 600;
+}
+.ex-foot b {
+  margin-inline-start: 0.6cqw;
+  font-weight: 800;
+}
+.ex-sign {
+  margin-inline-start: auto;
+}

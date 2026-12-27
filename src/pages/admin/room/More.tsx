@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ChevronLeft, Compass, Sparkles } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
+import { postTitle } from '@/lib/exam';
 import { SIMPLE_PATH } from '@/lib/simpleMode';
 import { onlineCount } from '../shell/TargetBar';
 import { moreGroups, type MoreItem } from '../navigation';
@@ -68,7 +69,7 @@ export function More() {
           </span>
           <span>
             <small>التالي على الشاشة · {shortDate(next.publish_at)}</small>
-            <b>{next.content.title || 'بلا عنوان'}</b>
+            <b>{postTitle(next.content, data.screen.template.displayMode) || 'بلا عنوان'}</b>
           </span>
           <ChevronLeft size={20} aria-hidden="true" />
         </button>

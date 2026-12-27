@@ -7,6 +7,7 @@ import { MediaAudio } from './MediaAudio';
 import { rotationOptions, rotationPhase } from '../../local-test/rotation.mjs';
 import { PresentationPlayer } from './PresentationPlayer';
 import { ShowPlayer } from './ShowPlayer';
+import { ExamScreen } from './ExamScreen';
 import type { PresentationContext } from '@/lib/presentation';
 import { parseDriveLink } from '@/lib/driveVideo';
 import { DriveVideo } from './DriveVideo';
@@ -67,6 +68,9 @@ export function Screen({
         content={c}
       />
     );
+  // Neither are exams: students in the halls follow this clock.
+  if (t.displayMode === 'exam')
+    return <ExamScreen content={c} template={t} school={school} now={now} large={large} />;
   const customDay = activeCustomDay(t, now);
   if (customDay) return <CustomDayScreen day={customDay} template={t} school={school} now={now} />;
   if (rotation.enabled && t.displayMode !== 'presentation') {

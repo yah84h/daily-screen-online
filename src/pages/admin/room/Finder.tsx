@@ -12,6 +12,7 @@ import {
   School,
   Search,
   SlidersHorizontal,
+  UsersRound,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -57,6 +58,7 @@ export function Finder({ onClose }: { onClose: () => void }) {
 
   const all = useMemo<Result[]>(() => {
     const admin = permissions.admin;
+    const examMode = data?.screen.template.displayMode === 'exam';
     const pages: Result[] = navigation
       .filter((item) => !('admin' in item && item.admin) || admin)
       .map((item) => ({
@@ -100,11 +102,20 @@ export function Finder({ onClose }: { onClose: () => void }) {
         icon: MonitorSmartphone,
         run: () => setModal('pair'),
       },
+      examMode && {
+        key: 'exam',
+        group: 'إجراءات',
+        title: 'اللجان والحضور والغياب',
+        where: 'اليوم · وضع الاختبارات',
+        words: 'اختبار مادة وقت مؤقت تمديد طلاب غائبون لجنة',
+        icon: UsersRound,
+        run: () => room.go('الرئيسية', { anchor: 'exam-halls' }),
+      },
       admin && {
         key: 'mode',
         group: 'إجراءات',
         title: 'تغيير نوع العرض',
-        words: 'وضع يومي حصص شرائح فيديو تقديم',
+        words: 'وضع يومي حصص شرائح فيديو تقديم اختبارات لجان مؤقت غياب',
         icon: Layers,
         run: room.openModes,
       },

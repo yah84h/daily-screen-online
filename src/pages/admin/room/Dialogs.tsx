@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowUpRight, CalendarPlus, Check, Link2, Monitor, Upload } from 'lucide-react';
 import { Screen } from '@/components/Screen';
 import * as api from '@/lib/api';
+import { examOf, examReady, postTitle } from '@/lib/exam';
 import { riyadhToday } from '@/lib/types';
 import { useAdmin } from '../store';
 import { useRoom } from './context';
@@ -185,7 +186,11 @@ function Pair({ onClose }: { onClose: () => void }) {
 function Schedule({ onClose }: { onClose: () => void }) {
   const { content, template, data, run, busy } = useAdmin();
   const { scheduleDate } = useRoom();
-  const [date, setDate] = useState(scheduleDate);
+  const mode = template.displayMode;
+  // An exam board already knows its day.
+  const examDay = (mode === 'exam' && examOf(content)?.date) || '';
+  const [date, setDate] = useState(scheduleDate || (examDay > riyadhToday() ? examDay : ''));
+  const ready = mode === 'exam' ? examReady(content) : !!content.title.trim();
   const taken = data?.schedule.filter((post) => post.publish_at === date) || [];
   const quick = daysFrom(1, 6);
   return (
@@ -201,7 +206,7 @@ function Schedule({ onClose }: { onClose: () => void }) {
         </span>
         <span>
           <small>المسودة الحالية</small>
-          <b>{content.title || 'بلا عنوان'}</b>
+          <b>{postTitle(content, mode) || 'بلا عنوان'}</b>
         </span>
       </div>
       <div className="cr-quick-days" role="group" aria-label="أيام قريبة">
@@ -230,19 +235,20 @@ function Schedule({ onClose }: { onClose: () => void }) {
       </label>
       {!!taken.length && (
         <p className="cr-note warn" role="status">
-          لديك في هذا اليوم «{taken.at(-1)!.content.title || 'بلا عنوان'}». سيظهر الأحدث جدولةً.
+          لديك في هذا اليوم «{postTitle(taken.at(-1)!.content, mode) || 'بلا عنوان'}». سيظهر الأحدث
+          جدولةً.
         </p>
       )}
-      {!content.title.trim() && (
+      {!ready && (
         <p className="cr-note warn" role="status">
-          أضف عنوانًا للمسودة أولًا.
+          {mode === 'exam' ? 'اكتب مادة لجنة واحدة على الأقل أولًا.' : 'أضف عنوانًا للمسودة أولًا.'}
         </p>
       )}
       <div className="cr-sheet-actions">
         <button
           type="button"
           className="cr-btn primary"
-          disabled={!date || busy || !data || !content.title.trim()}
+          disabled={!date || busy || !data || !ready}
           onClick={() =>
             void run(async () => {
               await api.schedulePost(data!.screen.id, content, date);
